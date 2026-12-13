@@ -2,6 +2,7 @@ import fs from 'fs/promises';
 import { existsSync } from 'fs';
 import path from 'path';
 import * as cloudflare from './cloudflare';
+import { isConfigured, loadCloudflareConfig, type CloudflareCredentials } from './cloudflare-config';
 
 const DYNDNS_FILE = '/app/data_mount/dyndns-records.json';
 const LOCAL_DYNDNS_FILE = path.resolve(process.cwd(), '..', 'data', 'dyndns-records.json');
@@ -16,7 +17,8 @@ export interface DynDnsRecord {
     lastCheckedAt?: string;
     lastError?: string;
     enabled: boolean;
-    // Cloudflare credentials snapshot (so updates work even if UI config changes)
+    // Legacy per-record credential snapshot. Only used as a fallback when no
+    // server-side Cloudflare config exists; new records never store secrets.
     email?: string;
     apiToken?: string;
     apiKey?: string;
@@ -142,8 +144,8 @@ export async function loadDynDnsRecords(): Promise<DynDnsRecord[]> {
         }
 
         return records;
-    } catch (err: any) {
-        if (err.code === 'ENOENT') return [];
+    } catch (err) {
+        if ((err as NodeJS.ErrnoException).code === 'ENOENT') return [];
         console.error('[DynDNS] Failed to load records:', err);
         return [];
     }
@@ -253,6 +255,31 @@ function isValidIp(ip: string, type: 'A' | 'AAAA'): boolean {
     return /^[0-9a-fA-F:]+$/.test(ip) && ip.includes(':') && !ip.startsWith(':') && !ip.endsWith(':');
 }
 
+function normalizeRecordName(name: string | undefined): string {
+    return (name ?? '').replace(/\.$/, '').trim().toLowerCase();
+}
+
+async function resolveCredentials(record: DynDnsRecord): Promise<CloudflareCredentials> {
+    const serverConfig = await loadCloudflareConfig();
+    if (isConfigured(serverConfig)) {
+        return serverConfig;
+    }
+
+    // Legacy fallback: credentials that were stored with older records.
+    const legacy: CloudflareCredentials = {
+        authType: record.authType === 'key' ? 'key' : 'token',
+        email: record.email,
+        apiToken: record.apiToken,
+        apiKey: record.apiKey,
+    };
+
+    if (isConfigured(legacy)) {
+        return legacy;
+    }
+
+    throw new Error('Cloudflare is not configured. Please configure it in Settings.');
+}
+
 export async function updateDynDnsRecordIp(record: DynDnsRecord, force = false): Promise<{ updated: boolean; ip: string | null; error?: string }> {
     const ip = await getPublicIp(record.type);
     if (!ip) {
@@ -267,26 +294,33 @@ export async function updateDynDnsRecordIp(record: DynDnsRecord, force = false):
     }
 
     try {
-        // Set runtime credentials
-        cloudflare.setCloudflareConfig({
-            email: record.email,
-            apiToken: record.authType === 'token' ? record.apiToken : undefined,
-            apiKey: record.authType === 'key' ? record.apiKey : undefined,
-        });
+        const creds = await resolveCredentials(record);
 
-        const zoneId = await cloudflare.getZoneId(record.zone);
-        if (!zoneId) {
+        const zone = await cloudflare.getZoneByName(creds, record.zone);
+        if (!zone) {
             throw new Error(`Zone ${record.zone} not found in Cloudflare`);
         }
 
-        const fullName = record.name === '@' ? record.zone : `${record.name}.${record.zone}`;
-        const records = await cloudflare.listRecords(zoneId);
-        const existing = records.find((r: any) => r.name === fullName && r.type === record.type);
+        const fullName = !record.name || record.name === '@'
+            ? record.zone
+            : `${record.name}.${record.zone}`;
+
+        const records = await cloudflare.listRecords(creds, zone.id);
+        const existing = records.find(
+            r => r.type === record.type && normalizeRecordName(r.name) === normalizeRecordName(fullName)
+        );
 
         if (existing) {
-            await cloudflare.updateRecord(zoneId, existing.id, record.type, fullName, ip, 300);
+            // Only touch the content so proxied/ttl settings stay as they are.
+            await cloudflare.updateRecord(creds, zone.id, existing.id, { content: ip });
         } else {
-            await cloudflare.createRecord(zoneId, record.type, fullName, ip, 300);
+            await cloudflare.createRecord(creds, zone.id, {
+                type: record.type,
+                name: fullName,
+                content: ip,
+                ttl: 1,
+                proxied: false,
+            });
         }
 
         await updateDynDnsRecord(record.id, {

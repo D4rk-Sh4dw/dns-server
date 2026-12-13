@@ -1,25 +1,21 @@
 import { NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
-
-function getConfigPath(): string {
-    // Docker environment
-    if (fs.existsSync('/app/data_mount')) {
-        return '/app/data_mount/cloudflare-config.json';
-    }
-    // Local development: data dir is one level up from frontend/
-    const localData = path.resolve(process.cwd(), '..', 'data');
-    return path.join(localData, 'cloudflare-config.json');
-}
+import {
+    isConfigured,
+    readStoredCloudflareConfig,
+    saveCloudflareConfig,
+    type CloudflareCredentials,
+} from '@/lib/cloudflare-config';
 
 export async function GET() {
     try {
-        const configPath = getConfigPath();
-        if (!fs.existsSync(configPath)) {
-            return NextResponse.json({ email: '', apiToken: '', apiKey: '', authType: 'token' });
-        }
-        const raw = fs.readFileSync(configPath, 'utf-8');
-        return NextResponse.json(JSON.parse(raw));
+        const cfg = await readStoredCloudflareConfig();
+        return NextResponse.json({
+            configured: isConfigured(cfg),
+            authType: cfg.authType,
+            email: cfg.email ?? '',
+            hasApiToken: !!cfg.apiToken,
+            hasApiKey: !!cfg.apiKey,
+        });
     } catch (err) {
         console.error('Failed to read Cloudflare config:', err);
         return NextResponse.json({ error: 'Failed to read config' }, { status: 500 });
@@ -28,18 +24,35 @@ export async function GET() {
 
 export async function POST(request: Request) {
     try {
-        const body = await request.json();
-        const { email, apiToken, apiKey, authType } = body;
+        const body = (await request.json()) as {
+            authType?: string;
+            email?: string;
+            apiToken?: string;
+            apiKey?: string;
+            clearSecrets?: boolean;
+        };
 
-        const config = { email: email || '', apiToken: apiToken || '', apiKey: apiKey || '', authType: authType || 'token' };
+        const stored = await readStoredCloudflareConfig();
 
-        const configPath = getConfigPath();
-        const dir = path.dirname(configPath);
-        if (!fs.existsSync(dir)) {
-            fs.mkdirSync(dir, { recursive: true });
+        if (body.clearSecrets === true) {
+            // Wipe both secrets but keep the selected auth type / email.
+            await saveCloudflareConfig({
+                authType: stored.authType,
+                email: stored.email,
+            });
+            return NextResponse.json({ success: true, configured: false });
         }
-        fs.writeFileSync(configPath, JSON.stringify(config, null, 2), 'utf-8');
-        return NextResponse.json({ success: true });
+
+        const authType: CloudflareCredentials['authType'] = body.authType === 'key' ? 'key' : 'token';
+        const email = typeof body.email === 'string' && body.email ? body.email : undefined;
+        // Empty / absent secrets keep the currently stored value.
+        const apiToken = typeof body.apiToken === 'string' && body.apiToken ? body.apiToken : stored.apiToken;
+        const apiKey = typeof body.apiKey === 'string' && body.apiKey ? body.apiKey : stored.apiKey;
+
+        const cfg: CloudflareCredentials = { authType, email, apiToken, apiKey };
+        await saveCloudflareConfig(cfg);
+
+        return NextResponse.json({ success: true, configured: isConfigured(cfg) });
     } catch (err) {
         console.error('Failed to save Cloudflare config:', err);
         return NextResponse.json({ error: 'Failed to save config' }, { status: 500 });

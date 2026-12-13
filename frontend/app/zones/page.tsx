@@ -120,6 +120,7 @@ export default function ZonesPage() {
 
         setCreating(true);
         setError(null);
+        let cloudflareError: string | null = null;
 
         try {
             const res = await fetch('/api/zones', {
@@ -139,38 +140,25 @@ export default function ZonesPage() {
             const data = await res.json();
             if (data.error) throw new Error(data.error);
 
-            // Push to Cloudflare if enabled
+            // Push to Cloudflare if enabled. Credentials stay on the server.
             if (newZone.pushToCloudflare && newZone.name) {
                 try {
-                    // Get Cloudflare config from server, fallback to localStorage
-                    let cf: any = null;
-                    try {
-                        const cfRes = await fetch('/api/system/cloudflare-config');
-                        const cfData = await cfRes.json();
-                        if (cfData && !cfData.error && (cfData.apiToken || cfData.apiKey)) cf = cfData;
-                    } catch (e) { }
-                    if (!cf) {
-                        const raw = localStorage.getItem('cloudflare_config');
-                        if (raw) cf = JSON.parse(raw);
-                    }
-                    if (cf && (cf.apiToken || cf.apiKey)) {
-                            await fetch('/api/cloudflare/zones', {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({
-                                    action: 'create',
-                                    zone: (newZone as any).formattedReverse || newZone.name,
-                                    publicIpv4: newZone.cloudflarePublicIp || undefined,
-                                    publicIpv6: undefined,
-                                    email: cf.authType === 'key' ? cf.email : undefined,
-                                    apiToken: cf.authType === 'token' ? cf.apiToken : undefined,
-                                    apiKey: cf.authType === 'key' ? cf.apiKey : undefined,
-                                }),
-                            });
+                    const cfRes = await fetch('/api/cloudflare/zones', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            action: 'create',
+                            zone: (newZone as any).formattedReverse || newZone.name,
+                            publicIpv4: newZone.cloudflarePublicIp || undefined,
+                        }),
+                    });
+                    const cfData = await cfRes.json();
+                    if (!cfRes.ok) {
+                        throw new Error(cfData.error || `Cloudflare request failed (HTTP ${cfRes.status})`);
                     }
                 } catch (cfErr) {
-                    console.error('Failed to push zone to Cloudflare:', cfErr);
-                    // Don't fail the whole operation if Cloudflare push fails
+                    // The Technitium zone stays created - only the push failed.
+                    cloudflareError = cfErr instanceof Error ? cfErr.message : 'Cloudflare push failed';
                 }
             }
 
@@ -181,6 +169,10 @@ export default function ZonesPage() {
             setError(err instanceof Error ? err.message : t('zones.failed_create'));
         }
         setCreating(false);
+
+        if (cloudflareError) {
+            setError(`Zone created in Technitium, but Cloudflare push failed: ${cloudflareError}`);
+        }
     };
 
     const handleDeleteZone = async (zone: Zone) => {

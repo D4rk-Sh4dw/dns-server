@@ -1,13 +1,17 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Save, RefreshCw, CheckCircle, XCircle, Shield, Server, Database, Wifi, Upload, Cloud, Settings as SettingsIcon } from 'lucide-react';
+import { Save, RefreshCw, CheckCircle, XCircle, Shield, Server, Database, Wifi, Upload, Cloud, Settings as SettingsIcon, Trash2, ExternalLink } from 'lucide-react';
 
 import { useTranslation } from '@/lib/i18n-context';
 import PageLayout, { PageHeader } from '../components/PageLayout';
+import { useConfirm } from '../components/ui/ConfirmDialog';
+import { useToast } from '../components/ui/Toast';
 
 export default function SettingsPage() {
     const { t } = useTranslation();
+    const toast = useToast();
+    const askConfirm = useConfirm();
     const [loading, setLoading] = useState(false);
     const [status, setStatus] = useState<{
         adguard: boolean;
@@ -180,7 +184,13 @@ export default function SettingsPage() {
                                     onChange={async (e) => {
                                         const file = e.target.files?.[0];
                                         if (!file) return;
-                                        if (!confirm('This will overwrite current settings and restart services. Are you sure?')) return;
+                                        const confirmed = await askConfirm({
+                                            title: 'Restore configuration backup?',
+                                            message: 'This will overwrite current settings and restart services. Are you sure?',
+                                            confirmLabel: 'Restore backup',
+                                            danger: true,
+                                        });
+                                        if (!confirmed) return;
 
                                         const formData = new FormData();
                                         formData.append('backup', file);
@@ -195,9 +205,9 @@ export default function SettingsPage() {
                                                 const data = await res.json();
                                                 throw new Error(data.error || 'Restore failed');
                                             }
-                                            alert('Restore successful! Please restart your Docker containers to apply the changes (docker compose down && docker compose up -d).');
+                                            toast.success('Restore successful! Please restart your Docker containers to apply the changes (docker compose down && docker compose up -d).');
                                         } catch (err) {
-                                            alert('Failed to restore backup: ' + (err instanceof Error ? err.message : 'Unknown error'));
+                                            toast.error('Failed to restore backup: ' + (err instanceof Error ? err.message : 'Unknown error'));
                                         }
                                         setLoading(false);
                                     }}
@@ -223,97 +233,174 @@ export default function SettingsPage() {
     );
 }
 
+interface CloudflareStatus {
+    configured: boolean;
+    authType: 'token' | 'key';
+    email: string;
+    hasApiToken: boolean;
+    hasApiKey: boolean;
+}
+
 function CloudflareSettings() {
-    const [config, setConfig] = useState<any>({
-        email: '',
-        apiToken: '',
-        apiKey: '',
-        authType: 'token', // 'token' = Zone API Token, 'key' = Global API Key
-    });
+    const toast = useToast();
+    const askConfirm = useConfirm();
+    const [status, setStatus] = useState<CloudflareStatus | null>(null);
+    const [authType, setAuthType] = useState<'token' | 'key'>('token');
+    const [email, setEmail] = useState('');
+    const [apiToken, setApiToken] = useState('');
+    const [apiKey, setApiKey] = useState('');
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [saveResult, setSaveResult] = useState<'success' | 'error' | null>(null);
     const [testing, setTesting] = useState(false);
-    const [testResult, setTestResult] = useState<boolean | null>(null);
+    const [removing, setRemoving] = useState(false);
+
+    const loadStatus = async () => {
+        const res = await fetch('/api/system/cloudflare-config');
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to load Cloudflare config');
+        const next: CloudflareStatus = {
+            configured: !!data.configured,
+            authType: data.authType === 'key' ? 'key' : 'token',
+            email: data.email || '',
+            hasApiToken: !!data.hasApiToken,
+            hasApiKey: !!data.hasApiKey,
+        };
+        setStatus(next);
+        setAuthType(next.authType);
+        setEmail(next.email);
+        // Secrets are never sent to the browser - inputs always start empty.
+        setApiToken('');
+        setApiKey('');
+    };
 
     useEffect(() => {
-        // Load from server (persisted in data volume)
-        fetch('/api/system/cloudflare-config')
-            .then(r => r.json())
-            .then(data => {
-                if (data && !data.error) {
-                    setConfig({
-                        email: data.email || '',
-                        apiToken: data.apiToken || '',
-                        apiKey: data.apiKey || '',
-                        authType: data.authType || 'token',
-                    });
-                }
-            })
-            .catch(() => {
-                // Fallback to localStorage for backwards compatibility
-                const saved = localStorage.getItem('cloudflare_config');
-                if (saved) {
-                    try { setConfig(JSON.parse(saved)); } catch (e) { }
-                }
-            })
+        // Older versions kept the credentials in localStorage. Remove them once.
+        localStorage.removeItem('cloudflare_config');
+        loadStatus()
+            .catch(() => setStatus(null))
             .finally(() => setLoading(false));
     }, []);
 
     const handleSave = async () => {
         setSaving(true);
-        setSaveResult(null);
         try {
             const res = await fetch('/api/system/cloudflare-config', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(config),
+                body: JSON.stringify({
+                    authType,
+                    email,
+                    // Empty secret fields keep the currently stored value.
+                    apiToken: apiToken || undefined,
+                    apiKey: apiKey || undefined,
+                }),
             });
-            if (!res.ok) throw new Error('Server error');
-            // Also keep localStorage in sync for same-session use by other components
-            localStorage.setItem('cloudflare_config', JSON.stringify(config));
-            setSaveResult('success');
-            setTimeout(() => setSaveResult(null), 3000);
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Server error');
+            await loadStatus();
+            toast.success('Cloudflare configuration saved');
         } catch (err) {
-            setSaveResult('error');
+            toast.error(err instanceof Error ? err.message : 'Failed to save Cloudflare configuration');
+        } finally {
+            setSaving(false);
         }
-        setSaving(false);
     };
 
     const handleTest = async () => {
         setTesting(true);
-        setTestResult(null);
         try {
-            // Pass credentials directly in the request body
+            // The only request that may carry credentials directly is this test.
             const res = await fetch('/api/cloudflare/zones', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     action: 'test',
-                    email: config.authType === 'key' ? config.email : undefined,
-                    apiToken: config.authType === 'token' ? config.apiToken : undefined,
-                    apiKey: config.authType === 'key' ? config.apiKey : undefined,
+                    authType,
+                    email: authType === 'key' ? email : undefined,
+                    apiToken: apiToken || undefined,
+                    apiKey: apiKey || undefined,
                 }),
             });
             const data = await res.json();
-            setTestResult(data.connected);
+            if (!res.ok) {
+                throw new Error(data.error || `Request failed (HTTP ${res.status})`);
+            }
+            if (data.connected) {
+                toast.success('Connected to Cloudflare successfully');
+            } else {
+                toast.error(`Connection failed${data.error ? `: ${data.error}` : ''}`);
+            }
         } catch (err) {
-            setTestResult(false);
+            toast.error(`Connection failed: ${err instanceof Error ? err.message : 'Request failed'}`);
+        } finally {
+            setTesting(false);
         }
-        setTesting(false);
+    };
+
+    const handleRemove = async () => {
+        const confirmed = await askConfirm({
+            title: 'Remove Cloudflare credentials?',
+            message: (
+                <>
+                    The stored API token and API key will be deleted from the server. Zones and DNS records in
+                    Cloudflare are not changed.
+                </>
+            ),
+            confirmLabel: 'Remove credentials',
+            danger: true,
+        });
+        if (!confirmed) return;
+
+        setRemoving(true);
+        try {
+            const res = await fetch('/api/system/cloudflare-config', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ clearSecrets: true }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Failed to remove credentials');
+            await loadStatus();
+            toast.success('Cloudflare credentials removed');
+        } catch (err) {
+            toast.error(err instanceof Error ? err.message : 'Failed to remove credentials');
+        } finally {
+            setRemoving(false);
+        }
     };
 
     if (loading) return <div className="text-white p-6">Loading Cloudflare settings...</div>;
 
+    const configured = !!status?.configured;
+    const tokenPlaceholder = status?.hasApiToken
+        ? '•••••• (stored – leave empty to keep)'
+        : 'Your Cloudflare Zone API Token';
+    const keyPlaceholder = status?.hasApiKey
+        ? '•••••• (stored – leave empty to keep)'
+        : 'Your Cloudflare Global API Key';
+
     return (
         <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
-            <h2 className="text-xl font-semibold text-white mb-6 flex items-center gap-2">
-                <Cloud className="text-orange-400" size={24} />
-                Cloudflare DNS Integration
-            </h2>
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-xl font-semibold text-white flex items-center gap-2">
+                    <Cloud className="text-orange-400" size={24} />
+                    Cloudflare DNS Integration
+                </h2>
+                <span
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                        configured
+                            ? 'border-green-500/30 bg-green-500/10 text-green-400'
+                            : 'border-gray-700 bg-gray-800 text-gray-400'
+                    }`}
+                    title={configured ? `${authType === 'key' ? 'Global API key' : 'Zone API token'} stored server-side` : 'No credentials stored'}
+                >
+                    {configured ? <CheckCircle size={12} /> : <XCircle size={12} />}
+                    {configured ? 'Configured' : 'Not configured'}
+                </span>
+            </div>
 
             <p className="text-gray-400 text-sm mb-6">
-                Configure Cloudflare to push DNS zones directly from this dashboard. 
+                Configure Cloudflare to push DNS zones directly from this dashboard.
                 You can use either a Zone API Token (recommended) or a Global API Key.
             </p>
 
@@ -325,8 +412,8 @@ function CloudflareSettings() {
                             type="radio"
                             name="authType"
                             value="token"
-                            checked={config.authType === 'token'}
-                            onChange={() => setConfig({ ...config, authType: 'token' })}
+                            checked={authType === 'token'}
+                            onChange={() => setAuthType('token')}
                             className="w-4 h-4 text-orange-500 bg-gray-800 border-gray-700 focus:ring-orange-500"
                         />
                         <span className="text-white">Zone API Token</span>
@@ -336,8 +423,8 @@ function CloudflareSettings() {
                             type="radio"
                             name="authType"
                             value="key"
-                            checked={config.authType === 'key'}
-                            onChange={() => setConfig({ ...config, authType: 'key' })}
+                            checked={authType === 'key'}
+                            onChange={() => setAuthType('key')}
                             className="w-4 h-4 text-orange-500 bg-gray-800 border-gray-700 focus:ring-orange-500"
                         />
                         <span className="text-white">Global API Key</span>
@@ -345,13 +432,13 @@ function CloudflareSettings() {
                 </div>
 
                 {/* Email (only for Global API Key) */}
-                {config.authType === 'key' && (
+                {authType === 'key' && (
                     <div>
                         <label className="block text-sm font-medium text-gray-400 mb-1">Cloudflare Email</label>
                         <input
                             type="email"
-                            value={config.email}
-                            onChange={e => setConfig({ ...config, email: e.target.value })}
+                            value={email}
+                            onChange={e => setEmail(e.target.value)}
                             placeholder="your-email@example.com"
                             className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white"
                         />
@@ -359,31 +446,43 @@ function CloudflareSettings() {
                 )}
 
                 {/* API Token (Zone Token) */}
-                {config.authType === 'token' && (
+                {authType === 'token' && (
                     <div>
                         <label className="block text-sm font-medium text-gray-400 mb-1">Zone API Token</label>
                         <input
                             type="password"
-                            value={config.apiToken}
-                            onChange={e => setConfig({ ...config, apiToken: e.target.value })}
-                            placeholder="Your Cloudflare Zone API Token"
+                            value={apiToken}
+                            onChange={e => setApiToken(e.target.value)}
+                            placeholder={tokenPlaceholder}
+                            autoComplete="new-password"
                             className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white"
                         />
                         <p className="text-xs text-gray-500 mt-1">
-                            Create a token with <code>Zone:Read</code> and <code>Zone:DNS:Write</code> permissions.
+                            Create a token at{' '}
+                            <a
+                                href="https://dash.cloudflare.com/profile/api-tokens"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-0.5 text-orange-400 hover:underline"
+                            >
+                                Cloudflare API Tokens <ExternalLink size={10} />
+                            </a>{' '}
+                            with <code className="rounded bg-gray-800 px-1">Zone:Read</code> and{' '}
+                            <code className="rounded bg-gray-800 px-1">DNS:Edit</code> permissions.
                         </p>
                     </div>
                 )}
 
                 {/* Global API Key */}
-                {config.authType === 'key' && (
+                {authType === 'key' && (
                     <div>
                         <label className="block text-sm font-medium text-gray-400 mb-1">Global API Key</label>
                         <input
                             type="password"
-                            value={config.apiKey}
-                            onChange={e => setConfig({ ...config, apiKey: e.target.value })}
-                            placeholder="Your Cloudflare Global API Key"
+                            value={apiKey}
+                            onChange={e => setApiKey(e.target.value)}
+                            placeholder={keyPlaceholder}
+                            autoComplete="new-password"
                             className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white"
                         />
                         <p className="text-xs text-gray-500 mt-1">
@@ -393,39 +492,29 @@ function CloudflareSettings() {
                 )}
 
                 {/* Test Connection */}
-                <div className="flex items-center gap-4">
+                <div>
                     <button
                         onClick={handleTest}
-                        disabled={testing || (!config.apiToken && !config.apiKey)}
+                        disabled={testing}
                         className="flex items-center gap-2 bg-gray-800 hover:bg-gray-700 text-white px-4 py-2 rounded-lg font-medium transition-colors disabled:opacity-50"
                     >
                         <RefreshCw size={18} className={testing ? 'animate-spin' : ''} />
                         {testing ? 'Testing...' : 'Test Connection'}
                     </button>
-                    {testResult === true && (
-                        <span className="flex items-center gap-1.5 text-green-400 text-sm font-medium">
-                            <CheckCircle size={16} /> Connected successfully!
-                        </span>
-                    )}
-                    {testResult === false && (
-                        <span className="flex items-center gap-1.5 text-red-400 text-sm font-medium">
-                            <XCircle size={16} /> Connection failed. Check your credentials.
-                        </span>
-                    )}
                 </div>
 
-                {/* Save Button */}
-                <div className="flex items-center justify-end gap-4 pt-2">
-                    {saveResult === 'success' && (
-                        <span className="flex items-center gap-1.5 text-green-400 text-sm font-medium">
-                            <CheckCircle size={16} /> Saved successfully!
-                        </span>
-                    )}
-                    {saveResult === 'error' && (
-                        <span className="flex items-center gap-1.5 text-red-400 text-sm font-medium">
-                            <XCircle size={16} /> Failed to save.
-                        </span>
-                    )}
+                {/* Actions */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                    <button
+                        type="button"
+                        onClick={handleRemove}
+                        disabled={removing || !configured}
+                        title={configured ? 'Delete the stored Cloudflare API credentials' : 'No credentials stored'}
+                        className="flex items-center gap-2 rounded-lg border border-red-800/60 bg-red-950/30 px-4 py-2 text-sm font-medium text-red-300 transition-colors hover:bg-red-900/40 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        <Trash2 size={18} />
+                        {removing ? 'Removing...' : 'Remove credentials'}
+                    </button>
                     <button
                         onClick={handleSave}
                         disabled={saving}
@@ -438,13 +527,15 @@ function CloudflareSettings() {
             </div>
 
             <p className="text-xs text-gray-500 mt-4">
-                Note: Credentials are stored in your browser&apos;s local storage. For production, consider server-side storage.
+                Credentials are stored server-side in the data volume. They are never sent to the browser
+                and never appear in URLs or logs.
             </p>
         </div>
     );
 }
 
 function AdGuardImport() {
+    const toast = useToast();
     const [file, setFile] = useState<File | null>(null);
     const [preview, setPreview] = useState<any>(null);
     const [loading, setLoading] = useState(false);
@@ -461,8 +552,8 @@ function AdGuardImport() {
             const res = await fetch('/api/import/adguard', { method: 'POST', body: formData });
             const data = await res.json();
             setPreview(data);
-        } catch (err) {
-            alert('Failed to parse file');
+        } catch {
+            toast.error('Failed to parse file');
         }
         setLoading(false);
     };
@@ -478,8 +569,8 @@ function AdGuardImport() {
             const res = await fetch('/api/import/adguard', { method: 'POST', body: formData });
             const data = await res.json();
             setResult(data);
-        } catch (err) {
-            alert('Import failed');
+        } catch {
+            toast.error('Import failed');
         }
         setLoading(false);
     };
@@ -545,6 +636,7 @@ function AdGuardImport() {
 }
 
 function OpnsenseSettings() {
+    const toast = useToast();
     const [config, setConfig] = useState<any>({
         url: '',
         key: '',
@@ -605,9 +697,9 @@ function OpnsenseSettings() {
             // Better to remove it to avoid confusion later.
             localStorage.removeItem('opnsense_config');
 
-            alert('OPNsense configuration saved to server!');
+            toast.success('OPNsense configuration saved to server!');
         } catch (err) {
-            alert('Failed to save OPNsense config: ' + (err instanceof Error ? err.message : 'Unknown error'));
+            toast.error('Failed to save OPNsense config: ' + (err instanceof Error ? err.message : 'Unknown error'));
         }
         setSaving(false);
     };
@@ -622,12 +714,12 @@ function OpnsenseSettings() {
             });
             const data = await res.json();
             if (res.ok) {
-                alert(`Success! Found ${data.leases?.length || 0} leases.`);
+                toast.success(`Success! Found ${data.leases?.length || 0} leases.`);
             } else {
                 throw new Error(data.error);
             }
         } catch (err) {
-            alert('Test failed: ' + (err instanceof Error ? err.message : 'Unknown error'));
+            toast.error('Test failed: ' + (err instanceof Error ? err.message : 'Unknown error'));
         }
         setTesting(false);
     };
@@ -726,6 +818,7 @@ function OpnsenseSettings() {
 }
 
 function ReverseDnsSettings() {
+    const toast = useToast();
     const [config, setConfig] = useState<any>(null);
     const [saving, setSaving] = useState(false);
 
@@ -738,7 +831,7 @@ function ReverseDnsSettings() {
 
     const handleSave = async () => {
         if (config.use_private_ptr_resolvers && (!config.local_ptr_upstreams || config.local_ptr_upstreams.length === 0 || (Array.isArray(config.local_ptr_upstreams) && config.local_ptr_upstreams.join('').trim() === ''))) {
-            alert('Please specify at least one Private Reverse DNS Server.');
+            toast.error('Please specify at least one Private Reverse DNS Server.');
             return;
         }
 
@@ -753,9 +846,9 @@ function ReverseDnsSettings() {
                     local_ptr_upstreams: config.local_ptr_upstreams
                 })
             });
-            alert('Reverse DNS settings saved!');
-        } catch (err) {
-            alert('Failed to save settings');
+            toast.success('Reverse DNS settings saved!');
+        } catch {
+            toast.error('Failed to save settings');
         }
         setSaving(false);
     };
@@ -841,6 +934,7 @@ function ReverseDnsSettings() {
 }
 
 function DnsCacheSettings() {
+    const toast = useToast();
     const [config, setConfig] = useState<any>(null);
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -866,9 +960,9 @@ function DnsCacheSettings() {
                     cache_optimistic: config.cache_optimistic
                 })
             });
-            alert('Settings saved!');
-        } catch (err) {
-            alert('Failed to save settings');
+            toast.success('Settings saved!');
+        } catch {
+            toast.error('Failed to save settings');
         }
         setSaving(false);
     };
