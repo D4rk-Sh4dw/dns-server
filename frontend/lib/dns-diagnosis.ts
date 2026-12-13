@@ -501,6 +501,7 @@ export type Verdict =
     | 'blocked'
     | 'rewritten'
     | 'safesearch'
+    | 'zone_not_forwarded'
     | 'upstream_blocked'
     | 'nxdomain'
     | 'no_data'
@@ -524,6 +525,8 @@ export interface VerdictInput {
     blockedCname?: boolean;
     answer?: VerdictAnswer | null;
     answerError?: string | null;
+    /** An enabled Technitium zone matches, but the upstream is not Technitium. */
+    zoneNotForwarded?: boolean;
     /** Whether an upstream query was actually attempted. */
     queried?: boolean;
 }
@@ -583,7 +586,7 @@ export function decideVerdict(input: VerdictInput): Verdict {
         return 'resolve_failed';
     }
     if (rcode === 'nxdomain') {
-        return 'nxdomain';
+        return input.zoneNotForwarded ? 'zone_not_forwarded' : 'nxdomain';
     }
 
     const records = input.answer.records ?? [];
@@ -593,6 +596,10 @@ export function decideVerdict(input: VerdictInput): Verdict {
         addresses.every(record => UPSTREAM_BLOCK_ANSWERS.has(record.value))
     ) {
         return 'upstream_blocked';
+    }
+    // The answer came from the wrong server, so it proves nothing about the zone.
+    if (input.zoneNotForwarded) {
+        return 'zone_not_forwarded';
     }
     if (records.length === 0) {
         return 'no_data';

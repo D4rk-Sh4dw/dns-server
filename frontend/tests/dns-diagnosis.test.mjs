@@ -622,3 +622,28 @@ test('parseTtl parses the leading integer', () => {
     assert.equal(parseTtl('n/a'), 0);
     assert.equal(parseTtl(undefined), 0);
 });
+
+test('decideVerdict: an answer that bypasses the Technitium zone is never ok or nxdomain', () => {
+    const base = {
+        filterReason: 'NotFilteredNotFound',
+        protectionEnabled: true,
+        filteringEnabled: true,
+        zoneNotForwarded: true,
+        queried: true,
+    };
+    const address = [{ type: 'A', value: '203.0.113.5' }];
+    const answer = (rcode, records = []) => ({ ...base, answer: { rcode, records } });
+
+    assert.equal(decideVerdict(answer('NoError', address)), 'zone_not_forwarded');
+    assert.equal(decideVerdict(answer('NoError')), 'zone_not_forwarded');
+    assert.equal(decideVerdict(answer('NxDomain')), 'zone_not_forwarded');
+    assert.equal(decideVerdict(answer('ServerFailure')), 'resolve_failed');
+    assert.equal(
+        decideVerdict({ ...answer('NoError', address), filterReason: 'FilteredBlackList' }),
+        'blocked'
+    );
+    assert.equal(
+        decideVerdict({ ...answer('NoError', address), zoneNotForwarded: false }),
+        'ok'
+    );
+});

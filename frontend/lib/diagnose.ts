@@ -534,6 +534,8 @@ export async function diagnose(params: {
         filteringEnabled: clientFilteringEnabled,
         protectionEnabled,
         blockedCname: blockedCname !== null,
+        zoneNotForwarded:
+            zone !== null && !zone.disabled && route !== null && !viaTechnitium,
         answer: answer
             ? {
                   rcode: answer.rcode,
