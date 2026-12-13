@@ -8,6 +8,15 @@ const nextConfig: NextConfig = {
     },
     middlewareClientMaxBodySize: '500mb', // Allow large uploads through middleware
   },
+  async redirects() {
+    return [
+      {
+        source: '/firewall',
+        destination: '/diagnose',
+        permanent: false,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

@@ -2,6 +2,7 @@
 import fs from 'fs/promises';
 import { setProtectionEnabled, setPauseState } from './adguard';
 import { loadDynDnsRecords, updateDynDnsRecordIp } from './dyndns';
+import { expireUnblocks } from './temporary-unblocks';
 
 const PAUSE_FILE = '/tmp/pause_state.json';
 
@@ -65,9 +66,21 @@ async function checkDynDnsRecords() {
     }
 }
 
+async function checkExpiredUnblocks() {
+    try {
+        const removed = await expireUnblocks();
+        if (removed > 0) {
+            console.log(`[Background Job] Expired ${removed} temporary DNS unblock(s)`);
+        }
+    } catch (error) {
+        console.error('[Background Job] Error expiring temporary DNS unblocks:', error);
+    }
+}
+
 type BackgroundJobsState = {
     timerJobInterval: NodeJS.Timeout | null;
     dyndnsJobInterval: NodeJS.Timeout | null;
+    unblockJobInterval: NodeJS.Timeout | null;
     isInitialized: boolean;
 };
 
@@ -80,6 +93,7 @@ function getBackgroundJobsState(): BackgroundJobsState {
         scopedGlobal.__dnsBackgroundJobsState = {
             timerJobInterval: null,
             dyndnsJobInterval: null,
+            unblockJobInterval: null,
             isInitialized: false,
         };
     }
@@ -98,14 +112,17 @@ export function initBackgroundJobs() {
     state.isInitialized = true;
     console.log('[Background Jobs] Starting protection timer job (checks every 30 seconds)');
     console.log('[Background Jobs] Starting DynDNS job (checks every 60 seconds)');
+    console.log('[Background Jobs] Starting temporary unblock expiry job (checks every 30 seconds)');
 
     // Check immediately on startup
     checkAndReenableProtection();
     checkDynDnsRecords();
+    checkExpiredUnblocks();
 
     // Then check periodically
     state.timerJobInterval = setInterval(checkAndReenableProtection, 30 * 1000);
     state.dyndnsJobInterval = setInterval(checkDynDnsRecords, 60 * 1000);
+    state.unblockJobInterval = setInterval(checkExpiredUnblocks, 30 * 1000);
 }
 
 export function stopBackgroundJobs() {
@@ -118,6 +135,10 @@ export function stopBackgroundJobs() {
     if (state.dyndnsJobInterval) {
         clearInterval(state.dyndnsJobInterval);
         state.dyndnsJobInterval = null;
+    }
+    if (state.unblockJobInterval) {
+        clearInterval(state.unblockJobInterval);
+        state.unblockJobInterval = null;
     }
     state.isInitialized = false;
     console.log('[Background Jobs] Stopped');

@@ -546,23 +546,27 @@ export async function getRewrites() {
     return adguardFetch('/control/rewrite/list');
 }
 
-export async function addRewrite(domain: string, answer: string, type: string = 'A') {
+export async function addRewrite(domain: string, answer: string) {
     return adguardFetch('/control/rewrite/add', {
         method: 'POST',
-        body: JSON.stringify({ domain, answer, type }),
+        body: JSON.stringify({ domain, answer }),
     });
 }
 
-export async function deleteRewrite(domain: string, answer: string, type: string = 'A') {
+export async function deleteRewrite(domain: string, answer: string) {
     return adguardFetch('/control/rewrite/delete', {
         method: 'POST',
-        body: JSON.stringify({ domain, answer, type }),
+        body: JSON.stringify({ domain, answer }),
     });
 }
 
 // ==================== Host Check / Simulation ====================
-export async function checkHost(domain: string) {
-    return adguardFetch(`/control/filtering/check_host?domain=${encodeURIComponent(domain)}`);
+// client / qtype are supported since AdGuard Home v0.107.58.
+export async function checkHost(name: string, client?: string, qtype?: string) {
+    const params = new URLSearchParams({ name });
+    if (client) params.set('client', client);
+    if (qtype) params.set('qtype', qtype);
+    return adguardFetch(`/control/filtering/check_host?${params.toString()}`);
 }
 
 // ==================== Cache Management ====================

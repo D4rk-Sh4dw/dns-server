@@ -15,6 +15,7 @@ export type TranslationKeys =
     | 'nav.dhcp'
     | 'nav.advanced'
     | 'nav.settings'
+    | 'nav.diagnose'
     | 'user.admin'
     | 'user.logout'
     | 'app.title'
@@ -429,7 +430,171 @@ export type TranslationKeys =
     | 'common.delete'
     | 'common.retry'
     | 'common.loading'
-    | 'common.optional';
+    | 'common.optional'
+    // Diagnosis
+    | 'diagnose.title'
+    | 'diagnose.subtitle'
+    | 'diagnose.form.domain'
+    | 'diagnose.form.domain_placeholder'
+    | 'diagnose.form.device'
+    | 'diagnose.form.device_placeholder'
+    | 'diagnose.form.device_hint'
+    | 'diagnose.form.type'
+    | 'diagnose.device_detail.dhcp'
+    | 'diagnose.device_detail.auto'
+    | 'diagnose.device_detail.client'
+    | 'diagnose.device_detail.client_id'
+    | 'diagnose.form.submit'
+    | 'diagnose.form.running'
+    | 'diagnose.invalid_domain'
+    | 'diagnose.invalid_client'
+    | 'diagnose.invalid_type'
+    | 'diagnose.failed'
+    | 'diagnose.loading'
+    | 'diagnose.verdict.blocked'
+    | 'diagnose.verdict.blocked_desc'
+    | 'diagnose.verdict.blocked_cname_desc'
+    | 'diagnose.verdict.rewritten'
+    | 'diagnose.verdict.rewritten_desc'
+    | 'diagnose.verdict.safesearch'
+    | 'diagnose.verdict.safesearch_desc'
+    | 'diagnose.verdict.upstream_blocked'
+    | 'diagnose.verdict.upstream_blocked_desc'
+    | 'diagnose.verdict.nxdomain'
+    | 'diagnose.verdict.nxdomain_desc'
+    | 'diagnose.verdict.no_data'
+    | 'diagnose.verdict.no_data_desc'
+    | 'diagnose.verdict.resolve_failed'
+    | 'diagnose.verdict.resolve_failed_desc'
+    | 'diagnose.verdict.ok'
+    | 'diagnose.verdict.ok_desc'
+    | 'diagnose.verdict.unknown'
+    | 'diagnose.verdict.unknown_desc'
+    | 'diagnose.warning.title'
+    | 'diagnose.warning.protection_paused'
+    | 'diagnose.warning.filtering_disabled'
+    | 'diagnose.warning.client_filtering_disabled'
+    | 'diagnose.warning.client_not_supported'
+    | 'diagnose.warning.zone_not_forwarded'
+    | 'diagnose.warning.zone_disabled'
+    | 'diagnose.warning.adguard_unavailable'
+    | 'diagnose.warning.filtering_unavailable'
+    | 'diagnose.warning.dns_config_unavailable'
+    | 'diagnose.warning.clients_unavailable'
+    | 'diagnose.warning.dhcp_unavailable'
+    | 'diagnose.warning.technitium_unavailable'
+    | 'diagnose.warning.technitium_leases_unavailable'
+    | 'diagnose.warning.filter_check_unavailable'
+    | 'diagnose.warning.cname_check_unavailable'
+    | 'diagnose.warning.querylog_unavailable'
+    | 'diagnose.warning.answer_unavailable'
+    | 'diagnose.step1_title'
+    | 'diagnose.step1_desc'
+    | 'diagnose.step2_title'
+    | 'diagnose.step2_desc'
+    | 'diagnose.step3_title'
+    | 'diagnose.step3_desc'
+    | 'diagnose.reason'
+    | 'diagnose.matched_rule'
+    | 'diagnose.list'
+    | 'diagnose.list_number'
+    | 'diagnose.service'
+    | 'diagnose.rewrite_target'
+    | 'diagnose.custom_rules'
+    | 'diagnose.blocked_cname'
+    | 'diagnose.upstreams'
+    | 'diagnose.no_upstreams'
+    | 'diagnose.rule_source'
+    | 'diagnose.source.client'
+    | 'diagnose.source.global'
+    | 'diagnose.via_technitium'
+    | 'diagnose.direct'
+    | 'diagnose.zone'
+    | 'diagnose.no_zone'
+    | 'diagnose.zone_disabled'
+    | 'diagnose.rcode'
+    | 'diagnose.records'
+    | 'diagnose.no_records'
+    | 'diagnose.answer_server'
+    | 'diagnose.answer_time'
+    | 'diagnose.answer_error'
+    | 'diagnose.not_queried'
+    | 'diagnose.filter_unavailable'
+    | 'diagnose.no_filter_rule'
+    | 'diagnose.recent_title'
+    | 'diagnose.recent_desc'
+    | 'diagnose.recent_empty_title'
+    | 'diagnose.recent_empty_desc'
+    | 'diagnose.table.time'
+    | 'diagnose.table.client'
+    | 'diagnose.table.reason'
+    | 'diagnose.table.upstream'
+    | 'diagnose.table.duration'
+    | 'diagnose.unblock_title'
+    | 'diagnose.unblock_scope'
+    | 'diagnose.scope_everyone'
+    | 'diagnose.scope_device'
+    | 'diagnose.unblock_duration'
+    | 'diagnose.duration_1h'
+    | 'diagnose.duration_permanent'
+    | 'diagnose.unblock_submit'
+    | 'diagnose.unblock_working'
+    | 'diagnose.unblock_success'
+    | 'diagnose.unblock_permanent'
+    | 'diagnose.unblock_failed'
+    | 'diagnose.unblocks_title'
+    | 'diagnose.unblocks_empty'
+    | 'diagnose.unblocks_everyone'
+    | 'diagnose.unblocks_remaining'
+    | 'diagnose.unblocks_minutes'
+    | 'diagnose.unblocks_hours'
+    | 'diagnose.unblocks_end'
+    | 'diagnose.unblocks_ended'
+    | 'diagnose.unblocks_end_failed'
+    | 'diagnose.open_rewrites'
+    | 'diagnose.reason.FilteredBlackList'
+    | 'diagnose.reason.blocked_cname'
+    | 'diagnose.reason.FilteredSafeBrowsing'
+    | 'diagnose.reason.FilteredParental'
+    | 'diagnose.reason.FilteredInvalid'
+    | 'diagnose.reason.FilteredBlockedService'
+    | 'diagnose.reason.Rewrite'
+    | 'diagnose.reason.RewriteEtcHosts'
+    | 'diagnose.reason.RewriteRule'
+    | 'diagnose.reason.FilteredSafeSearch'
+    | 'diagnose.reason.NotFilteredNotFound'
+    | 'diagnose.reason.NotFilteredWhiteList'
+    | 'diagnose.reason.other'
+    // Forwarding rules & rewrites tabs
+    | 'forwarding.tab_rules'
+    | 'forwarding.tab_rewrites'
+    | 'forwarding.rules_desc'
+    | 'forwarding.add_rule'
+    | 'forwarding.domains'
+    | 'forwarding.domains_hint'
+    | 'forwarding.servers'
+    | 'forwarding.servers_hint'
+    | 'forwarding.no_rules'
+    | 'forwarding.default_upstream'
+    | 'forwarding.unqualified_names'
+    | 'forwarding.delete_rule_title'
+    | 'forwarding.delete_rule_message'
+    | 'forwarding.rule_added'
+    | 'forwarding.rule_deleted'
+    | 'forwarding.rule_failed'
+    | 'forwarding.rule_exists'
+    | 'forwarding.rewrites_desc'
+    | 'forwarding.add_rewrite'
+    | 'forwarding.rewrite_domain'
+    | 'forwarding.rewrite_answer'
+    | 'forwarding.rewrite_type'
+    | 'forwarding.rewrite_type_hint'
+    | 'forwarding.no_rewrites'
+    | 'forwarding.delete_rewrite_title'
+    | 'forwarding.delete_rewrite_message'
+    | 'forwarding.rewrite_added'
+    | 'forwarding.rewrite_deleted'
+    | 'forwarding.rewrite_failed';
 
 export const translations: Record<Language, Record<string, string>> = {
     en: {
@@ -448,6 +613,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'nav.dhcp': 'DHCP Server',
         'nav.advanced': 'Advanced Access',
         'nav.settings': 'Settings',
+        'nav.diagnose': 'Diagnosis',
         'user.admin': 'Admin User',
         'user.logout': 'Log Out',
         'settings.title': 'System Settings',
@@ -1200,6 +1366,170 @@ export const translations: Record<Language, Record<string, string>> = {
         'zone_detail.example_ns': 'e.g. ns1.cloudflare.com',
         'zone_detail.example_caa': 'e.g. 0 issue "letsencrypt.org"',
         'zone_detail.example_ptr': 'e.g. hostname.example.com',
+        // Diagnosis
+        'diagnose.title': "Why doesn't this work?",
+        'diagnose.subtitle': 'Trace a domain through filtering, forwarding and upstream servers.',
+        'diagnose.form.domain': 'Domain',
+        'diagnose.form.domain_placeholder': 'example.com',
+        'diagnose.form.device': 'Device (optional)',
+        'diagnose.form.device_placeholder': 'All devices',
+        'diagnose.form.device_hint': 'Leave empty to check all devices.',
+        'diagnose.form.type': 'Record type',
+        'diagnose.device_detail.dhcp': 'DHCP lease',
+        'diagnose.device_detail.auto': 'Discovered client',
+        'diagnose.device_detail.client': 'AdGuard client',
+        'diagnose.device_detail.client_id': 'AdGuard ClientID',
+        'diagnose.form.submit': 'Diagnose',
+        'diagnose.form.running': 'Diagnosing…',
+        'diagnose.invalid_domain': 'Please enter a valid domain.',
+        'diagnose.invalid_client': 'Please choose a valid device.',
+        'diagnose.invalid_type': 'Please choose a supported record type.',
+        'diagnose.failed': 'The diagnosis failed. Please try again.',
+        'diagnose.loading': 'Collecting data…',
+        'diagnose.verdict.blocked': 'Blocked by a filter',
+        'diagnose.verdict.blocked_desc': 'AdGuard Home blocked this request before it reached the internet.',
+        'diagnose.verdict.blocked_cname_desc': 'The domain itself is allowed, but it points to a blocked domain. AdGuard Home therefore discards the answer.',
+        'diagnose.verdict.rewritten': 'Answered by a rewrite',
+        'diagnose.verdict.rewritten_desc': 'A DNS rewrite answers this domain locally instead of asking an upstream.',
+        'diagnose.verdict.safesearch': 'SafeSearch is enforced',
+        'diagnose.verdict.safesearch_desc': 'Search engines return filtered results because SafeSearch is active.',
+        'diagnose.verdict.upstream_blocked': 'Blocked by the upstream',
+        'diagnose.verdict.upstream_blocked_desc': 'The upstream answered with 0.0.0.0 or ::, which usually means it blocked the domain.',
+        'diagnose.verdict.nxdomain': 'This domain does not exist',
+        'diagnose.verdict.nxdomain_desc': 'The upstream returned NXDOMAIN. Check the spelling or the DNS records.',
+        'diagnose.verdict.no_data': 'No records of this type',
+        'diagnose.verdict.no_data_desc': 'The domain exists but has no records for the requested type.',
+        'diagnose.verdict.resolve_failed': 'The query failed',
+        'diagnose.verdict.resolve_failed_desc': 'No upstream could answer the query. Check the upstream servers and your network.',
+        'diagnose.verdict.ok': 'DNS is working',
+        'diagnose.verdict.ok_desc': 'The name resolves normally – DNS is not the cause of the problem.',
+        'diagnose.verdict.unknown': 'Not enough information',
+        'diagnose.verdict.unknown_desc': 'Some data could not be collected, so no reliable verdict is possible.',
+        'diagnose.warning.title': 'Warnings',
+        'diagnose.warning.protection_paused': 'DNS protection is paused, so filters are not applied right now.',
+        'diagnose.warning.filtering_disabled': 'Filtering is disabled globally.',
+        'diagnose.warning.client_filtering_disabled': 'Filtering is disabled for this device.',
+        'diagnose.warning.client_not_supported': 'This AdGuard version cannot check a single device (v0.107.58 or newer is required).',
+        'diagnose.warning.zone_not_forwarded': 'A Technitium zone matches this domain, but the selected upstream does not point to Technitium.',
+        'diagnose.warning.zone_disabled': 'The matching Technitium zone is disabled.',
+        'diagnose.warning.adguard_unavailable': 'AdGuard Home could not be reached.',
+        'diagnose.warning.filtering_unavailable': 'The AdGuard filter status could not be loaded.',
+        'diagnose.warning.dns_config_unavailable': 'The AdGuard DNS configuration could not be loaded.',
+        'diagnose.warning.clients_unavailable': 'The AdGuard client list could not be loaded.',
+        'diagnose.warning.dhcp_unavailable': 'The AdGuard DHCP status could not be loaded.',
+        'diagnose.warning.technitium_unavailable': 'Technitium could not be reached.',
+        'diagnose.warning.technitium_leases_unavailable': 'The Technitium DHCP leases could not be loaded.',
+        'diagnose.warning.filter_check_unavailable': "AdGuard's filter check is not available.",
+        'diagnose.warning.cname_check_unavailable': 'CNAME targets could not be checked.',
+        'diagnose.warning.querylog_unavailable': 'The query log could not be loaded.',
+        'diagnose.warning.answer_unavailable': 'No upstream answer could be fetched.',
+        'diagnose.step1_title': '1. Decision',
+        'diagnose.step1_desc': 'What AdGuard Home decided for this domain.',
+        'diagnose.step2_title': '2. Route',
+        'diagnose.step2_desc': 'Which upstream is asked to resolve the domain.',
+        'diagnose.step3_title': '3. Answer',
+        'diagnose.step3_desc': 'The real response from the upstream server.',
+        'diagnose.reason': 'Reason',
+        'diagnose.matched_rule': 'Matched rule',
+        'diagnose.list': 'Filter list',
+        'diagnose.list_number': 'List #{0}',
+        'diagnose.service': 'Blocked service',
+        'diagnose.rewrite_target': 'Rewrite target',
+        'diagnose.custom_rules': 'Custom rules',
+        'diagnose.blocked_cname': 'Blocked CNAME target',
+        'diagnose.upstreams': 'Upstreams',
+        'diagnose.no_upstreams': 'No upstream is configured for this domain.',
+        'diagnose.rule_source': 'Rule source',
+        'diagnose.source.client': 'Device-specific',
+        'diagnose.source.global': 'Global',
+        'diagnose.via_technitium': 'via Technitium',
+        'diagnose.direct': 'direct',
+        'diagnose.zone': 'Technitium zone',
+        'diagnose.no_zone': 'No matching zone',
+        'diagnose.zone_disabled': 'disabled',
+        'diagnose.rcode': 'Response code',
+        'diagnose.records': 'Records',
+        'diagnose.no_records': 'No records',
+        'diagnose.answer_server': 'Answered by',
+        'diagnose.answer_time': 'Response time',
+        'diagnose.answer_error': 'The upstream query failed: {0}',
+        'diagnose.not_queried': 'No upstream was queried (for example because a rewrite answers the domain).',
+        'diagnose.filter_unavailable': 'The filter check is not available.',
+        'diagnose.no_filter_rule': 'No blocking rule matched.',
+        'diagnose.recent_title': 'Recent queries',
+        'diagnose.recent_desc': 'The latest query log entries for exactly this domain.',
+        'diagnose.recent_empty_title': 'No recent queries',
+        'diagnose.recent_empty_desc': 'If a device was chosen and nothing is logged, it may use another DNS server or cached the answer.',
+        'diagnose.table.time': 'Time',
+        'diagnose.table.client': 'Client',
+        'diagnose.table.reason': 'Reason',
+        'diagnose.table.upstream': 'Upstream',
+        'diagnose.table.duration': 'Duration',
+        'diagnose.unblock_title': 'Unblock this domain',
+        'diagnose.unblock_scope': 'Scope',
+        'diagnose.scope_everyone': 'Everyone',
+        'diagnose.scope_device': 'This device',
+        'diagnose.unblock_duration': 'Duration',
+        'diagnose.duration_1h': '1 hour',
+        'diagnose.duration_permanent': 'Permanently',
+        'diagnose.unblock_submit': 'Unblock',
+        'diagnose.unblock_working': 'Unblocking…',
+        'diagnose.unblock_success': 'The domain has been unblocked.',
+        'diagnose.unblock_permanent': 'This exception already exists permanently.',
+        'diagnose.unblock_failed': 'Unblocking failed.',
+        'diagnose.unblocks_title': 'Active temporary unblocks',
+        'diagnose.unblocks_empty': 'No temporary unblocks are active.',
+        'diagnose.unblocks_everyone': 'Everyone',
+        'diagnose.unblocks_remaining': '{0} left',
+        'diagnose.unblocks_minutes': '{0} min',
+        'diagnose.unblocks_hours': '{0} h',
+        'diagnose.unblocks_end': 'End now',
+        'diagnose.unblocks_ended': 'The unblock has been ended.',
+        'diagnose.unblocks_end_failed': 'The unblock could not be ended.',
+        'diagnose.open_rewrites': 'Manage DNS rewrites',
+        'diagnose.reason.FilteredBlackList': 'A blocklist rule matched.',
+        'diagnose.reason.blocked_cname': 'The domain points to a blocked CNAME target.',
+        'diagnose.reason.FilteredSafeBrowsing': 'Safe browsing flagged the domain.',
+        'diagnose.reason.FilteredParental': 'Parental control blocked the domain.',
+        'diagnose.reason.FilteredInvalid': 'The domain is not valid, so it was blocked.',
+        'diagnose.reason.FilteredBlockedService': 'A blocked service matched.',
+        'diagnose.reason.Rewrite': 'A DNS rewrite answers this domain.',
+        'diagnose.reason.RewriteEtcHosts': 'A hosts-file rewrite answers this domain.',
+        'diagnose.reason.RewriteRule': 'A rewrite rule answers this domain.',
+        'diagnose.reason.FilteredSafeSearch': 'SafeSearch is enforced.',
+        'diagnose.reason.NotFilteredNotFound': 'No blocking rule matched.',
+        'diagnose.reason.NotFilteredWhiteList': 'A whitelist rule allows this domain.',
+        'diagnose.reason.other': 'The filter returned {0}.',
+        // Forwarding rules & rewrites tabs
+        'forwarding.tab_rules': 'Forwarding rules',
+        'forwarding.tab_rewrites': 'DNS rewrites',
+        'forwarding.rules_desc': 'Forward specific domains to custom DNS servers.',
+        'forwarding.add_rule': 'Add rule',
+        'forwarding.domains': 'Domains',
+        'forwarding.domains_hint': 'Comma-separated. Use *.example.com for subdomains only.',
+        'forwarding.servers': 'DNS servers',
+        'forwarding.servers_hint': 'Comma-separated, for example 1.1.1.1 or dns-technitium:53.',
+        'forwarding.no_rules': 'No forwarding rules configured.',
+        'forwarding.default_upstream': 'Default upstreams',
+        'forwarding.unqualified_names': 'Unqualified names',
+        'forwarding.delete_rule_title': 'Remove forwarding rule?',
+        'forwarding.delete_rule_message': 'Remove the rule {0}?',
+        'forwarding.rule_added': 'Forwarding rule added.',
+        'forwarding.rule_deleted': 'Forwarding rule removed.',
+        'forwarding.rule_failed': 'The forwarding rule could not be saved.',
+        'forwarding.rule_exists': 'This forwarding rule already exists.',
+        'forwarding.rewrites_desc': 'Answer domains locally instead of asking an upstream.',
+        'forwarding.add_rewrite': 'Add rewrite',
+        'forwarding.rewrite_domain': 'Domain',
+        'forwarding.rewrite_answer': 'Answer',
+        'forwarding.rewrite_type': 'Type',
+        'forwarding.rewrite_type_hint': 'The type is derived from the answer (A, AAAA or CNAME).',
+        'forwarding.no_rewrites': 'No DNS rewrites configured.',
+        'forwarding.delete_rewrite_title': 'Remove DNS rewrite?',
+        'forwarding.delete_rewrite_message': 'Remove the rewrite for {0}?',
+        'forwarding.rewrite_added': 'Rewrite added.',
+        'forwarding.rewrite_deleted': 'Rewrite removed.',
+        'forwarding.rewrite_failed': 'The rewrite could not be saved.',
     },
     de: {
         'app.title': 'UnifiedDNS',
@@ -1217,6 +1547,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'nav.dhcp': 'DHCP-Server',
         'nav.advanced': 'Erweiterter Zugriff',
         'nav.settings': 'Einstellungen',
+        'nav.diagnose': 'Diagnose',
         'user.admin': 'Administrator',
         'user.logout': 'Abmelden',
         'settings.title': 'Systemeinstellungen',
@@ -1969,5 +2300,169 @@ export const translations: Record<Language, Record<string, string>> = {
         'zone_detail.example_ns': 'z. B. ns1.cloudflare.com',
         'zone_detail.example_caa': 'z. B. 0 issue "letsencrypt.org"',
         'zone_detail.example_ptr': 'z. B. hostname.example.com',
+        // Diagnosis
+        'diagnose.title': 'Warum geht das nicht?',
+        'diagnose.subtitle': 'Verfolge eine Domain durch Filter, Weiterleitung und Upstream-Server.',
+        'diagnose.form.domain': 'Domain',
+        'diagnose.form.domain_placeholder': 'beispiel.de',
+        'diagnose.form.device': 'Gerät (optional)',
+        'diagnose.form.device_placeholder': 'Alle Geräte',
+        'diagnose.form.device_hint': 'Leer lassen, um alle Geräte zu prüfen.',
+        'diagnose.form.type': 'Eintragstyp',
+        'diagnose.device_detail.dhcp': 'DHCP-Lease',
+        'diagnose.device_detail.auto': 'Erkannter Client',
+        'diagnose.device_detail.client': 'AdGuard-Client',
+        'diagnose.device_detail.client_id': 'AdGuard-Client-ID',
+        'diagnose.form.submit': 'Diagnostizieren',
+        'diagnose.form.running': 'Diagnose läuft…',
+        'diagnose.invalid_domain': 'Bitte gib eine gültige Domain ein.',
+        'diagnose.invalid_client': 'Bitte wähle ein gültiges Gerät.',
+        'diagnose.invalid_type': 'Bitte wähle einen unterstützten Eintragstyp.',
+        'diagnose.failed': 'Die Diagnose ist fehlgeschlagen. Bitte versuche es erneut.',
+        'diagnose.loading': 'Daten werden gesammelt…',
+        'diagnose.verdict.blocked': 'Durch einen Filter blockiert',
+        'diagnose.verdict.blocked_desc': 'AdGuard Home hat diese Anfrage blockiert, bevor sie ins Internet ging.',
+        'diagnose.verdict.blocked_cname_desc': 'Die Domain selbst ist erlaubt, verweist aber auf eine gesperrte Domain. AdGuard Home verwirft deshalb die Antwort.',
+        'diagnose.verdict.rewritten': 'Durch einen Rewrite beantwortet',
+        'diagnose.verdict.rewritten_desc': 'Ein DNS-Rewrite beantwortet diese Domain lokal, statt einen Upstream zu fragen.',
+        'diagnose.verdict.safesearch': 'SafeSearch ist erzwungen',
+        'diagnose.verdict.safesearch_desc': 'Suchmaschinen liefern gefilterte Ergebnisse, weil SafeSearch aktiv ist.',
+        'diagnose.verdict.upstream_blocked': 'Vom Upstream blockiert',
+        'diagnose.verdict.upstream_blocked_desc': 'Der Upstream antwortete mit 0.0.0.0 oder :: – das bedeutet meistens, dass er die Domain blockiert.',
+        'diagnose.verdict.nxdomain': 'Diese Domain existiert nicht',
+        'diagnose.verdict.nxdomain_desc': 'Der Upstream meldet NXDOMAIN. Prüfe die Schreibweise oder die DNS-Einträge.',
+        'diagnose.verdict.no_data': 'Keine Einträge dieses Typs',
+        'diagnose.verdict.no_data_desc': 'Die Domain existiert, hat aber keine Einträge des angefragten Typs.',
+        'diagnose.verdict.resolve_failed': 'Die Abfrage ist fehlgeschlagen',
+        'diagnose.verdict.resolve_failed_desc': 'Kein Upstream konnte die Anfrage beantworten. Prüfe die Upstream-Server und dein Netzwerk.',
+        'diagnose.verdict.ok': 'DNS funktioniert',
+        'diagnose.verdict.ok_desc': 'Der Name wird normal aufgelöst – DNS ist nicht die Ursache des Problems.',
+        'diagnose.verdict.unknown': 'Nicht genug Informationen',
+        'diagnose.verdict.unknown_desc': 'Einige Daten konnten nicht abgerufen werden, daher ist kein verlässliches Urteil möglich.',
+        'diagnose.warning.title': 'Hinweise',
+        'diagnose.warning.protection_paused': 'Der DNS-Schutz ist pausiert, daher greifen die Filter gerade nicht.',
+        'diagnose.warning.filtering_disabled': 'Die Filterung ist global deaktiviert.',
+        'diagnose.warning.client_filtering_disabled': 'Die Filterung ist für dieses Gerät deaktiviert.',
+        'diagnose.warning.client_not_supported': 'Diese AdGuard-Version kann kein einzelnes Gerät prüfen (erforderlich ist v0.107.58 oder neuer).',
+        'diagnose.warning.zone_not_forwarded': 'Eine Technitium-Zone passt zu dieser Domain, aber der gewählte Upstream zeigt nicht auf Technitium.',
+        'diagnose.warning.zone_disabled': 'Die passende Technitium-Zone ist deaktiviert.',
+        'diagnose.warning.adguard_unavailable': 'AdGuard Home war nicht erreichbar.',
+        'diagnose.warning.filtering_unavailable': 'Der Filterstatus von AdGuard konnte nicht geladen werden.',
+        'diagnose.warning.dns_config_unavailable': 'Die DNS-Konfiguration von AdGuard konnte nicht geladen werden.',
+        'diagnose.warning.clients_unavailable': 'Die Client-Liste von AdGuard konnte nicht geladen werden.',
+        'diagnose.warning.dhcp_unavailable': 'Der DHCP-Status von AdGuard konnte nicht geladen werden.',
+        'diagnose.warning.technitium_unavailable': 'Technitium war nicht erreichbar.',
+        'diagnose.warning.technitium_leases_unavailable': 'Die DHCP-Leases von Technitium konnten nicht geladen werden.',
+        'diagnose.warning.filter_check_unavailable': 'Die Filterprüfung von AdGuard ist nicht verfügbar.',
+        'diagnose.warning.cname_check_unavailable': 'CNAME-Ziele konnten nicht geprüft werden.',
+        'diagnose.warning.querylog_unavailable': 'Das Abfrageprotokoll konnte nicht geladen werden.',
+        'diagnose.warning.answer_unavailable': 'Es konnte keine Upstream-Antwort abgerufen werden.',
+        'diagnose.step1_title': '1. Entscheidung',
+        'diagnose.step1_desc': 'Was AdGuard Home für diese Domain entschieden hat.',
+        'diagnose.step2_title': '2. Route',
+        'diagnose.step2_desc': 'Welcher Upstream die Domain auflösen soll.',
+        'diagnose.step3_title': '3. Antwort',
+        'diagnose.step3_desc': 'Die echte Antwort des Upstream-Servers.',
+        'diagnose.reason': 'Grund',
+        'diagnose.matched_rule': 'Passende Regel',
+        'diagnose.list': 'Filterliste',
+        'diagnose.list_number': 'Liste #{0}',
+        'diagnose.service': 'Blockierter Dienst',
+        'diagnose.rewrite_target': 'Rewrite-Ziel',
+        'diagnose.custom_rules': 'Eigene Regeln',
+        'diagnose.blocked_cname': 'Blockiertes CNAME-Ziel',
+        'diagnose.upstreams': 'Upstreams',
+        'diagnose.no_upstreams': 'Für diese Domain ist kein Upstream konfiguriert.',
+        'diagnose.rule_source': 'Regelquelle',
+        'diagnose.source.client': 'Gerätespezifisch',
+        'diagnose.source.global': 'Global',
+        'diagnose.via_technitium': 'über Technitium',
+        'diagnose.direct': 'direkt',
+        'diagnose.zone': 'Technitium-Zone',
+        'diagnose.no_zone': 'Keine passende Zone',
+        'diagnose.zone_disabled': 'deaktiviert',
+        'diagnose.rcode': 'Antwortcode',
+        'diagnose.records': 'Einträge',
+        'diagnose.no_records': 'Keine Einträge',
+        'diagnose.answer_server': 'Antwort von',
+        'diagnose.answer_time': 'Antwortzeit',
+        'diagnose.answer_error': 'Die Upstream-Abfrage ist fehlgeschlagen: {0}',
+        'diagnose.not_queried': 'Es wurde kein Upstream abgefragt (zum Beispiel, weil ein Rewrite die Domain beantwortet).',
+        'diagnose.filter_unavailable': 'Die Filterprüfung ist nicht verfügbar.',
+        'diagnose.no_filter_rule': 'Keine Sperrregel hat gegriffen.',
+        'diagnose.recent_title': 'Letzte Abfragen',
+        'diagnose.recent_desc': 'Die neuesten Abfrageprotokoll-Einträge für genau diese Domain.',
+        'diagnose.recent_empty_title': 'Keine aktuellen Abfragen',
+        'diagnose.recent_empty_desc': 'Wenn ein Gerät gewählt wurde und nichts protokolliert ist, nutzt es vielleicht einen anderen DNS-Server oder hat die Antwort aus dem Cache.',
+        'diagnose.table.time': 'Zeit',
+        'diagnose.table.client': 'Client',
+        'diagnose.table.reason': 'Grund',
+        'diagnose.table.upstream': 'Upstream',
+        'diagnose.table.duration': 'Dauer',
+        'diagnose.unblock_title': 'Diese Domain entsperren',
+        'diagnose.unblock_scope': 'Geltungsbereich',
+        'diagnose.scope_everyone': 'Alle Geräte',
+        'diagnose.scope_device': 'Dieses Gerät',
+        'diagnose.unblock_duration': 'Dauer',
+        'diagnose.duration_1h': '1 Stunde',
+        'diagnose.duration_permanent': 'Dauerhaft',
+        'diagnose.unblock_submit': 'Entsperren',
+        'diagnose.unblock_working': 'Wird entsperrt…',
+        'diagnose.unblock_success': 'Die Domain wurde entsperrt.',
+        'diagnose.unblock_permanent': 'Diese Ausnahme existiert bereits dauerhaft.',
+        'diagnose.unblock_failed': 'Entsperren fehlgeschlagen.',
+        'diagnose.unblocks_title': 'Aktive temporäre Freigaben',
+        'diagnose.unblocks_empty': 'Es sind keine temporären Freigaben aktiv.',
+        'diagnose.unblocks_everyone': 'Alle Geräte',
+        'diagnose.unblocks_remaining': 'noch {0}',
+        'diagnose.unblocks_minutes': '{0} Min.',
+        'diagnose.unblocks_hours': '{0} Std.',
+        'diagnose.unblocks_end': 'Jetzt beenden',
+        'diagnose.unblocks_ended': 'Die Freigabe wurde beendet.',
+        'diagnose.unblocks_end_failed': 'Die Freigabe konnte nicht beendet werden.',
+        'diagnose.open_rewrites': 'DNS-Rewrites verwalten',
+        'diagnose.reason.FilteredBlackList': 'Eine Blocklisten-Regel hat gegriffen.',
+        'diagnose.reason.blocked_cname': 'Die Domain verweist auf ein gesperrtes CNAME-Ziel.',
+        'diagnose.reason.FilteredSafeBrowsing': 'Safe Browsing hat die Domain eingestuft.',
+        'diagnose.reason.FilteredParental': 'Die Kindersicherung hat die Domain blockiert.',
+        'diagnose.reason.FilteredInvalid': 'Die Domain ist ungültig und wurde deshalb blockiert.',
+        'diagnose.reason.FilteredBlockedService': 'Ein blockierter Dienst hat gegriffen.',
+        'diagnose.reason.Rewrite': 'Ein DNS-Rewrite beantwortet diese Domain.',
+        'diagnose.reason.RewriteEtcHosts': 'Ein Hosts-Datei-Rewrite beantwortet diese Domain.',
+        'diagnose.reason.RewriteRule': 'Eine Rewrite-Regel beantwortet diese Domain.',
+        'diagnose.reason.FilteredSafeSearch': 'SafeSearch ist erzwungen.',
+        'diagnose.reason.NotFilteredNotFound': 'Keine Sperrregel hat gegriffen.',
+        'diagnose.reason.NotFilteredWhiteList': 'Eine Ausnahmeregel erlaubt diese Domain.',
+        'diagnose.reason.other': 'Der Filter meldet {0}.',
+        // Forwarding rules & rewrites tabs
+        'forwarding.tab_rules': 'Weiterleitungsregeln',
+        'forwarding.tab_rewrites': 'DNS-Rewrites',
+        'forwarding.rules_desc': 'Leite bestimmte Domains an eigene DNS-Server weiter.',
+        'forwarding.add_rule': 'Regel hinzufügen',
+        'forwarding.domains': 'Domains',
+        'forwarding.domains_hint': 'Kommagetrennt. Nutze *.beispiel.de nur für Subdomains.',
+        'forwarding.servers': 'DNS-Server',
+        'forwarding.servers_hint': 'Kommagetrennt, zum Beispiel 1.1.1.1 oder dns-technitium:53.',
+        'forwarding.no_rules': 'Keine Weiterleitungsregeln konfiguriert.',
+        'forwarding.default_upstream': 'Standard-Upstreams',
+        'forwarding.unqualified_names': 'Namen ohne Punkt',
+        'forwarding.delete_rule_title': 'Weiterleitungsregel entfernen?',
+        'forwarding.delete_rule_message': 'Die Regel {0} entfernen?',
+        'forwarding.rule_added': 'Weiterleitungsregel hinzugefügt.',
+        'forwarding.rule_deleted': 'Weiterleitungsregel entfernt.',
+        'forwarding.rule_failed': 'Die Weiterleitungsregel konnte nicht gespeichert werden.',
+        'forwarding.rule_exists': 'Diese Weiterleitungsregel existiert bereits.',
+        'forwarding.rewrites_desc': 'Beantworte Domains lokal, statt einen Upstream zu fragen.',
+        'forwarding.add_rewrite': 'Rewrite hinzufügen',
+        'forwarding.rewrite_domain': 'Domain',
+        'forwarding.rewrite_answer': 'Antwort',
+        'forwarding.rewrite_type': 'Typ',
+        'forwarding.rewrite_type_hint': 'Der Typ ergibt sich aus der Antwort (A, AAAA oder CNAME).',
+        'forwarding.no_rewrites': 'Keine DNS-Rewrites konfiguriert.',
+        'forwarding.delete_rewrite_title': 'DNS-Rewrite entfernen?',
+        'forwarding.delete_rewrite_message': 'Den Rewrite für {0} entfernen?',
+        'forwarding.rewrite_added': 'Rewrite hinzugefügt.',
+        'forwarding.rewrite_deleted': 'Rewrite entfernt.',
+        'forwarding.rewrite_failed': 'Der Rewrite konnte nicht gespeichert werden.',
     },
 };
