@@ -1,6 +1,8 @@
 // Technitium DNS API Client
 // Docs: https://github.com/TechnitiumSoftware/DnsServer/blob/master/APIDOCS.md
 
+import { normalizeTechnitiumLease, type NormalizedDhcpLease } from './dhcp-leases';
+
 // Get env vars at runtime to avoid build-time issues
 export function getTechnitiumConfig() {
     return {
@@ -387,15 +389,7 @@ export interface DHCPScope {
     reservedLeases?: TechnitiumDHCPLease[];
 }
 
-export interface TechnitiumDHCPLease {
-    scope: string;
-    ipAddress: string;
-    hardwareAddress: string;
-    hostname: string;
-    expiresAt: string;
-    isReserved: boolean;
-    comments?: string;
-}
+export type TechnitiumDHCPLease = NormalizedDhcpLease;
 
 /**
  * List all DHCP scopes
@@ -555,7 +549,10 @@ export async function deleteDhcpScope(name: string) {
  */
 export async function listDHCPLeases(): Promise<TechnitiumDHCPLease[]> {
     const data = await technitiumFetch('/api/dhcp/leases/list');
-    return data.leases || [];
+    const leases = Array.isArray(data?.leases) ? data.leases : [];
+    // The real API uses `address`, `hostName` and `leaseExpires`; normalize so
+    // every caller can keep using the existing field names.
+    return leases.map(normalizeTechnitiumLease);
 }
 
 /**

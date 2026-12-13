@@ -552,6 +552,9 @@ export type TranslationKeys =
     | 'diagnose.unblocks_ended'
     | 'diagnose.unblocks_end_failed'
     | 'diagnose.open_rewrites'
+    | 'diagnose.verdict.zone_not_forwarded'
+    | 'diagnose.verdict.zone_not_forwarded_desc'
+    | 'diagnose.open_rules'
     | 'diagnose.reason.FilteredBlackList'
     | 'diagnose.reason.blocked_cname'
     | 'diagnose.reason.FilteredSafeBrowsing'
@@ -594,7 +597,76 @@ export type TranslationKeys =
     | 'forwarding.delete_rewrite_message'
     | 'forwarding.rewrite_added'
     | 'forwarding.rewrite_deleted'
-    | 'forwarding.rewrite_failed';
+    | 'forwarding.rewrite_failed'
+    // Notifications
+    | 'notifications.title'
+    | 'notifications.description'
+    | 'notifications.enabled'
+    | 'notifications.enabled_desc'
+    | 'notifications.language'
+    | 'notifications.language_desc'
+    | 'notifications.language_en'
+    | 'notifications.language_de'
+    | 'notifications.hours'
+    | 'notifications.hours_desc'
+    | 'notifications.events_title'
+    | 'notifications.event_new_device'
+    | 'notifications.event_new_device_desc'
+    | 'notifications.event_backend_down'
+    | 'notifications.event_backend_down_desc'
+    | 'notifications.event_upstream_down'
+    | 'notifications.event_upstream_down_desc'
+    | 'notifications.event_dyndns_error'
+    | 'notifications.event_dyndns_error_desc'
+    | 'notifications.event_protection_paused'
+    | 'notifications.event_protection_paused_desc'
+    | 'notifications.pending_count'
+    | 'notifications.pending_desc'
+    | 'notifications.channels_title'
+    | 'notifications.ntfy'
+    | 'notifications.telegram'
+    | 'notifications.webhook'
+    | 'notifications.server_url'
+    | 'notifications.topic'
+    | 'notifications.ntfy_hint'
+    | 'notifications.token'
+    | 'notifications.chat_id'
+    | 'notifications.chat_id_hint'
+    | 'notifications.telegram_hint'
+    | 'notifications.bot_token'
+    | 'notifications.webhook_stored_at'
+    | 'notifications.webhook_hint'
+    | 'notifications.webhook_url'
+    | 'notifications.webhook_secret'
+    | 'notifications.webhook_signature_hint'
+    | 'notifications.secret_stored'
+    | 'notifications.secret_placeholder'
+    | 'notifications.remove_secret'
+    | 'notifications.secret_will_remove'
+    | 'notifications.send_test'
+    | 'notifications.testing'
+    | 'notifications.test_success'
+    | 'notifications.test_failed'
+    | 'notifications.not_configured'
+    | 'notifications.save_first'
+    | 'notifications.save'
+    | 'notifications.saving'
+    | 'notifications.saved'
+    | 'notifications.save_failed'
+    | 'notifications.loading'
+    | 'notifications.load_failed'
+    | 'notifications.last_success'
+    | 'notifications.last_error'
+    | 'notifications.never'
+    | 'notifications.active'
+    | 'notifications.inactive'
+    | 'notifications.error.invalid_ntfy_url'
+    | 'notifications.error.invalid_ntfy_topic'
+    | 'notifications.error.invalid_telegram_token'
+    | 'notifications.error.invalid_telegram_chat'
+    | 'notifications.error.invalid_webhook_url'
+    | 'notifications.error.invalid_hours'
+    | 'notifications.error.no_channel';
 
 export const translations: Record<Language, Record<string, string>> = {
     en: {
@@ -1487,6 +1559,9 @@ export const translations: Record<Language, Record<string, string>> = {
         'diagnose.unblocks_ended': 'The unblock has been ended.',
         'diagnose.unblocks_end_failed': 'The unblock could not be ended.',
         'diagnose.open_rewrites': 'Manage DNS rewrites',
+        'diagnose.verdict.zone_not_forwarded': 'AdGuard bypasses your Technitium zone',
+        'diagnose.verdict.zone_not_forwarded_desc': 'Technitium has a matching zone, but AdGuard Home asks a different server. Entries in your zone are therefore ignored. Add a forwarding rule to Technitium.',
+        'diagnose.open_rules': 'Manage forwarding rules',
         'diagnose.reason.FilteredBlackList': 'A blocklist rule matched.',
         'diagnose.reason.blocked_cname': 'The domain points to a blocked CNAME target.',
         'diagnose.reason.FilteredSafeBrowsing': 'Safe browsing flagged the domain.',
@@ -1530,6 +1605,75 @@ export const translations: Record<Language, Record<string, string>> = {
         'forwarding.rewrite_added': 'Rewrite added.',
         'forwarding.rewrite_deleted': 'Rewrite removed.',
         'forwarding.rewrite_failed': 'The rewrite could not be saved.',
+        // Notifications
+        'notifications.title': 'Notifications',
+        'notifications.description': 'Get a message when new devices appear, a service fails or DNS protection is paused. Messages are sent in the background, even while this dashboard is closed.',
+        'notifications.enabled': 'Enable notifications',
+        'notifications.enabled_desc': 'When off, no messages are sent and no events are monitored.',
+        'notifications.language': 'Message language',
+        'notifications.language_desc': 'Language of the notification texts, independent of the dashboard language.',
+        'notifications.language_en': 'English',
+        'notifications.language_de': 'German',
+        'notifications.hours': 'Protection off: warn after (hours)',
+        'notifications.hours_desc': 'Warn when DNS protection stays off for this long (1-72 hours).',
+        'notifications.events_title': 'Events',
+        'notifications.event_new_device': 'New device',
+        'notifications.event_new_device_desc': 'A device shows up in the DHCP leases for the first time.',
+        'notifications.event_backend_down': 'Backend down',
+        'notifications.event_backend_down_desc': 'AdGuard Home or Technitium is unreachable for 3 minutes.',
+        'notifications.event_upstream_down': 'Upstream failing',
+        'notifications.event_upstream_down_desc': 'An upstream DNS server stops answering correctly for 5 minutes.',
+        'notifications.event_dyndns_error': 'DynDNS error',
+        'notifications.event_dyndns_error_desc': 'A dynamic DNS record fails to update for 10 minutes.',
+        'notifications.event_protection_paused': 'Protection paused',
+        'notifications.event_protection_paused_desc': 'DNS protection stays disabled longer than the configured time.',
+        'notifications.pending_count': 'Waiting messages: {0}',
+        'notifications.pending_desc': 'Messages are retried for up to 24 hours.',
+        'notifications.channels_title': 'Channels',
+        'notifications.ntfy': 'ntfy',
+        'notifications.telegram': 'Telegram',
+        'notifications.webhook': 'Webhook',
+        'notifications.server_url': 'Server URL',
+        'notifications.topic': 'Topic',
+        'notifications.ntfy_hint': 'On the public ntfy.sh server, anyone who knows the topic can read along. Choose a hard to guess topic or use your own server.',
+        'notifications.token': 'Access token (optional)',
+        'notifications.chat_id': 'Chat ID',
+        'notifications.chat_id_hint': 'Send your bot a message first, otherwise it is not allowed to write to you.',
+        'notifications.telegram_hint': 'Create a bot with @BotFather in Telegram and put its token here.',
+        'notifications.bot_token': 'Bot token',
+        'notifications.webhook_stored_at': 'Stored server: {0}',
+        'notifications.webhook_hint': 'The event is sent to your URL as JSON.',
+        'notifications.webhook_url': 'Webhook URL',
+        'notifications.webhook_secret': 'Signature secret (optional)',
+        'notifications.webhook_signature_hint': 'With a secret, every request carries an X-Signature-256 header (HMAC-SHA256 of the body).',
+        'notifications.secret_stored': 'Stored – leave empty to keep it',
+        'notifications.secret_placeholder': 'Nothing stored yet',
+        'notifications.remove_secret': 'Remove',
+        'notifications.secret_will_remove': 'Will be removed when you save.',
+        'notifications.send_test': 'Send test',
+        'notifications.testing': 'Sending...',
+        'notifications.test_success': 'Test message sent.',
+        'notifications.test_failed': 'Test failed: {0}',
+        'notifications.not_configured': 'This channel is not configured completely yet.',
+        'notifications.save_first': 'Save your changes first.',
+        'notifications.save': 'Save notifications',
+        'notifications.saving': 'Saving...',
+        'notifications.saved': 'Notification settings saved.',
+        'notifications.save_failed': 'The notification settings could not be saved.',
+        'notifications.loading': 'Loading notification settings...',
+        'notifications.load_failed': 'The notification settings could not be loaded.',
+        'notifications.last_success': 'Last success',
+        'notifications.last_error': 'Last error',
+        'notifications.never': 'Never',
+        'notifications.active': 'Active',
+        'notifications.inactive': 'Inactive',
+        'notifications.error.invalid_ntfy_url': 'The ntfy server URL must be a valid http(s) URL without credentials.',
+        'notifications.error.invalid_ntfy_topic': 'The ntfy topic may only contain letters, digits, - and _ (1-64 characters).',
+        'notifications.error.invalid_telegram_token': 'The bot token is not valid. It has the form 123456789:AA…',
+        'notifications.error.invalid_telegram_chat': 'The chat ID must be a number or @channelname.',
+        'notifications.error.invalid_webhook_url': 'The webhook URL must be a valid http(s) URL without credentials.',
+        'notifications.error.invalid_hours': 'The pause time must be between 1 and 72 hours.',
+        'notifications.error.no_channel': 'Enable at least one channel before turning notifications on.',
     },
     de: {
         'app.title': 'UnifiedDNS',
@@ -2421,6 +2565,9 @@ export const translations: Record<Language, Record<string, string>> = {
         'diagnose.unblocks_ended': 'Die Freigabe wurde beendet.',
         'diagnose.unblocks_end_failed': 'Die Freigabe konnte nicht beendet werden.',
         'diagnose.open_rewrites': 'DNS-Rewrites verwalten',
+        'diagnose.verdict.zone_not_forwarded': 'AdGuard umgeht deine Technitium-Zone',
+        'diagnose.verdict.zone_not_forwarded_desc': 'Technitium hat eine passende Zone, aber AdGuard Home fragt einen anderen Server. Einträge aus deiner Zone werden deshalb ignoriert. Lege eine Weiterleitungsregel zu Technitium an.',
+        'diagnose.open_rules': 'Weiterleitungsregeln verwalten',
         'diagnose.reason.FilteredBlackList': 'Eine Blocklisten-Regel hat gegriffen.',
         'diagnose.reason.blocked_cname': 'Die Domain verweist auf ein gesperrtes CNAME-Ziel.',
         'diagnose.reason.FilteredSafeBrowsing': 'Safe Browsing hat die Domain eingestuft.',
@@ -2464,5 +2611,74 @@ export const translations: Record<Language, Record<string, string>> = {
         'forwarding.rewrite_added': 'Rewrite hinzugefügt.',
         'forwarding.rewrite_deleted': 'Rewrite entfernt.',
         'forwarding.rewrite_failed': 'Der Rewrite konnte nicht gespeichert werden.',
+        // Notifications
+        'notifications.title': 'Benachrichtigungen',
+        'notifications.description': 'Erhalte eine Nachricht, wenn neue Geräte auftauchen, ein Dienst ausfällt oder der DNS-Schutz pausiert ist. Die Nachrichten laufen im Hintergrund, auch wenn das Dashboard geschlossen ist.',
+        'notifications.enabled': 'Benachrichtigungen aktivieren',
+        'notifications.enabled_desc': 'Wenn aus, werden keine Nachrichten gesendet und keine Ereignisse beobachtet.',
+        'notifications.language': 'Sprache der Nachrichten',
+        'notifications.language_desc': 'Sprache der Benachrichtigungstexte, unabhängig von der Sprache des Dashboards.',
+        'notifications.language_en': 'Englisch',
+        'notifications.language_de': 'Deutsch',
+        'notifications.hours': 'Schutz aus: warnen nach (Stunden)',
+        'notifications.hours_desc': 'Warnung, wenn der DNS-Schutz so lange ausgeschaltet ist (1–72 Stunden).',
+        'notifications.events_title': 'Ereignisse',
+        'notifications.event_new_device': 'Neues Gerät',
+        'notifications.event_new_device_desc': 'Ein Gerät taucht zum ersten Mal in den DHCP-Leases auf.',
+        'notifications.event_backend_down': 'Backend nicht erreichbar',
+        'notifications.event_backend_down_desc': 'AdGuard Home oder Technitium ist 3 Minuten lang nicht erreichbar.',
+        'notifications.event_upstream_down': 'Upstream antwortet nicht',
+        'notifications.event_upstream_down_desc': 'Ein Upstream-DNS-Server antwortet 5 Minuten lang nicht richtig.',
+        'notifications.event_dyndns_error': 'DynDNS-Fehler',
+        'notifications.event_dyndns_error_desc': 'Ein dynamischer DNS-Eintrag lässt sich 10 Minuten lang nicht aktualisieren.',
+        'notifications.event_protection_paused': 'Schutz pausiert',
+        'notifications.event_protection_paused_desc': 'Der DNS-Schutz bleibt länger als eingestellt ausgeschaltet.',
+        'notifications.pending_count': 'Wartende Nachrichten: {0}',
+        'notifications.pending_desc': 'Nachrichten werden bis zu 24 Stunden lang erneut versucht.',
+        'notifications.channels_title': 'Kanäle',
+        'notifications.ntfy': 'ntfy',
+        'notifications.telegram': 'Telegram',
+        'notifications.webhook': 'Webhook',
+        'notifications.server_url': 'Server-URL',
+        'notifications.topic': 'Topic',
+        'notifications.ntfy_hint': 'Auf dem öffentlichen ntfy.sh-Server kann jeder mitlesen, der das Topic kennt. Nimm ein schwer zu erratendes Topic oder einen eigenen Server.',
+        'notifications.token': 'Zugriffstoken (optional)',
+        'notifications.chat_id': 'Chat-ID',
+        'notifications.chat_id_hint': 'Schreibe deinem Bot zuerst eine Nachricht, sonst darf er dir nicht schreiben.',
+        'notifications.telegram_hint': 'Erstelle in Telegram mit @BotFather einen Bot und trage dessen Token hier ein.',
+        'notifications.bot_token': 'Bot-Token',
+        'notifications.webhook_stored_at': 'Gespeicherter Server: {0}',
+        'notifications.webhook_hint': 'Das Ereignis wird als JSON an deine URL gesendet.',
+        'notifications.webhook_url': 'Webhook-URL',
+        'notifications.webhook_secret': 'Signatur-Geheimnis (optional)',
+        'notifications.webhook_signature_hint': 'Mit einem Geheimnis trägt jede Anfrage den Header X-Signature-256 (HMAC-SHA256 des Bodys).',
+        'notifications.secret_stored': 'Gespeichert – leer lassen zum Behalten',
+        'notifications.secret_placeholder': 'Noch nichts gespeichert',
+        'notifications.remove_secret': 'Entfernen',
+        'notifications.secret_will_remove': 'Wird beim Speichern entfernt.',
+        'notifications.send_test': 'Test senden',
+        'notifications.testing': 'Wird gesendet...',
+        'notifications.test_success': 'Testnachricht gesendet.',
+        'notifications.test_failed': 'Test fehlgeschlagen: {0}',
+        'notifications.not_configured': 'Dieser Kanal ist noch nicht vollständig eingerichtet.',
+        'notifications.save_first': 'Speichere zuerst deine Änderungen.',
+        'notifications.save': 'Benachrichtigungen speichern',
+        'notifications.saving': 'Wird gespeichert...',
+        'notifications.saved': 'Benachrichtigungseinstellungen gespeichert.',
+        'notifications.save_failed': 'Die Benachrichtigungseinstellungen konnten nicht gespeichert werden.',
+        'notifications.loading': 'Benachrichtigungseinstellungen werden geladen...',
+        'notifications.load_failed': 'Die Benachrichtigungseinstellungen konnten nicht geladen werden.',
+        'notifications.last_success': 'Letzter Erfolg',
+        'notifications.last_error': 'Letzter Fehler',
+        'notifications.never': 'Nie',
+        'notifications.active': 'Aktiv',
+        'notifications.inactive': 'Inaktiv',
+        'notifications.error.invalid_ntfy_url': 'Die ntfy-Server-URL muss eine gültige http(s)-URL ohne Zugangsdaten sein.',
+        'notifications.error.invalid_ntfy_topic': 'Das ntfy-Topic darf nur Buchstaben, Ziffern, - und _ enthalten (1–64 Zeichen).',
+        'notifications.error.invalid_telegram_token': 'Der Bot-Token ist ungültig. Er hat die Form 123456789:AA…',
+        'notifications.error.invalid_telegram_chat': 'Die Chat-ID muss eine Zahl oder @kanalname sein.',
+        'notifications.error.invalid_webhook_url': 'Die Webhook-URL muss eine gültige http(s)-URL ohne Zugangsdaten sein.',
+        'notifications.error.invalid_hours': 'Die Pausenzeit muss zwischen 1 und 72 Stunden liegen.',
+        'notifications.error.no_channel': 'Aktiviere mindestens einen Kanal, bevor du Benachrichtigungen einschaltest.',
     },
 };

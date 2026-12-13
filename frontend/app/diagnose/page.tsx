@@ -95,6 +95,7 @@ function verdictTone(verdict: string): Tone {
             return 'danger';
         case 'rewritten':
         case 'safesearch':
+        case 'zone_not_forwarded':
         case 'upstream_blocked':
         case 'nxdomain':
         case 'no_data':
@@ -513,6 +514,15 @@ function DiagnoseContent() {
                                 </p>
                             </div>
 
+                            {result.verdict === 'zone_not_forwarded' && (
+                                <Link
+                                    href="/forwarding?tab=rules"
+                                    className="inline-flex items-center gap-1.5 rounded-lg bg-gray-800 px-3 py-1.5 text-xs font-medium text-gray-200 transition-colors hover:bg-gray-700"
+                                >
+                                    <Link2 size={14} />
+                                    {t('diagnose.open_rules')}
+                                </Link>
+                            )}
                             {result.verdict === 'rewritten' && (
                                 <Link
                                     href="/forwarding?tab=rewrites"

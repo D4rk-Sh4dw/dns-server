@@ -569,6 +569,39 @@ export async function checkHost(name: string, client?: string, qtype?: string) {
     return adguardFetch(`/control/filtering/check_host?${params.toString()}`);
 }
 
+// ==================== Upstream testing ====================
+
+export interface UpstreamTestInput {
+    upstream_dns: string[];
+    bootstrap_dns?: string[];
+    fallback_dns?: string[];
+    private_upstream?: string[];
+}
+
+/**
+ * Tests upstream servers through AdGuard Home's `/control/test_upstream_dns`.
+ * Returns a map of upstream -> "OK" or an error text.
+ */
+export async function testUpstreams(input: UpstreamTestInput): Promise<Record<string, string>> {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 30 * 1000);
+    try {
+        const result = await adguardFetch('/control/test_upstream_dns', {
+            method: 'POST',
+            body: JSON.stringify({
+                upstream_dns: input.upstream_dns,
+                bootstrap_dns: input.bootstrap_dns ?? [],
+                fallback_dns: input.fallback_dns ?? [],
+                private_upstream: input.private_upstream ?? [],
+            }),
+            signal: controller.signal,
+        });
+        return (result ?? {}) as Record<string, string>;
+    } finally {
+        clearTimeout(timeout);
+    }
+}
+
 // ==================== Cache Management ====================
 export async function clearCache() {
     return adguardFetch('/control/cache_clear', {

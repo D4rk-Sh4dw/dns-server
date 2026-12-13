@@ -44,6 +44,19 @@ For Proxmox users, the easiest way is to run the Docker setup inside an LXC cont
     bash -c "$(wget -qLO - https://raw.githubusercontent.com/D4rk-Sh4dw/dns-server/main/install/lxc_install.sh)"
     ```
 
+## Notifications
+
+The dashboard can notify you about network events. Configure it under **Settings → Notifications**.
+
+*   **Channels:** [ntfy](https://ntfy.sh), Telegram and a generic webhook (JSON POST).
+*   **Events:** new DHCP devices, AdGuard Home or Technitium down, failing upstreams, DynDNS errors and paused DNS protection.
+*   **Background monitor:** runs every minute. Short outages are debounced (3–10 minutes) and every alert is sent once; resolved events follow after the problem is gone.
+*   **Reliable delivery:** events are queued in `notification-state.json` on the data volume and retried with backoff for up to 24 hours, so a short internet outage does not lose messages.
+*   **Privacy:** tokens, the webhook URL and the webhook secret stay on the server. They are never sent to the browser and are dropped automatically when a server URL points to a different host.
+*   **New devices:** the first round is silent and only baselines known clients, so enabling notifications does not flood you with every device already on the network.
+
+Configuration is stored in `notification-config.json` (mode `0600`) on the same data volume as the other settings.
+
 ## Configuration
 
 All configuration is stored in a **`.env`** file (never overwritten by updates). The `docker-compose.yml` references these variables with `${VAR}` syntax.
