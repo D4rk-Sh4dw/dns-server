@@ -8,6 +8,7 @@ import {
     ArrowUp, ArrowDown, Save
 } from 'lucide-react';
 import PageLayout, { PageHeader } from '../components/PageLayout';
+import { useConfirm } from '../components/ui/ConfirmDialog';
 
 interface ForwardRule {
     id: string;
@@ -43,6 +44,7 @@ interface FirewallData {
 
 export default function FirewallPage() {
     const { t } = useTranslation();
+    const askConfirm = useConfirm();
     const [data, setData] = useState<FirewallData | null>(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -105,7 +107,13 @@ export default function FirewallPage() {
     };
 
     const handleRemoveForward = async (index: number) => {
-        if (!confirm('Remove this forwarding rule?')) return;
+        const confirmed = await askConfirm({
+            title: 'Remove forwarding rule?',
+            message: 'Remove this forwarding rule?',
+            confirmLabel: 'Remove',
+            danger: true,
+        });
+        if (!confirmed) return;
         setSaving(true);
         try {
             const res = await fetch('/api/firewall', {
@@ -148,7 +156,12 @@ export default function FirewallPage() {
     };
 
     const handleRemoveRewrite = async (rule: RewriteRule) => {
-        if (!confirm(`Remove rewrite for ${rule.domain}?`)) return;
+        const confirmed = await askConfirm({
+            title: `Remove rewrite for ${rule.domain}?`,
+            confirmLabel: 'Remove',
+            danger: true,
+        });
+        if (!confirmed) return;
         setSaving(true);
         try {
             const res = await fetch('/api/firewall', {

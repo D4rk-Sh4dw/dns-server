@@ -4,8 +4,10 @@ import { useState, useEffect } from 'react'
 import { signIn } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { Shield, Lock, User } from 'lucide-react'
+import { useTranslation } from '@/lib/i18n-context'
 
 export default function LoginPage() {
+    const { t } = useTranslation()
     const router = useRouter()
     const [error, setError] = useState<string | null>(null)
     const [loading, setLoading] = useState(false)
@@ -37,14 +39,14 @@ export default function LoginPage() {
             })
 
             if (res?.error) {
-                setError('Invalid username or password')
+                setError(t('login.invalid_credentials'))
                 setLoading(false)
             } else {
                 router.push('/')
                 router.refresh()
             }
         } catch (err) {
-            setError('An error occurred during login')
+            setError(t('login.failed'))
             setLoading(false)
         }
     }
@@ -59,8 +61,8 @@ export default function LoginPage() {
                                 <img src="/logo.png" alt="Logo" className="w-12 h-12" />
                             </div>
                         </div>
-                        <h2 className="text-2xl font-bold text-white mb-2">Authentication Disabled</h2>
-                        <p className="text-gray-400 mb-6">Signing you in automatically...</p>
+                        <h2 className="text-2xl font-bold text-white mb-2">{t('login.auth_disabled_title')}</h2>
+                        <p className="text-gray-400 mb-6">{t('login.auth_disabled_desc')}</p>
                         <div className="animate-spin h-8 w-8 border-2 border-blue-500 border-t-transparent rounded-full mx-auto"></div>
                     </div>
                 </div>
@@ -78,8 +80,8 @@ export default function LoginPage() {
                         </div>
                     </div>
 
-                    <h2 className="text-2xl font-bold text-center text-white mb-2">Welcome Back</h2>
-                    <p className="text-center text-gray-400 mb-8">Sign in to manage your DNS server</p>
+                    <h2 className="text-2xl font-bold text-center text-white mb-2">{t('login.welcome')}</h2>
+                    <p className="text-center text-gray-400 mb-8">{t('login.subtitle')}</p>
 
                     <form onSubmit={handleSubmit} className="space-y-6">
                         {error && (
@@ -90,7 +92,7 @@ export default function LoginPage() {
 
                         <div>
                             <label className="block text-sm font-medium text-gray-400 mb-2">
-                                Username
+                                {t('login.username')}
                             </label>
                             <div className="relative">
                                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -101,14 +103,14 @@ export default function LoginPage() {
                                     type="text"
                                     required
                                     className="block w-full pl-10 pr-3 py-2 border border-gray-700 rounded-lg bg-gray-800 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
-                                    placeholder="Enter your username"
+                                    placeholder={t('login.username_placeholder')}
                                 />
                             </div>
                         </div>
 
                         <div>
                             <label className="block text-sm font-medium text-gray-400 mb-2">
-                                Password
+                                {t('login.password')}
                             </label>
                             <div className="relative">
                                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -119,7 +121,7 @@ export default function LoginPage() {
                                     type="password"
                                     required
                                     className="block w-full pl-10 pr-3 py-2 border border-gray-700 rounded-lg bg-gray-800 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
-                                    placeholder="Enter your password"
+                                    placeholder={t('login.password_placeholder')}
                                 />
                             </div>
                         </div>
@@ -129,7 +131,7 @@ export default function LoginPage() {
                             disabled={loading}
                             className="w-full flex justify-center py-2 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                         >
-                            {loading ? 'Signing in...' : 'Sign In'}
+                            {loading ? t('login.signing_in') : t('login.sign_in')}
                         </button>
                     </form>
                 </div>

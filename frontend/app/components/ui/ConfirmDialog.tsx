@@ -10,6 +10,7 @@ import {
     type ReactNode,
 } from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n-context';
 import Modal from './Modal';
 
 export interface ConfirmOptions {
@@ -47,6 +48,7 @@ interface PendingConfirm {
 }
 
 export function ConfirmProvider({ children }: { children: ReactNode }) {
+    const { t } = useTranslation();
     const [pending, setPending] = useState<PendingConfirm | null>(null);
     const [typed, setTyped] = useState('');
     const pendingRef = useRef<PendingConfirm | null>(null);
@@ -119,7 +121,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
                             onClick={() => settle(false)}
                             className="rounded-lg bg-gray-800 px-4 py-2 text-sm text-white transition-colors hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-500"
                         >
-                            {options?.cancelLabel ?? 'Cancel'}
+                            {options?.cancelLabel ?? t('common.cancel')}
                         </button>
                         <button
                             ref={confirmRef}
@@ -132,7 +134,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
                                     : 'bg-blue-600 hover:bg-blue-500 focus:ring-blue-500'
                             }`}
                         >
-                            {options?.confirmLabel ?? 'Confirm'}
+                            {options?.confirmLabel ?? t('ui.confirm')}
                         </button>
                     </>
                 }
@@ -142,7 +144,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
                     {options?.requireText && (
                         <div>
                             <label className="mb-1 block text-xs font-medium text-gray-400">
-                                {options.requireTextHint ?? `Type "${options.requireText}" to confirm`}
+                                {options.requireTextHint ?? t('ui.type_to_confirm', [options.requireText])}
                             </label>
                             <input
                                 type="text"
@@ -154,7 +156,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
                                 placeholder={options.requireText}
                             />
                             {typed.length > 0 && typed !== options.requireText && (
-                                <p className="mt-1 text-xs text-red-400">The text does not match.</p>
+                                <p className="mt-1 text-xs text-red-400">{t('ui.text_mismatch')}</p>
                             )}
                         </div>
                     )}

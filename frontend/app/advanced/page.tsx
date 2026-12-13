@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 import { Layers, Shield, Globe } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n-context';
 import PageLayout, { PageHeader } from '../components/PageLayout';
 
 export default function AdvancedPage() {
+    const { t } = useTranslation();
     const [activeTab, setActiveTab] = useState<'adguard' | 'technitium'>('adguard');
 
     return (
@@ -14,8 +16,8 @@ export default function AdvancedPage() {
             header={
                 <PageHeader
                     icon={<Layers className="text-purple-500" size={22} />}
-                    title="Advanced Access"
-                    subtitle="Direct access to underlying DNS service interfaces. Use with caution."
+                    title={t('advanced.title')}
+                    subtitle={t('advanced.subtitle')}
                     actions={
                         <div className="flex bg-gray-900 p-1 rounded-lg border border-gray-800">
                             <button
@@ -26,7 +28,7 @@ export default function AdvancedPage() {
                                     }`}
                             >
                                 <Shield size={16} />
-                                AdGuard Home
+                                {t('advanced.adguard')}
                             </button>
                             <button
                                 onClick={() => setActiveTab('technitium')}
@@ -36,7 +38,7 @@ export default function AdvancedPage() {
                                     }`}
                             >
                                 <Globe size={16} />
-                                Technitium DNS
+                                {t('advanced.technitium')}
                             </button>
                         </div>
                     }
@@ -47,7 +49,7 @@ export default function AdvancedPage() {
                 {activeTab === 'adguard' && (
                     <iframe
                         src="/adguard/"
-                        title="AdGuard Home"
+                        title={t('advanced.adguard')}
                         className="absolute inset-0 w-full h-full border-0"
                         allow="clipboard-write"
                     />
@@ -56,7 +58,7 @@ export default function AdvancedPage() {
                 {activeTab === 'technitium' && (
                     <iframe
                         src="/technitium/"
-                        title="Technitium DNS"
+                        title={t('advanced.technitium')}
                         className="absolute inset-0 w-full h-full border-0"
                         allow="clipboard-write"
                     />

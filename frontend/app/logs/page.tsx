@@ -6,6 +6,8 @@ import { useEffect, useState, useMemo, Suspense } from 'react';
 import { Search, RotateCw, Shield, AlertTriangle, Check, ArrowRight, Trash2, ChevronDown, ChevronUp, Ban, User, X, FileText } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import PageLayout, { PageHeader } from '../components/PageLayout';
+import { useConfirm } from '../components/ui/ConfirmDialog';
+import { useToast } from '../components/ui/Toast';
 
 interface QueryLogItem {
     time: string;
@@ -63,6 +65,8 @@ export default function LogsPageWrapper() {
 
 function LogsPage() {
     const { t } = useTranslation();
+    const toast = useToast();
+    const askConfirm = useConfirm();
     const searchParams = useSearchParams();
     const [logs, setLogs] = useState<QueryLogItem[]>([]);
     const [loading, setLoading] = useState(true);
@@ -156,7 +160,12 @@ function LogsPage() {
     }, [olderThan]);
 
     const handleClearLogs = async () => {
-        if (!confirm(t('logs.clear_confirm'))) return;
+        const confirmed = await askConfirm({
+            title: t('logs.clear_confirm'),
+            confirmLabel: t('common.delete'),
+            danger: true,
+        });
+        if (!confirmed) return;
         try {
             await fetch('/api/adguard/querylog', {
                 method: 'POST',
@@ -166,7 +175,7 @@ function LogsPage() {
             setLogs([]);
             fetchLogs(true);
         } catch (err) {
-            alert(t('filtering.action_failed'));
+            toast.error(t('filtering.action_failed'));
         }
     };
 
@@ -177,10 +186,16 @@ function LogsPage() {
         } else if (type === 'whitelist') {
             rule = `@@||${domain}^`;
         } else if (type === 'block_client') {
-            if (!clientName) return alert(t('common.error'));
+            if (!clientName) {
+                toast.error(t('common.error'));
+                return;
+            }
             rule = `||${domain}^$client='${clientName}'`;
         } else if (type === 'whitelist_client') {
-            if (!clientName) return alert(t('common.error'));
+            if (!clientName) {
+                toast.error(t('common.error'));
+                return;
+            }
             rule = `@@||${domain}^$client='${clientName}'`;
         }
 
@@ -191,10 +206,10 @@ function LogsPage() {
                 body: JSON.stringify({ action: 'addRule', rule })
             });
             if (!res.ok) throw new Error('Failed to add rule');
-            alert(`Rule added: ${rule}`);
+            toast.success(`Rule added: ${rule}`);
             fetchLogs(true);
         } catch (err) {
-            alert(err instanceof Error ? err.message : t('filtering.action_failed'));
+            toast.error(err instanceof Error ? err.message : t('filtering.action_failed'));
         }
     };
 
@@ -320,6 +335,7 @@ function LogItem({ log, isExpanded, onToggle, onFilterClient, handleRule, client
     filterListNames: Record<number, string>;
 }) {
     const { t } = useTranslation();
+    const toast = useToast();
     const blocked = isBlocked(log);
     const [selectedClient, setSelectedClient] = useState<string>('');
     const [clientSearch, setClientSearch] = useState('');
@@ -377,7 +393,7 @@ function LogItem({ log, isExpanded, onToggle, onFilterClient, handleRule, client
 
         } catch (e) {
             console.error(e);
-            alert(t('filtering.action_failed'));
+            toast.error(t('filtering.action_failed'));
         }
         setIsCreating(false);
     };

@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import PageLayout, { PageHeader } from '../components/PageLayout';
+import { useConfirm } from '../components/ui/ConfirmDialog';
+import { useToast } from '../components/ui/Toast';
 
 // --- Interfaces ---
 
@@ -197,6 +199,7 @@ export default function FilteringPage() {
 
 function GlobalFilteringTab({ filtering, protection, setFiltering, setProtection, refresh }: any) {
     const { t } = useTranslation();
+    const toast = useToast();
     // ... Logic from original FilteringPage ...
     // State handled here or passed up? Locals are fine for modals.
     const [showAddModal, setShowAddModal] = useState(false);
@@ -240,7 +243,7 @@ function GlobalFilteringTab({ filtering, protection, setFiltering, setProtection
             refresh();
         } catch (e) {
             console.error(e);
-            alert(t('filtering.failed_pause_timer'));
+            toast.error(t('filtering.failed_pause_timer'));
         }
     };
 
@@ -312,7 +315,7 @@ function GlobalFilteringTab({ filtering, protection, setFiltering, setProtection
         } catch (e) {
             console.error(e);
             setProtection(previousStatus); // Revert on error
-            alert(`${t('filtering.failed_update_protection')} ${setting}.`);
+            toast.error(`${t('filtering.failed_update_protection')} ${setting}.`);
         }
     };
 
@@ -357,7 +360,7 @@ function GlobalFilteringTab({ filtering, protection, setFiltering, setProtection
         } catch (e) {
             console.error(e);
             if (action === 'toggle') setFiltering(previousFiltering);
-            alert(`${t('filtering.action_failed')} "${action}".`);
+            toast.error(`${t('filtering.action_failed')} "${action}".`);
             refresh(); // Ensure synced state
         }
     };
@@ -658,6 +661,8 @@ function ClientSelector({ clients, leases, selectedClient, onSelect }: any) {
 
 function ClientFilteringTab({ clients, leases, selectedClient, setSelectedClient, userRules, refresh }: any) {
     const { t } = useTranslation();
+    const toast = useToast();
+    const askConfirm = useConfirm();
     const [whitelistInput, setWhitelistInput] = useState('');
     const [blocklistInput, setBlocklistInput] = useState('');
 
@@ -682,7 +687,20 @@ function ClientFilteringTab({ clients, leases, selectedClient, setSelectedClient
         try {
             // Check if we should make it a static lease
             if (!activeLease.isStatic) {
-                if (window.confirm(`Detected dynamic lease for ${activeLease.ip}.\n\nDo you want to assign a static IP to this device to ensure rules adhere permanently?`)) {
+                const confirmed = await askConfirm({
+                    title: 'Assign static IP?',
+                    message: (
+                        <>
+                            Detected dynamic lease for {activeLease.ip}.
+                            <br />
+                            <br />
+                            Do you want to assign a static IP to this device to ensure rules adhere
+                            permanently?
+                        </>
+                    ),
+                    confirmLabel: 'Assign static IP',
+                });
+                if (confirmed) {
                     await fetch('/api/adguard/dhcp', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
@@ -722,7 +740,7 @@ function ClientFilteringTab({ clients, leases, selectedClient, setSelectedClient
             await refresh();
         } catch (e) {
             console.error(e);
-            alert('Failed to create client');
+            toast.error('Failed to create client');
         }
         setIsCreatingClient(false);
     };

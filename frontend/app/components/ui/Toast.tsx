@@ -11,6 +11,7 @@ import {
     type ReactNode,
 } from 'react';
 import { CheckCircle2, Info, X, XCircle } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n-context';
 
 type ToastVariant = 'success' | 'error' | 'info';
 
@@ -55,6 +56,7 @@ const AUTO_DISMISS_MS = 4000;
 const MAX_TOASTS = 5;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+    const { t } = useTranslation();
     const [toasts, setToasts] = useState<ToastItem[]>([]);
     const nextId = useRef(0);
     const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
@@ -120,7 +122,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                         <button
                             type="button"
                             onClick={() => dismiss(toast.id)}
-                            aria-label="Dismiss notification"
+                            aria-label={t('ui.dismiss_notification')}
                             className="-mr-1 -mt-1 rounded p-1 text-gray-500 transition-colors hover:bg-gray-800 hover:text-white"
                         >
                             <X size={14} />

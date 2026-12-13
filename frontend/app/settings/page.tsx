@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Save, RefreshCw, CheckCircle, XCircle, Shield, Server, Database, Wifi, Upload, Cloud, Settings as SettingsIcon, Trash2, ExternalLink } from 'lucide-react';
 
 import { useTranslation } from '@/lib/i18n-context';
@@ -242,6 +242,7 @@ interface CloudflareStatus {
 }
 
 function CloudflareSettings() {
+    const { t } = useTranslation();
     const toast = useToast();
     const askConfirm = useConfirm();
     const [status, setStatus] = useState<CloudflareStatus | null>(null);
@@ -254,10 +255,10 @@ function CloudflareSettings() {
     const [testing, setTesting] = useState(false);
     const [removing, setRemoving] = useState(false);
 
-    const loadStatus = async () => {
+    const loadStatus = useCallback(async () => {
         const res = await fetch('/api/system/cloudflare-config');
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Failed to load Cloudflare config');
+        if (!res.ok) throw new Error(data.error || t('cloudflare.load_settings_failed'));
         const next: CloudflareStatus = {
             configured: !!data.configured,
             authType: data.authType === 'key' ? 'key' : 'token',
@@ -271,7 +272,7 @@ function CloudflareSettings() {
         // Secrets are never sent to the browser - inputs always start empty.
         setApiToken('');
         setApiKey('');
-    };
+    }, [t]);
 
     useEffect(() => {
         // Older versions kept the credentials in localStorage. Remove them once.
@@ -279,7 +280,7 @@ function CloudflareSettings() {
         loadStatus()
             .catch(() => setStatus(null))
             .finally(() => setLoading(false));
-    }, []);
+    }, [loadStatus]);
 
     const handleSave = async () => {
         setSaving(true);
@@ -296,11 +297,11 @@ function CloudflareSettings() {
                 }),
             });
             const data = await res.json();
-            if (!res.ok) throw new Error(data.error || 'Server error');
+            if (!res.ok) throw new Error(data.error || t('cloudflare.server_error'));
             await loadStatus();
-            toast.success('Cloudflare configuration saved');
+            toast.success(t('cloudflare.settings_saved'));
         } catch (err) {
-            toast.error(err instanceof Error ? err.message : 'Failed to save Cloudflare configuration');
+            toast.error(err instanceof Error ? err.message : t('cloudflare.settings_save_failed'));
         } finally {
             setSaving(false);
         }
@@ -323,15 +324,23 @@ function CloudflareSettings() {
             });
             const data = await res.json();
             if (!res.ok) {
-                throw new Error(data.error || `Request failed (HTTP ${res.status})`);
+                throw new Error(data.error || t('cloudflare.request_failed_http', [res.status]));
             }
             if (data.connected) {
-                toast.success('Connected to Cloudflare successfully');
+                toast.success(t('cloudflare.connect_success'));
             } else {
-                toast.error(`Connection failed${data.error ? `: ${data.error}` : ''}`);
+                toast.error(
+                    data.error
+                        ? t('cloudflare.connect_failed_detail', [data.error])
+                        : t('cloudflare.connect_failed')
+                );
             }
         } catch (err) {
-            toast.error(`Connection failed: ${err instanceof Error ? err.message : 'Request failed'}`);
+            toast.error(
+                t('cloudflare.connect_failed_detail', [
+                    err instanceof Error ? err.message : t('cloudflare.request_failed'),
+                ])
+            );
         } finally {
             setTesting(false);
         }
@@ -339,14 +348,9 @@ function CloudflareSettings() {
 
     const handleRemove = async () => {
         const confirmed = await askConfirm({
-            title: 'Remove Cloudflare credentials?',
-            message: (
-                <>
-                    The stored API token and API key will be deleted from the server. Zones and DNS records in
-                    Cloudflare are not changed.
-                </>
-            ),
-            confirmLabel: 'Remove credentials',
+            title: t('cloudflare.remove_title'),
+            message: t('cloudflare.remove_message'),
+            confirmLabel: t('cloudflare.remove_credentials'),
             danger: true,
         });
         if (!confirmed) return;
@@ -359,32 +363,32 @@ function CloudflareSettings() {
                 body: JSON.stringify({ clearSecrets: true }),
             });
             const data = await res.json();
-            if (!res.ok) throw new Error(data.error || 'Failed to remove credentials');
+            if (!res.ok) throw new Error(data.error || t('cloudflare.remove_failed'));
             await loadStatus();
-            toast.success('Cloudflare credentials removed');
+            toast.success(t('cloudflare.credentials_removed'));
         } catch (err) {
-            toast.error(err instanceof Error ? err.message : 'Failed to remove credentials');
+            toast.error(err instanceof Error ? err.message : t('cloudflare.remove_failed'));
         } finally {
             setRemoving(false);
         }
     };
 
-    if (loading) return <div className="text-white p-6">Loading Cloudflare settings...</div>;
+    if (loading) return <div className="text-white p-6">{t('cloudflare.settings_loading')}</div>;
 
     const configured = !!status?.configured;
     const tokenPlaceholder = status?.hasApiToken
-        ? '•••••• (stored – leave empty to keep)'
-        : 'Your Cloudflare Zone API Token';
+        ? t('cloudflare.token_placeholder_stored')
+        : t('cloudflare.token_placeholder');
     const keyPlaceholder = status?.hasApiKey
-        ? '•••••• (stored – leave empty to keep)'
-        : 'Your Cloudflare Global API Key';
+        ? t('cloudflare.key_placeholder_stored')
+        : t('cloudflare.key_placeholder');
 
     return (
         <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-xl font-semibold text-white flex items-center gap-2">
                     <Cloud className="text-orange-400" size={24} />
-                    Cloudflare DNS Integration
+                    {t('cloudflare.integration_title')}
                 </h2>
                 <span
                     className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
@@ -392,16 +396,19 @@ function CloudflareSettings() {
                             ? 'border-green-500/30 bg-green-500/10 text-green-400'
                             : 'border-gray-700 bg-gray-800 text-gray-400'
                     }`}
-                    title={configured ? `${authType === 'key' ? 'Global API key' : 'Zone API token'} stored server-side` : 'No credentials stored'}
+                    title={
+                        configured
+                            ? t(authType === 'key' ? 'cloudflare.stored_key' : 'cloudflare.stored_token')
+                            : t('cloudflare.no_credentials')
+                    }
                 >
                     {configured ? <CheckCircle size={12} /> : <XCircle size={12} />}
-                    {configured ? 'Configured' : 'Not configured'}
+                    {configured ? t('cloudflare.configured') : t('cloudflare.not_configured')}
                 </span>
             </div>
 
             <p className="text-gray-400 text-sm mb-6">
-                Configure Cloudflare to push DNS zones directly from this dashboard.
-                You can use either a Zone API Token (recommended) or a Global API Key.
+                {t('cloudflare.settings_desc')}
             </p>
 
             <div className="space-y-6">
@@ -416,7 +423,7 @@ function CloudflareSettings() {
                             onChange={() => setAuthType('token')}
                             className="w-4 h-4 text-orange-500 bg-gray-800 border-gray-700 focus:ring-orange-500"
                         />
-                        <span className="text-white">Zone API Token</span>
+                        <span className="text-white">{t('cloudflare.zone_api_token')}</span>
                     </label>
                     <label className="flex items-center gap-2 cursor-pointer">
                         <input
@@ -427,19 +434,19 @@ function CloudflareSettings() {
                             onChange={() => setAuthType('key')}
                             className="w-4 h-4 text-orange-500 bg-gray-800 border-gray-700 focus:ring-orange-500"
                         />
-                        <span className="text-white">Global API Key</span>
+                        <span className="text-white">{t('cloudflare.global_api_key')}</span>
                     </label>
                 </div>
 
                 {/* Email (only for Global API Key) */}
                 {authType === 'key' && (
                     <div>
-                        <label className="block text-sm font-medium text-gray-400 mb-1">Cloudflare Email</label>
+                        <label className="block text-sm font-medium text-gray-400 mb-1">{t('cloudflare.email')}</label>
                         <input
                             type="email"
                             value={email}
                             onChange={e => setEmail(e.target.value)}
-                            placeholder="your-email@example.com"
+                            placeholder={t('cloudflare.email_placeholder')}
                             className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white"
                         />
                     </div>
@@ -448,7 +455,7 @@ function CloudflareSettings() {
                 {/* API Token (Zone Token) */}
                 {authType === 'token' && (
                     <div>
-                        <label className="block text-sm font-medium text-gray-400 mb-1">Zone API Token</label>
+                        <label className="block text-sm font-medium text-gray-400 mb-1">{t('cloudflare.zone_api_token')}</label>
                         <input
                             type="password"
                             value={apiToken}
@@ -458,17 +465,20 @@ function CloudflareSettings() {
                             className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white"
                         />
                         <p className="text-xs text-gray-500 mt-1">
-                            Create a token at{' '}
+                            {t('cloudflare.create_token_prefix')}{' '}
                             <a
                                 href="https://dash.cloudflare.com/profile/api-tokens"
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="inline-flex items-center gap-0.5 text-orange-400 hover:underline"
                             >
-                                Cloudflare API Tokens <ExternalLink size={10} />
+                                {t('cloudflare.cloudflare_api_tokens')} <ExternalLink size={10} />
                             </a>{' '}
-                            with <code className="rounded bg-gray-800 px-1">Zone:Read</code> and{' '}
-                            <code className="rounded bg-gray-800 px-1">DNS:Edit</code> permissions.
+                            {t('cloudflare.create_token_mid')}{' '}
+                            <code className="rounded bg-gray-800 px-1">Zone:Read</code>{' '}
+                            {t('cloudflare.create_token_and')}{' '}
+                            <code className="rounded bg-gray-800 px-1">DNS:Edit</code>{' '}
+                            {t('cloudflare.create_token_suffix')}
                         </p>
                     </div>
                 )}
@@ -476,7 +486,7 @@ function CloudflareSettings() {
                 {/* Global API Key */}
                 {authType === 'key' && (
                     <div>
-                        <label className="block text-sm font-medium text-gray-400 mb-1">Global API Key</label>
+                        <label className="block text-sm font-medium text-gray-400 mb-1">{t('cloudflare.global_api_key')}</label>
                         <input
                             type="password"
                             value={apiKey}
@@ -486,7 +496,7 @@ function CloudflareSettings() {
                             className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white"
                         />
                         <p className="text-xs text-gray-500 mt-1">
-                            Find your API key in Cloudflare Dashboard → Profile → API Tokens → Global API Key.
+                            {t('cloudflare.find_api_key')}
                         </p>
                     </div>
                 )}
@@ -499,7 +509,7 @@ function CloudflareSettings() {
                         className="flex items-center gap-2 bg-gray-800 hover:bg-gray-700 text-white px-4 py-2 rounded-lg font-medium transition-colors disabled:opacity-50"
                     >
                         <RefreshCw size={18} className={testing ? 'animate-spin' : ''} />
-                        {testing ? 'Testing...' : 'Test Connection'}
+                        {testing ? t('cloudflare.testing') : t('cloudflare.test_connection')}
                     </button>
                 </div>
 
@@ -509,11 +519,11 @@ function CloudflareSettings() {
                         type="button"
                         onClick={handleRemove}
                         disabled={removing || !configured}
-                        title={configured ? 'Delete the stored Cloudflare API credentials' : 'No credentials stored'}
+                        title={configured ? t('cloudflare.delete_credentials_hint') : t('cloudflare.no_credentials')}
                         className="flex items-center gap-2 rounded-lg border border-red-800/60 bg-red-950/30 px-4 py-2 text-sm font-medium text-red-300 transition-colors hover:bg-red-900/40 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <Trash2 size={18} />
-                        {removing ? 'Removing...' : 'Remove credentials'}
+                        {removing ? t('cloudflare.removing') : t('cloudflare.remove_credentials')}
                     </button>
                     <button
                         onClick={handleSave}
@@ -521,14 +531,13 @@ function CloudflareSettings() {
                         className="flex items-center gap-2 bg-orange-600 hover:bg-orange-500 text-white px-4 py-2 rounded-lg font-medium transition-colors disabled:opacity-50"
                     >
                         <Save size={18} />
-                        {saving ? 'Saving...' : 'Save Cloudflare Config'}
+                        {saving ? t('cloudflare.saving') : t('cloudflare.save_config')}
                     </button>
                 </div>
             </div>
 
             <p className="text-xs text-gray-500 mt-4">
-                Credentials are stored server-side in the data volume. They are never sent to the browser
-                and never appear in URLs or logs.
+                {t('cloudflare.credentials_note')}
             </p>
         </div>
     );

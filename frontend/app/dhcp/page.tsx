@@ -6,6 +6,8 @@ import TechnitiumScopeModal from '@/app/components/TechnitiumScopeModal';
 import { Settings, Play, Pause } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n-context';
 import PageLayout, { PageHeader } from '../components/PageLayout';
+import { useConfirm } from '../components/ui/ConfirmDialog';
+import { useToast } from '../components/ui/Toast';
 
 interface Lease {
     mac: string;
@@ -31,6 +33,8 @@ interface DhcpStatus {
 
 export default function DhcpPage() {
     const { t } = useTranslation();
+    const toast = useToast();
+    const askConfirm = useConfirm();
     const [status, setStatus] = useState<DhcpStatus | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -117,7 +121,7 @@ export default function DhcpPage() {
             });
             fetchData();
         } catch (err) {
-            alert(t('common.error'));
+            toast.error(t('common.error'));
         }
     };
 
@@ -158,12 +162,18 @@ export default function DhcpPage() {
             setEditingScope(null);
             fetchData();
         } catch (err: any) {
-            alert(err.message);
+            toast.error(err.message);
         }
     };
 
     const handleDeleteScope = async (scopeName: string) => {
-        if (!confirm(t('dhcp.delete_scope_confirm', [scopeName]))) return;
+        const confirmed = await askConfirm({
+            title: scopeName,
+            message: t('dhcp.delete_scope_confirm', [scopeName]),
+            confirmLabel: t('common.delete'),
+            danger: true,
+        });
+        if (!confirmed) return;
         try {
             const res = await fetch('/api/technitium/dhcp/scope', {
                 method: 'POST',
@@ -174,7 +184,7 @@ export default function DhcpPage() {
             if (!res.ok) throw new Error(t('common.error'));
             fetchData();
         } catch (err) {
-            alert(t('common.error'));
+            toast.error(t('common.error'));
         }
     };
 
@@ -189,7 +199,7 @@ export default function DhcpPage() {
             if (!res.ok) throw new Error(t('common.error'));
             fetchData();
         } catch (err) {
-            alert(t('common.error'));
+            toast.error(t('common.error'));
         }
     };
 
@@ -205,12 +215,18 @@ export default function DhcpPage() {
             setNewLease({ mac: '', ip: '', hostname: '' });
             fetchData();
         } catch (err) {
-            alert(err instanceof Error ? err.message : t('common.error'));
+            toast.error(err instanceof Error ? err.message : t('common.error'));
         }
     };
 
     const handleRemoveStatic = async (lease: Lease) => {
-        if (!confirm(t('dhcp.delete_lease_confirm', [lease.hostname]))) return;
+        const confirmed = await askConfirm({
+            title: lease.hostname,
+            message: t('dhcp.delete_lease_confirm', [lease.hostname]),
+            confirmLabel: t('common.delete'),
+            danger: true,
+        });
+        if (!confirmed) return;
         try {
             await fetch('/api/adguard/dhcp', {
                 method: 'POST',
@@ -219,7 +235,7 @@ export default function DhcpPage() {
             });
             fetchData();
         } catch (err) {
-            alert(t('common.error'));
+            toast.error(t('common.error'));
         }
     };
 

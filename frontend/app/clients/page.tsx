@@ -9,6 +9,8 @@ import {
     Laptop, Tablet, Smartphone, Tv, Cpu, Info, Globe
 } from 'lucide-react';
 import PageLayout, { PageHeader } from '../components/PageLayout';
+import { useConfirm } from '../components/ui/ConfirmDialog';
+import { useToast } from '../components/ui/Toast';
 
 interface AdGuardClient {
     name: string;
@@ -26,6 +28,8 @@ interface AdGuardClient {
 
 export default function ClientsPage() {
     const { t } = useTranslation();
+    const toast = useToast();
+    const askConfirm = useConfirm();
     const [clients, setClients] = useState<AdGuardClient[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
@@ -91,26 +95,7 @@ export default function ClientsPage() {
 
     const handleSubmit = async () => {
         if (!formData.name || formData.ids.length === 0) {
-            alert(t('clients.failed_load')); // Reusing failed load or a more specific "validation error"? 
-            // Actually "Please provide a name and at least one Identifier"
-            // Let's create a specific key or reuse common error if generic.
-            // But wait, I didn't add validation error key. I'll use a generic alert or just hardcode english for now?
-            // No, I should add it. I missed it.
-            // I'll add 'clients.validation_error' to translations later or now?
-            // I'll replace it with a string literal for now or reuse something close?
-            // "Please provide a name..." -> I'll just use a direct string for now and maybe add key later if I can.
-            // Or better, I'll use a hardcoded string or try to use `common.error` + details.
-            // Let's stick to the plan. I will use a temporary string or existing keys.
-            // Actually, I can add keys anytime. I'll add `clients.validation_error` to translations.ts in a separate step if needed.
-            // For now, I will use a static string but mark it. 
-            // Wait, I can't add keys inside this tool call.
-            // I'll just use "Error" for now? No, user needs to know what's wrong.
-            // I'll keep the English string for validation error if I don't have a key, or generic. 
-            // Let's check my added keys. I have `clients.failed_load`, `common.error`.
-            // I don't have validation specific.
-            // I will leave it as English for this specific validation message or use `common.error`.
-            // I'll leave it in English for now to avoid breaking flow, and maybe add it later.
-            alert('Please provide a name and at least one Identifier (IP/MAC/CIDR)');
+            toast.error('Please provide a name and at least one Identifier (IP/MAC/CIDR)');
             return;
         }
 
@@ -134,12 +119,17 @@ export default function ClientsPage() {
             await fetchData();
             await fetchData();
         } catch (err) {
-            alert(`${t('common.error')}: ${err instanceof Error ? err.message : t('filtering.action_failed')}`);
+            toast.error(`${t('common.error')}: ${err instanceof Error ? err.message : t('filtering.action_failed')}`);
         }
     };
 
     const handleDelete = async (name: string) => {
-        if (!confirm(`${t('clients.delete_confirm')} "${name}"?`)) return;
+        const confirmed = await askConfirm({
+            title: `${t('clients.delete_confirm')} "${name}"?`,
+            confirmLabel: t('common.delete'),
+            danger: true,
+        });
+        if (!confirmed) return;
 
         try {
             const res = await fetch('/api/adguard/clients', {

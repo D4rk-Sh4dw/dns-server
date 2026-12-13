@@ -2,6 +2,7 @@
 
 import { useEffect, useId, type MouseEvent, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n-context';
 
 type ModalSize = 'sm' | 'md' | 'lg' | 'xl';
 
@@ -40,6 +41,7 @@ export default function Modal({
     closeOnBackdrop = true,
     bodyClassName = '',
 }: ModalProps) {
+    const { t } = useTranslation();
     const titleId = useId();
 
     useEffect(() => {
@@ -80,7 +82,7 @@ export default function Modal({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby={title ? titleId : undefined}
-                aria-label={title ? undefined : 'Dialog'}
+                aria-label={title ? undefined : t('ui.dialog')}
                 className={`flex max-h-[90vh] w-full flex-col overflow-hidden rounded-xl border border-gray-800 bg-gray-950 shadow-2xl ${SIZE_CLASSES[size]}`}
             >
                 {(title || icon) && (
@@ -95,7 +97,7 @@ export default function Modal({
                         <button
                             type="button"
                             onClick={onClose}
-                            aria-label="Close dialog"
+                            aria-label={t('ui.close_dialog')}
                             className="flex-shrink-0 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-800 hover:text-white"
                         >
                             <X size={18} />

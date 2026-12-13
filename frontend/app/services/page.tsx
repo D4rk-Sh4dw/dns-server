@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { RefreshCw, Clock, Save, ShieldOff, Menu } from 'lucide-react';
 import { POPULAR_SERVICES, ServiceDefinition } from '../../config/services';
 import PageLayout, { PageHeader } from '../components/PageLayout';
+import { useToast } from '../components/ui/Toast';
 
 function Switch({ checked }: { checked: boolean }) {
     return (
@@ -17,6 +18,7 @@ function Switch({ checked }: { checked: boolean }) {
 
 export default function ServicesPage() {
     const { t } = useTranslation();
+    const toast = useToast();
     const [availableServices, setAvailableServices] = useState<any[]>([]);
     const [blockedServices, setBlockedServices] = useState<string[]>([]);
     const [schedule, setSchedule] = useState<any>({});
@@ -123,10 +125,10 @@ export default function ServicesPage() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload),
             });
-            alert(t('services.schedule_saved'));
+            toast.success(t('services.schedule_saved'));
         } catch (err) {
             console.error(err);
-            alert(`${t('filtering.action_failed')} "save schedule".`);
+            toast.error(`${t('filtering.action_failed')} "save schedule".`);
         }
         setScheduleSaving(false);
     };
