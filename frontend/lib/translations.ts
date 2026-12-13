@@ -552,6 +552,9 @@ export type TranslationKeys =
     | 'diagnose.unblocks_ended'
     | 'diagnose.unblocks_end_failed'
     | 'diagnose.open_rewrites'
+    | 'diagnose.verdict.zone_not_forwarded'
+    | 'diagnose.verdict.zone_not_forwarded_desc'
+    | 'diagnose.open_rules'
     | 'diagnose.reason.FilteredBlackList'
     | 'diagnose.reason.blocked_cname'
     | 'diagnose.reason.FilteredSafeBrowsing'
@@ -1487,6 +1490,9 @@ export const translations: Record<Language, Record<string, string>> = {
         'diagnose.unblocks_ended': 'The unblock has been ended.',
         'diagnose.unblocks_end_failed': 'The unblock could not be ended.',
         'diagnose.open_rewrites': 'Manage DNS rewrites',
+        'diagnose.verdict.zone_not_forwarded': 'AdGuard bypasses your Technitium zone',
+        'diagnose.verdict.zone_not_forwarded_desc': 'Technitium has a matching zone, but AdGuard Home asks a different server. Entries in your zone are therefore ignored. Add a forwarding rule to Technitium.',
+        'diagnose.open_rules': 'Manage forwarding rules',
         'diagnose.reason.FilteredBlackList': 'A blocklist rule matched.',
         'diagnose.reason.blocked_cname': 'The domain points to a blocked CNAME target.',
         'diagnose.reason.FilteredSafeBrowsing': 'Safe browsing flagged the domain.',
@@ -2421,6 +2427,9 @@ export const translations: Record<Language, Record<string, string>> = {
         'diagnose.unblocks_ended': 'Die Freigabe wurde beendet.',
         'diagnose.unblocks_end_failed': 'Die Freigabe konnte nicht beendet werden.',
         'diagnose.open_rewrites': 'DNS-Rewrites verwalten',
+        'diagnose.verdict.zone_not_forwarded': 'AdGuard umgeht deine Technitium-Zone',
+        'diagnose.verdict.zone_not_forwarded_desc': 'Technitium hat eine passende Zone, aber AdGuard Home fragt einen anderen Server. Einträge aus deiner Zone werden deshalb ignoriert. Lege eine Weiterleitungsregel zu Technitium an.',
+        'diagnose.open_rules': 'Weiterleitungsregeln verwalten',
         'diagnose.reason.FilteredBlackList': 'Eine Blocklisten-Regel hat gegriffen.',
         'diagnose.reason.blocked_cname': 'Die Domain verweist auf ein gesperrtes CNAME-Ziel.',
         'diagnose.reason.FilteredSafeBrowsing': 'Safe Browsing hat die Domain eingestuft.',
