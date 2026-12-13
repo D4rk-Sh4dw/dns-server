@@ -56,8 +56,8 @@ server {
         sub_filter_types text/html;
         sub_filter '</body>' '<script>
         (function() {
-            if (sessionStorage.getItem("_autologin_done")) return;
-            sessionStorage.setItem("_autologin_done", "1");
+            if (sessionStorage.getItem("_adguard_autologin_done")) return;
+            sessionStorage.setItem("_adguard_autologin_done", "1");
             var attempts = 0;
             var maxAttempts = 30;
             var interval = setInterval(function() {
@@ -130,8 +130,8 @@ server {
         sub_filter_types text/html;
         sub_filter '</body>' '<script>
         (function() {
-            if (sessionStorage.getItem("_autologin_done")) return;
-            sessionStorage.setItem("_autologin_done", "1");
+            if (sessionStorage.getItem("_technitium_autologin_done")) return;
+            sessionStorage.setItem("_technitium_autologin_done", "1");
             var attempts = 0;
             var maxAttempts = 30;
             var interval = setInterval(function() {
@@ -144,15 +144,19 @@ server {
                     xhr.open("POST", "/technitium/api/user/login", true);
                     xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
                     xhr.onreadystatechange = function() {
-                        if (xhr.readyState === 4 && xhr.status === 200) {
+                        if (xhr.readyState !== 4) return;
+                        var ok = false;
+                        if (xhr.status === 200) {
                             try {
                                 var resp = JSON.parse(xhr.responseText);
                                 if (resp.token) {
+                                    ok = true;
                                     localStorage.setItem("token", resp.token);
                                     window.location.reload();
                                 }
                             } catch(e) {}
                         }
+                        if (!ok) sessionStorage.removeItem("_technitium_autologin_done");
                     };
                     xhr.send("user=" + encodeURIComponent("${TECHNITIUM_USER}") + "&pass=" + encodeURIComponent("${TECHNITIUM_PASSWORD}") + "&includeInfo=true");
                 }
