@@ -7,6 +7,7 @@ import { useTranslation } from '@/lib/i18n-context';
 import PageLayout, { PageHeader } from '../components/PageLayout';
 import { useConfirm } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/Toast';
+import NotificationSettings from './NotificationSettings';
 
 export default function SettingsPage() {
     const { t } = useTranslation();
@@ -228,6 +229,8 @@ export default function SettingsPage() {
             <OpnsenseSettings />
 
             <CloudflareSettings />
+
+            <NotificationSettings />
         </div>
         </PageLayout>
     );
