@@ -3,7 +3,7 @@
 import { Inter } from 'next/font/google'
 import './globals.css'
 import Link from 'next/link'
-import { LayoutDashboard, Shield, Globe, Settings, Menu, FileText, X, Users, Wifi, Network, Layers, LogOut, Cloud, Activity, Database } from 'lucide-react'
+import { LayoutDashboard, Shield, Globe, Settings, Menu, FileText, X, Users, Wifi, Network, Layers, LogOut, Cloud, Activity, Database, Stethoscope } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import { useTranslation } from '@/lib/i18n-context'
@@ -116,7 +116,7 @@ function SidebarContent({ pathname }: { pathname: string }) {
       <NavItem href="/logs" icon={FileText} label={t('nav.query_log')} active={pathname === '/logs'} />
       <NavItem href="/stream" icon={Activity} label="Live Stream" active={pathname === '/stream'} />
       <NavItem href="/cache" icon={Database} label="Cache Analytics" active={pathname === '/cache'} />
-      <NavItem href="/firewall" icon={Shield} label="DNS Firewall" active={pathname === '/firewall'} />
+      <NavItem href="/diagnose" icon={Stethoscope} label={t('nav.diagnose')} active={pathname === '/diagnose'} />
       <NavItem href="/topology" icon={Network} label="Topology" active={pathname === '/topology'} />
 
 

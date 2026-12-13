@@ -2,9 +2,12 @@
 
 import { useTranslation } from '@/lib/i18n-context';
 
-import { useEffect, useState } from 'react';
-import { RefreshCw, Plus, Trash2, Check, Server, Globe, AlertCircle, Save, X, Shield, Lock, Network } from 'lucide-react';
+import { Suspense, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { RefreshCw, Plus, Trash2, Check, Server, Globe, AlertCircle, Save, X, Shield, Lock, Network, ArrowRightLeft, Repeat } from 'lucide-react';
 import PageLayout, { PageHeader } from '../components/PageLayout';
+import RewritesTab from './RewritesTab';
+import ForwardRulesTab from './ForwardRulesTab';
 
 interface Zone {
     name: string;
@@ -279,9 +282,29 @@ function ForwardingZonesTab({ zones }: { zones: Zone[] }) {
     );
 }
 
+type ForwardingTab = 'upstreams' | 'zones' | 'rules' | 'rewrites';
+
+function initialTab(tab: string | null): ForwardingTab {
+    if (tab === 'zones') return 'zones';
+    if (tab === 'rules' || tab === 'forward-rules') return 'rules';
+    if (tab === 'rewrites') return 'rewrites';
+    return 'upstreams';
+}
+
 export default function ForwardingPage() {
+    return (
+        <Suspense fallback={null}>
+            <ForwardingPageContent />
+        </Suspense>
+    );
+}
+
+function ForwardingPageContent() {
     const { t } = useTranslation();
-    const [activeTab, setActiveTab] = useState<'upstreams' | 'zones'>('upstreams');
+    const searchParams = useSearchParams();
+    const [activeTab, setActiveTab] = useState<ForwardingTab>(() =>
+        initialTab(searchParams.get('tab'))
+    );
     const [zones, setZones] = useState<Zone[]>([]);
     const [upstreams, setUpstreams] = useState<string[]>([]);
     const [originalUpstreams, setOriginalUpstreams] = useState<string[]>([]);
@@ -352,7 +375,7 @@ export default function ForwardingPage() {
                 </div>
             )}
 
-            <div className="flex gap-2 mb-6">
+            <div className="mb-6 flex flex-wrap gap-2">
                 <TabButton
                     active={activeTab === 'upstreams'}
                     onClick={() => setActiveTab('upstreams')}
@@ -364,6 +387,18 @@ export default function ForwardingPage() {
                     onClick={() => setActiveTab('zones')}
                     icon={Server}
                     label={t('forwarding.technitium_zones')}
+                />
+                <TabButton
+                    active={activeTab === 'rules'}
+                    onClick={() => setActiveTab('rules')}
+                    icon={ArrowRightLeft}
+                    label={t('forwarding.tab_rules')}
+                />
+                <TabButton
+                    active={activeTab === 'rewrites'}
+                    onClick={() => setActiveTab('rewrites')}
+                    icon={Repeat}
+                    label={t('forwarding.tab_rewrites')}
                 />
             </div>
 
@@ -382,6 +417,10 @@ export default function ForwardingPage() {
             {activeTab === 'zones' && (
                 <ForwardingZonesTab zones={zones} />
             )}
+
+            {activeTab === 'rules' && <ForwardRulesTab />}
+
+            {activeTab === 'rewrites' && <RewritesTab />}
             </div>
         </PageLayout>
     );

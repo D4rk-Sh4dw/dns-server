@@ -147,6 +147,12 @@ export async function listZones() {
     return technitiumFetch('/api/zones/list');
 }
 
+// Query a domain through Technitium's built-in DNS client.
+// server: "this-server" or an IP/host, protocol: Udp | Tcp | Tls | Https | Quic.
+export async function resolveQuery(server: string, domain: string, type: string, protocol: string) {
+    return technitiumFetch('/api/dnsClient/resolve', { server, domain, type, protocol });
+}
+
 export async function createZone(zone: string, type: string = 'Primary', options: { forwarder?: string } = {}) {
     const params: Record<string, string> = { zone, type };
     if (options.forwarder) {
