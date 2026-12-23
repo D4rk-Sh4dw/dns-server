@@ -15,7 +15,15 @@ export type IncidentType =
     | 'quietDeviceNewDomain'
     | 'newDomainBurst'
     | 'ids'
-    | 'loginAttack';
+    | 'loginAttack'
+    | 'newOpenPort'
+    | 'certificateExpiring'
+    | 'newPortForward'
+    | 'danglingDns'
+    | 'newCertificate'
+    | 'honeypotHit'
+    | 'syslogLogin'
+    | 'uploadSpike';
 
 export type Detector =
     | 'malware'

@@ -36,7 +36,22 @@ const DETAIL_KEYS: ReadonlySet<string> = new Set([
     'action',
     'remote',
     'port',
+    'issuer',
+    'daysLeft',
+    'selfSigned',
+    'nameMatches',
+    'target',
+    'protocol',
+    'destinationPort',
+    'localPort',
+    'commonName',
     'failures',
+    'sourceMasked',
+    'sender',
+    'service',
+    'bytes',
+    'median',
+    'day',
 ]);
 
 export function errorMessage(err: unknown, fallback: string): string {
@@ -59,6 +74,23 @@ export async function getJson(url: string): Promise<unknown> {
 export async function postJson(url: string, body: unknown): Promise<Record<string, unknown>> {
     const res = await fetch(url, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+    });
+    const data = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!res.ok) {
+        const message =
+            data && typeof data.error === 'string' && data.error
+                ? data.error
+                : `Request failed (HTTP ${res.status})`;
+        throw new Error(message);
+    }
+    return data ?? {};
+}
+
+export async function patchJson(url: string, body: unknown): Promise<Record<string, unknown>> {
+    const res = await fetch(url, {
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
     });

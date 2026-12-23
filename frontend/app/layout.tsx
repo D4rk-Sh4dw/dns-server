@@ -3,8 +3,9 @@
 import { Inter } from 'next/font/google'
 import './globals.css'
 import Link from 'next/link'
-import { LayoutDashboard, Shield, ShieldAlert, Globe, Settings, Menu, FileText, X, Users, Wifi, Network, Layers, LogOut, Cloud, Activity, Database, Stethoscope } from 'lucide-react'
+import { LayoutDashboard, Shield, ShieldAlert, Globe, Settings, Menu, FileText, X, Users, Wifi, Network, Layers, LogOut, Cloud, Activity, Database, Stethoscope, MonitorSmartphone, ShieldCheck, Radar, Bug } from 'lucide-react'
 import { useState, useEffect } from 'react'
+import type { ComponentType } from 'react'
 import { usePathname } from 'next/navigation'
 import { useTranslation } from '@/lib/i18n-context'
 
@@ -22,6 +23,8 @@ export default function RootLayout({
 
   // Close mobile menu when route changes
   useEffect(() => {
+    // Closing the mobile drawer is a deliberate reaction to a route change.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsMobileMenuOpen(false)
   }, [pathname])
 
@@ -84,7 +87,19 @@ export default function RootLayout({
   )
 }
 
-function NavItem({ href, icon: Icon, label, active, badge }: any) {
+function NavItem({
+  href,
+  icon: Icon,
+  label,
+  active,
+  badge,
+}: {
+  href: string
+  icon: ComponentType<{ size?: number }>
+  label: string
+  active: boolean
+  badge?: number
+}) {
   return (
     <Link
       href={href}
@@ -146,6 +161,65 @@ function SecurityNavItem({ active }: { active: boolean }) {
   )
 }
 
+/**
+ * Counts new devices that were not part of the first run. The API answer is
+ * unknown input, so every field is checked before it is used.
+ */
+function countNewDevices(raw: unknown): number {
+  if (!raw || typeof raw !== 'object') return 0;
+  const devices = (raw as { devices?: unknown }).devices;
+  if (!Array.isArray(devices)) return 0;
+
+  let count = 0;
+  for (const entry of devices) {
+    if (!entry || typeof entry !== 'object') continue;
+    const device = entry as { approval?: unknown; baseline?: unknown };
+    if (device.approval === 'new' && device.baseline !== true) count++;
+  }
+  return count;
+}
+
+/**
+ * Devices entry with the number of new, non-baseline devices. Polls every 60 s
+ * like the security badge, pauses while the tab is hidden and stays silent.
+ */
+function DevicesNavItem({ active }: { active: boolean }) {
+  const { t } = useTranslation();
+  const [newDevices, setNewDevices] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await fetch('/api/devices', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data: unknown = await res.json();
+        if (!cancelled) setNewDevices(countNewDevices(data));
+      } catch {
+        // The badge is decoration; failures stay silent.
+      }
+    };
+    void load();
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void load();
+    }, 60_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  return (
+    <NavItem
+      href="/devices"
+      icon={MonitorSmartphone}
+      label={t('nav.devices')}
+      active={active}
+      badge={newDevices}
+    />
+  )
+}
+
 function SidebarContent({ pathname }: { pathname: string }) {
   const { t } = useTranslation();
 
@@ -179,6 +253,10 @@ function SidebarContent({ pathname }: { pathname: string }) {
       <NavItem href="/dhcp" icon={Wifi} label={t('nav.dhcp')} active={pathname === '/dhcp'} />
       <NavItem href="/advanced" icon={Layers} label={t('nav.advanced')} active={pathname === '/advanced'} />
       <SecurityNavItem active={pathname.startsWith('/security')} />
+      <DevicesNavItem active={pathname.startsWith('/devices')} />
+      <NavItem href="/exposure" icon={Radar} label={t('nav.exposure')} active={pathname.startsWith('/exposure')} />
+      <NavItem href="/sensors" icon={Bug} label={t('nav.sensors')} active={pathname.startsWith('/sensors')} />
+      <NavItem href="/wazuh" icon={ShieldCheck} label={t('nav.wazuh')} active={pathname.startsWith('/wazuh')} />
       <NavItem href="/settings" icon={Settings} label={t('nav.settings')} active={pathname === '/settings'} />
     </nav>
   )
@@ -213,7 +291,6 @@ function LanguageSwitcher() {
 }
 
 function AuthUserSection() {
-  const { t } = useTranslation();
   const authDisabled = process.env.NEXT_PUBLIC_AUTH_DISABLED === 'true';
 
   return (

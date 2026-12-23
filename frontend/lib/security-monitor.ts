@@ -9,16 +9,21 @@
 // of the detector state, the cursor and the status block.
 
 import { randomUUID } from 'node:crypto';
-import fs from 'fs/promises';
 
 import { getDhcpStatus, getFiltering, getQueryLog, getStatus } from './adguard';
+import {
+    collectLeaseDevices,
+    collectQueryDevices,
+    type LeaseGroups,
+} from './device-collector';
 import {
     collectOpnsenseLeases,
     mapAdGuardLeases,
     mapTechnitiumLeases,
 } from './notification-monitor';
 import type { RuleLease } from './notification-rules';
-import { fetchFirewallLog, fetchIdsAlerts, type OPNsenseConfig } from './opnsense';
+import { fetchFirewallLog, fetchIdsAlerts } from './opnsense';
+import { loadOpnsenseConfig } from './opnsense-config';
 import { collectOpnsenseSecurityFindings } from './opnsense-security';
 import { loadSecurityConfig } from './security-config';
 import { classifyBypassHost, registrableDomain } from './security-hosts';
@@ -51,7 +56,6 @@ const THREAT_REFRESH_INTERVAL_MS = 5 * 60 * 1000;
 const OPNSENSE_FETCH_INTERVAL_MS = 60 * 1000;
 const REFRESH_TOLERANCE_MS = 10 * 1000;
 const DAY = 24 * 60 * 60 * 1000;
-const OPNsense_CONFIG_FILE = '/app/config_mount/opnsense.json';
 
 type LeaseCache = {
     adguard: RuleLease[] | null;
@@ -149,8 +153,11 @@ function isRefreshDue(lastRunAt: number, now: number, intervalMs: number): boole
  * good value of a source independently: one unreachable backend must not wipe
  * the device names the others still provide.
  */
-async function refreshLeases(guard: SecurityGuard, now: number): Promise<void> {
-    if (!isRefreshDue(guard.lastLeaseRefreshAt, now, LEASE_REFRESH_INTERVAL_MS)) return;
+async function refreshLeases(
+    guard: SecurityGuard,
+    now: number
+): Promise<LeaseGroups | null> {
+    if (!isRefreshDue(guard.lastLeaseRefreshAt, now, LEASE_REFRESH_INTERVAL_MS)) return null;
 
     const [adguardStatus, adguardDhcp, technitiumLeases, opnsenseLeases] = await Promise.all([
         safely('AdGuard status', () => getStatus()),
@@ -159,14 +166,28 @@ async function refreshLeases(guard: SecurityGuard, now: number): Promise<void> {
         safely('OPNsense leases', () => collectOpnsenseLeases()),
     ]);
 
+    // Only a source that answered in THIS refresh may feed the inventory:
+    // replaying a cached lease list as new would fake fresh addresses.
+    const refreshed: LeaseGroups = { adguard: null, technitium: null, opnsense: null };
+
     if (adguardStatus !== null) {
         const mapped = mapAdGuardLeases(adguardDhcp);
-        if (mapped !== null) guard.leases.adguard = mapped;
+        if (mapped !== null) {
+            guard.leases.adguard = mapped;
+            refreshed.adguard = mapped;
+        }
     }
-    if (technitiumLeases !== null) guard.leases.technitium = technitiumLeases;
-    if (opnsenseLeases !== null) guard.leases.opnsense = opnsenseLeases;
+    if (technitiumLeases !== null) {
+        guard.leases.technitium = technitiumLeases;
+        refreshed.technitium = technitiumLeases;
+    }
+    if (opnsenseLeases !== null) {
+        guard.leases.opnsense = opnsenseLeases;
+        refreshed.opnsense = opnsenseLeases;
+    }
 
     guard.lastLeaseRefreshAt = now;
+    return refreshed;
 }
 
 /** Merges every lease source into the list used by the device resolver. */
@@ -201,43 +222,6 @@ async function refreshThreatListIds(guard: SecurityGuard, now: number): Promise<
         if (typeof filter.id === 'number' && Number.isFinite(filter.id)) ids.add(filter.id);
     }
     guard.threatListIds = ids;
-}
-
-/**
- * Reads the OPNsense API credentials shared with the notification monitor.
- * A missing or incomplete file means "not configured", which is not an error.
- */
-async function readOpnsenseApiConfig(): Promise<OPNsenseConfig | null> {
-    let raw: string;
-    try {
-        raw = await fs.readFile(OPNsense_CONFIG_FILE, 'utf-8');
-    } catch {
-        return null;
-    }
-
-    let parsed: unknown;
-    try {
-        parsed = JSON.parse(raw);
-    } catch {
-        return null;
-    }
-
-    const data = asObject(parsed);
-    if (!data) return null;
-
-    const { url, key, secret } = data;
-    if (typeof url !== 'string' || !url) return null;
-    if (typeof key !== 'string' || !key) return null;
-    if (typeof secret !== 'string' || !secret) return null;
-    if (data.backend !== 'kea' && data.backend !== 'dnsmasq') return null;
-
-    return {
-        url,
-        key,
-        secret,
-        backend: data.backend,
-        skip_ssl_verify: data.skip_ssl_verify === true,
-    };
 }
 
 /**
@@ -286,7 +270,7 @@ export async function collectOpnsenseFindings(): Promise<OpnsenseFindingsResult>
     try {
         const [config, opnsenseConfig, state] = await Promise.all([
             loadSecurityConfig(),
-            readOpnsenseApiConfig(),
+            loadOpnsenseConfig(),
             loadSecurityState(restoreDetectorState),
         ]);
 
@@ -396,7 +380,20 @@ export async function runSecurityCheck(): Promise<void> {
             return;
         }
 
-        await refreshLeases(guard, now);
+        const refreshedLeases = await refreshLeases(guard, now);
+        if (refreshedLeases) {
+            // The inventory is independent of every detector: a broken source
+            // must never stop the monitor run.
+            try {
+                await collectLeaseDevices({
+                    leases: refreshedLeases,
+                    now,
+                });
+            } catch {
+                // The error is never logged: it may carry a backend response.
+                console.warn('[Security] Device inventory (leases) failed');
+            }
+        }
         await refreshThreatListIds(guard, now);
 
         const before = await loadSecurityState(restoreDetectorState);
@@ -419,6 +416,16 @@ export async function runSecurityCheck(): Promise<void> {
         } catch (error) {
             readFailed = true;
             throw error;
+        }
+
+        try {
+            await collectQueryDevices({
+                queries: read.queries,
+                ignoredIps: config.ignoredIps,
+                now,
+            });
+        } catch {
+            console.warn('[Security] Device inventory (queries) failed');
         }
 
         const opnsense = await collectOpnsenseFindings();

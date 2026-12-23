@@ -7,11 +7,10 @@
 // The orchestration lives in ./notification-round so it can be tested with
 // `node --test`; this module only wires the real dependencies.
 
-import fs from 'fs/promises';
-
 import { getDnsConfig, getDhcpStatus, getStatus, testUpstreams } from './adguard';
 import { loadDynDnsRecords } from './dyndns';
-import { getDHCPLeases, type OPNsenseConfig } from './opnsense';
+import { getDHCPLeases } from './opnsense';
+import { loadOpnsenseConfig } from './opnsense-config';
 import { listDHCPLeases } from './technitium';
 import { sendToChannel, NOTIFICATION_CHANNELS, type NotificationChannel } from './notification-channels';
 import { loadNotificationConfig } from './notification-config';
@@ -32,6 +31,7 @@ import {
     saveNotificationState,
 } from './notification-store';
 import { loadSecurityConfig } from './security-config';
+import { createRoundGuard, type RoundGuard } from './round-guard.ts';
 import { restoreDetectorState } from './security-rules';
 import {
     loadSecurityState,
@@ -43,10 +43,8 @@ import {
 const CALL_TIMEOUT_MS = 8000;
 const UPSTREAM_TEST_INTERVAL_MS = 5 * 60 * 1000;
 const UPSTREAM_TEST_TOLERANCE_MS = 10 * 1000;
-const OPNsense_CONFIG_FILE = '/app/config_mount/opnsense.json';
 
 type MonitorGuard = {
-    running: boolean;
     /** restoreState() has run once in this process and was persisted. */
     restored: boolean;
     lastUpstreamTestAt: number;
@@ -56,12 +54,31 @@ function getGuard(): MonitorGuard {
     const scoped = globalThis as typeof globalThis & { __dnsNotificationMonitor?: MonitorGuard };
     if (!scoped.__dnsNotificationMonitor) {
         scoped.__dnsNotificationMonitor = {
-            running: false,
             restored: false,
             lastUpstreamTestAt: 0,
         };
     }
     return scoped.__dnsNotificationMonitor;
+}
+
+type GlobalWithRoundGuard = typeof globalThis & {
+    __dnsNotificationRoundGuard?: RoundGuard;
+};
+
+function getRoundGuard(): RoundGuard {
+    const scoped = globalThis as GlobalWithRoundGuard;
+    if (!scoped.__dnsNotificationRoundGuard) {
+        scoped.__dnsNotificationRoundGuard = createRoundGuard();
+    }
+    return scoped.__dnsNotificationRoundGuard;
+}
+
+export function tryAcquireNotificationRound(): boolean {
+    return getRoundGuard().tryAcquire();
+}
+
+export function releaseNotificationRound(): void {
+    getRoundGuard().release();
 }
 
 async function withTimeout<T>(task: Promise<T>, ms: number = CALL_TIMEOUT_MS): Promise<T> {
@@ -129,41 +146,8 @@ export function mapTechnitiumLeases(
     }));
 }
 
-async function readOpnsenseConfig(): Promise<OPNsenseConfig | null> {
-    let raw: string;
-    try {
-        raw = await fs.readFile(OPNsense_CONFIG_FILE, 'utf-8');
-    } catch {
-        return null;
-    }
-
-    let parsed: unknown;
-    try {
-        parsed = JSON.parse(raw);
-    } catch {
-        return null;
-    }
-
-    const data = asObject(parsed);
-    if (!data) return null;
-
-    const { url, key, secret } = data;
-    if (typeof url !== 'string' || !url) return null;
-    if (typeof key !== 'string' || !key) return null;
-    if (typeof secret !== 'string' || !secret) return null;
-    if (data.backend !== 'kea' && data.backend !== 'dnsmasq') return null;
-
-    return {
-        url,
-        key,
-        secret,
-        backend: data.backend,
-        skip_ssl_verify: data.skip_ssl_verify === true,
-    };
-}
-
 export async function collectOpnsenseLeases(): Promise<RuleLease[] | null> {
-    const config = await readOpnsenseConfig();
+    const config = await loadOpnsenseConfig();
     if (!config) return null;
 
     try {
@@ -292,11 +276,84 @@ function enabledChannels(config: {
     return NOTIFICATION_CHANNELS.filter(channel => config[channel].enabled);
 }
 
-export async function runNotificationCheck(): Promise<void> {
-    const guard = getGuard();
-    if (guard.running) return;
+/**
+ * Queues the weekly report in the existing outbox and tries to deliver it
+ * immediately. It returns 'sent' only after the outbox was persisted, so the
+ * caller may mark the ISO week as sent. It never switches the report off via
+ * the incident severity filter; only the report config and the channels do.
+ */
+export async function enqueueWeeklyReport(
+    report: { title: string; message: string },
+    now: number
+): Promise<'sent' | 'notifications_off' | 'error'> {
+    // The regular notification round uses the same state file. Running both
+    // at once would lose one of the two writes, so the report waits and is
+    // retried by the next sensors round.
+    if (!tryAcquireNotificationRound()) return 'error';
+    try {
+        const config = await loadNotificationConfig();
+        if (!config.enabled) return 'notifications_off';
+        const channels = enabledChannels(config);
+        if (channels.length === 0) return 'notifications_off';
 
-    guard.running = true;
+        const state = await loadNotificationState();
+        const event = { kind: 'weeklyReport' as const, report };
+        let sequence = 0;
+        const outbox = enqueue({
+            outbox: state.outbox,
+            events: [event],
+            channels,
+            now,
+            render: () => {
+                const rendered = renderMessage(event, config.language);
+                return {
+                    id: `${now}-report-${sequence++}`,
+                    kind: 'weeklyReport',
+                    status: 'alert',
+                    title: rendered.title,
+                    message: rendered.message,
+                    priority: rendered.priority,
+                    tags: rendered.tags,
+                    timestamp: now,
+                };
+            },
+        });
+
+        await saveNotificationState({ rules: state.rules, outbox, delivery: state.delivery });
+
+        // Delivery is best effort and retried by the regular notification round;
+        // the outbox (and therefore the "sent" mark) already exists.
+        try {
+            const delivered = await deliverOutbox({
+                outbox,
+                delivery: state.delivery,
+                send: (channel, payload) => sendToChannel(channel, config, payload),
+                now,
+                language: config.language,
+            });
+            await saveNotificationState({
+                rules: state.rules,
+                outbox: delivered.outbox,
+                delivery: delivered.delivery,
+            });
+        } catch {
+            // A delivery problem must not turn an enqueued report into a retry.
+        }
+
+        return 'sent';
+    } catch {
+        // Never log the error text here: it may carry a URL or a token.
+        console.warn('[Notifications] Weekly report could not be queued');
+        return 'error';
+    } finally {
+        releaseNotificationRound();
+    }
+}
+
+export async function runNotificationCheck(): Promise<void> {
+    if (!tryAcquireNotificationRound()) return;
+    const guard = getGuard();
+
     try {
         const config = await loadNotificationConfig();
         if (!config.enabled) {
@@ -352,6 +409,6 @@ export async function runNotificationCheck(): Promise<void> {
     } catch (error) {
         console.error('[Notifications] Monitor run failed:', error);
     } finally {
-        guard.running = false;
+        releaseNotificationRound();
     }
 }

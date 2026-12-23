@@ -4,7 +4,11 @@ import { setProtectionEnabled, setPauseState } from './adguard';
 import { loadDynDnsRecords, updateDynDnsRecordIp } from './dyndns';
 import { expireUnblocks } from './temporary-unblocks';
 import { runNotificationCheck } from './notification-monitor';
+import { reconcile as reconcileBlocks } from './response-actions';
 import { runSecurityCheck } from './security-monitor';
+import { runExposureDueChecks } from './exposure-runner';
+import { isBuildPhase } from './build-phase';
+import { runSensorsReconcile, stopSensors } from './sensors-runner';
 
 const PAUSE_FILE = '/tmp/pause_state.json';
 
@@ -68,6 +72,15 @@ async function checkDynDnsRecords() {
     }
 }
 
+async function reconcileResponseActions() {
+    try {
+        await reconcileBlocks();
+    } catch {
+        // Never log backend error texts (they may carry the OPNsense URL).
+        console.error('[Background Job] Block reconcile failed');
+    }
+}
+
 async function checkExpiredUnblocks() {
     try {
         const removed = await expireUnblocks();
@@ -87,6 +100,12 @@ type BackgroundJobsState = {
     notificationJobTimeout: NodeJS.Timeout | null;
     securityJobInterval: NodeJS.Timeout | null;
     securityJobTimeout: NodeJS.Timeout | null;
+    exposureJobInterval: NodeJS.Timeout | null;
+    exposureJobTimeout: NodeJS.Timeout | null;
+    sensorsJobInterval: NodeJS.Timeout | null;
+    sensorsJobTimeout: NodeJS.Timeout | null;
+    blockJobInterval: NodeJS.Timeout | null;
+    blockJobTimeout: NodeJS.Timeout | null;
     isInitialized: boolean;
 };
 
@@ -104,6 +123,12 @@ function getBackgroundJobsState(): BackgroundJobsState {
             notificationJobTimeout: null,
             securityJobInterval: null,
             securityJobTimeout: null,
+            exposureJobInterval: null,
+            exposureJobTimeout: null,
+            sensorsJobInterval: null,
+            sensorsJobTimeout: null,
+            blockJobInterval: null,
+            blockJobTimeout: null,
             isInitialized: false,
         };
     }
@@ -112,6 +137,10 @@ function getBackgroundJobsState(): BackgroundJobsState {
 }
 
 export function initBackgroundJobs() {
+    // `next build` imports the server modules; no listener and no timer may
+    // start there.
+    if (isBuildPhase()) return;
+
     const state = getBackgroundJobsState();
 
     // Prevent multiple instances
@@ -125,6 +154,9 @@ export function initBackgroundJobs() {
     console.log('[Background Jobs] Starting temporary unblock expiry job (checks every 30 seconds)');
     console.log('[Background Jobs] Starting notification monitor (every 60 seconds, first run in 30 seconds)');
     console.log('[Background Jobs] Starting security monitor (every 60 seconds, first run in 20 seconds)');
+    console.log('[Background Jobs] Starting exposure check (every 5 minutes, first run in 2 minutes)');
+    console.log('[Background Jobs] Starting sensors (every 10 seconds, first run in 15 seconds)');
+    console.log('[Background Jobs] Starting block reconcile (every 60 seconds)');
 
     // Check immediately on startup
     checkAndReenableProtection();
@@ -149,6 +181,31 @@ export function initBackgroundJobs() {
         runSecurityCheck();
     }, 20 * 1000);
     state.securityJobInterval = setInterval(runSecurityCheck, 60 * 1000);
+
+    // Exposure check: five-minute checks, each part decides on its own if due.
+    state.exposureJobTimeout = setTimeout(() => {
+        state.exposureJobTimeout = null;
+        void runExposureDueChecks();
+    }, 2 * 60 * 1000);
+    state.exposureJobInterval = setInterval(() => {
+        void runExposureDueChecks();
+    }, 5 * 60 * 1000);
+
+    // Sensors: reconcile listeners and flush counters every ten seconds.
+    state.sensorsJobTimeout = setTimeout(() => {
+        state.sensorsJobTimeout = null;
+        void runSensorsReconcile();
+    }, 15 * 1000);
+    state.sensorsJobInterval = setInterval(() => {
+        void runSensorsReconcile();
+    }, 10 * 1000);
+
+    // Expiry, retries and DHCP changes of manual blocks.
+    state.blockJobTimeout = setTimeout(() => {
+        state.blockJobTimeout = null;
+        reconcileResponseActions();
+    }, 40 * 1000);
+    state.blockJobInterval = setInterval(reconcileResponseActions, 60 * 1000);
 }
 
 export function stopBackgroundJobs() {
@@ -182,7 +239,32 @@ export function stopBackgroundJobs() {
         clearTimeout(state.securityJobTimeout);
         state.securityJobTimeout = null;
     }
+    if (state.exposureJobInterval) {
+        clearInterval(state.exposureJobInterval);
+        state.exposureJobInterval = null;
+    }
+    if (state.exposureJobTimeout) {
+        clearTimeout(state.exposureJobTimeout);
+        state.exposureJobTimeout = null;
+    }
+    if (state.sensorsJobInterval) {
+        clearInterval(state.sensorsJobInterval);
+        state.sensorsJobInterval = null;
+    }
+    if (state.sensorsJobTimeout) {
+        clearTimeout(state.sensorsJobTimeout);
+        state.sensorsJobTimeout = null;
+    }
+    if (state.blockJobInterval) {
+        clearInterval(state.blockJobInterval);
+        state.blockJobInterval = null;
+    }
+    if (state.blockJobTimeout) {
+        clearTimeout(state.blockJobTimeout);
+        state.blockJobTimeout = null;
+    }
     state.isInitialized = false;
+    void stopSensors();
     console.log('[Background Jobs] Stopped');
 }
 
@@ -190,6 +272,6 @@ export function stopBackgroundJobs() {
 if (typeof window === 'undefined') {
     // Small delay to ensure all modules are loaded
     setTimeout(() => {
-        initBackgroundJobs();
+        if (!isBuildPhase()) initBackgroundJobs();
     }, 1000);
 }

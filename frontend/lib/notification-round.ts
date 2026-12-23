@@ -120,7 +120,10 @@ export async function runRound(deps: RoundDeps): Promise<{ restored: boolean }> 
         now: deps.now,
         render: event => {
             const rendered = deps.render(event, deps.config.language);
-            const alerting = event.kind === 'newDevice' || event.kind === 'securityIncident';
+            const alerting =
+                event.kind === 'newDevice' ||
+                event.kind === 'securityIncident' ||
+                event.kind === 'weeklyReport';
             return {
                 id: `${deps.now}-${sequence++}`,
                 kind: event.kind,
