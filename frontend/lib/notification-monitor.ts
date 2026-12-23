@@ -31,6 +31,14 @@ import {
     loadNotificationState,
     saveNotificationState,
 } from './notification-store';
+import { loadSecurityConfig } from './security-config';
+import { restoreDetectorState } from './security-rules';
+import {
+    loadSecurityState,
+    markNotified,
+    pendingNotifications,
+    updateSecurityState,
+} from './security-store';
 
 const CALL_TIMEOUT_MS = 8000;
 const UPSTREAM_TEST_INTERVAL_MS = 5 * 60 * 1000;
@@ -89,7 +97,7 @@ function asObject(value: unknown): Record<string, unknown> | null {
         : null;
 }
 
-function mapAdGuardLeases(status: unknown): RuleLease[] | null {
+export function mapAdGuardLeases(status: unknown): RuleLease[] | null {
     const data = asObject(status);
     if (!data) return null;
 
@@ -108,6 +116,17 @@ function mapAdGuardLeases(status: unknown): RuleLease[] | null {
         });
     }
     return leases;
+}
+
+export function mapTechnitiumLeases(
+    leases: { hardwareAddress?: string; ipAddress?: string; hostname?: string }[] | null
+): RuleLease[] | null {
+    if (leases === null) return null;
+    return leases.map(lease => ({
+        mac: lease.hardwareAddress || '',
+        ip: lease.ipAddress || '',
+        hostname: lease.hostname || '',
+    }));
 }
 
 async function readOpnsenseConfig(): Promise<OPNsenseConfig | null> {
@@ -143,7 +162,7 @@ async function readOpnsenseConfig(): Promise<OPNsenseConfig | null> {
     };
 }
 
-async function collectOpnsenseLeases(): Promise<RuleLease[] | null> {
+export async function collectOpnsenseLeases(): Promise<RuleLease[] | null> {
     const config = await readOpnsenseConfig();
     if (!config) return null;
 
@@ -238,13 +257,7 @@ async function collectSnapshot(now: number, guard: MonitorGuard): Promise<Notifi
     return {
         leases: {
             adguard: adguardStatus === null ? null : mapAdGuardLeases(adguardDhcp),
-            technitium: technitiumLeases === null
-                ? null
-                : technitiumLeases.map(lease => ({
-                      mac: lease.hardwareAddress || '',
-                      ip: lease.ipAddress || '',
-                      hostname: lease.hostname || '',
-                  })),
+            technitium: mapTechnitiumLeases(technitiumLeases),
             opnsense: opnsenseLeases,
         },
         backends: {
@@ -306,6 +319,23 @@ export async function runNotificationCheck(): Promise<void> {
             collectSnapshot: snapshotNow => collectSnapshot(snapshotNow, guard),
             send: (channel, payload) => sendToChannel(channel, config, payload),
             render: renderMessage,
+            collectSecurityIncidents: async incidentNow => {
+                // A disabled security monitor has nothing to report and must
+                // not even read its state file.
+                const securityConfig = await loadSecurityConfig();
+                if (!securityConfig.enabled) return [];
+                const securityState = await loadSecurityState(restoreDetectorState);
+                return pendingNotifications(
+                    securityState,
+                    securityConfig.notifyMinSeverity,
+                    incidentNow
+                );
+            },
+            markSecurityNotified: async (ids, incidentNow) => {
+                await updateSecurityState(restoreDetectorState, securityState =>
+                    markNotified(securityState, ids, incidentNow)
+                );
+            },
             config: {
                 events: config.events,
                 protectionPausedHours: config.protectionPausedHours,

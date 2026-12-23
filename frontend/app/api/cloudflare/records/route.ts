@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import * as cloudflare from '@/lib/cloudflare';
 import type { CloudflareRecordInput } from '@/lib/cloudflare';
 import { loadCloudflareConfig } from '@/lib/cloudflare-config';
+import { audited } from '@/lib/audited';
 
 const NOT_CONFIGURED = { error: 'Cloudflare is not configured' };
 
@@ -90,7 +91,7 @@ export async function GET(request: Request) {
     }
 }
 
-export async function POST(request: Request) {
+export const POST = audited('cloudflare.record', async function (request: Request) {
     let body: Record<string, unknown>;
     try {
         body = (await request.json()) as Record<string, unknown>;
@@ -221,4 +222,4 @@ export async function POST(request: Request) {
         console.error('Cloudflare record action error:', error);
         return NextResponse.json({ error: errorMessage(error) }, { status: 502 });
     }
-}
+});

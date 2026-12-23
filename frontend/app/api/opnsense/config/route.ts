@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import fs from 'fs/promises';
 import path from 'path';
+import { audited } from '@/lib/audited';
 
 // Force dynamic to prevent caching
 export const dynamic = 'force-dynamic';
@@ -52,7 +53,7 @@ export async function GET() {
     }
 }
 
-export async function POST(request: Request) {
+export const POST = audited('opnsense.config', async function (request: Request) {
     try {
         await ensureConfigDir();
         const body = await request.json();
@@ -76,4 +77,4 @@ export async function POST(request: Request) {
         console.error('[API] Failed to save OPNsense config:', error);
         return NextResponse.json({ error: 'Failed to save config' }, { status: 500 });
     }
-}
+});

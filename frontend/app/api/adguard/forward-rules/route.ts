@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import * as adguard from '@/lib/adguard';
+import { audited } from '@/lib/audited';
 import { parseForwardRule } from '@/lib/dns-diagnosis';
 import type { ForwardRule } from '@/lib/dns-diagnosis';
 
@@ -45,7 +46,7 @@ export async function GET() {
     }
 }
 
-export async function POST(request: Request) {
+export const POST = audited('adguard.forward_rule', async function (request: Request) {
     const parsed = await parseBody(request);
     if (!parsed.ok) {
         return NextResponse.json({ error: 'invalid_json' }, { status: 400 });
@@ -110,9 +111,9 @@ export async function POST(request: Request) {
             { status: 502 }
         );
     }
-}
+});
 
-export async function DELETE(request: Request) {
+export const DELETE = audited('adguard.forward_rule', async function (request: Request) {
     const parsed = await parseBody(request);
     if (!parsed.ok) {
         return NextResponse.json({ error: 'invalid_json' }, { status: 400 });
@@ -149,4 +150,4 @@ export async function DELETE(request: Request) {
             { status: 502 }
         );
     }
-}
+});

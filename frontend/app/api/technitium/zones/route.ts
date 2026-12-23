@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import * as technitium from '@/lib/technitium';
+import { audited } from '@/lib/audited';
 
 export async function GET() {
     try {
@@ -11,7 +12,7 @@ export async function GET() {
     }
 }
 
-export async function POST(request: Request) {
+export const POST = audited('technitium.zone', async function (request: Request) {
     try {
         const body = await request.json();
         const { action, zone, type } = body;
@@ -32,4 +33,4 @@ export async function POST(request: Request) {
         console.error('Technitium zone action error:', error);
         return NextResponse.json({ error: 'Action failed' }, { status: 500 });
     }
-}
+});

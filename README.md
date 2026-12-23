@@ -57,6 +57,17 @@ The dashboard can notify you about network events. Configure it under **Settings
 
 Configuration is stored in `notification-config.json` (mode `0600`) on the same data volume as the other settings.
 
+## Security monitoring
+
+The dashboard watches new DNS queries and reports suspicious behaviour under **Security** (`/security`).
+
+*   **What is detected:** malware and phishing domains, attempts to bypass the DNS filter (DoH, VPN, Tor, relays), DNS tunnels, unusual query or NXDOMAIN volumes, new domains on otherwise quiet devices, bursts of never-seen domains, repeated failed dashboard logins and – when OPNsense is connected – IDS alerts and direct DNS access past the DNS server.
+*   **Learning phase:** for the first days (default 7) the monitor only learns which domains are usual in your network. New domains are reported after that, so a fresh installation does not flag everything.
+*   **Privacy:** no copy of the query log is kept. Known domains are stored only as hashes. For a normal computer the domains it browses are not stored either – only the list of domains that are new to the whole network, plus counters per device. Incidents and new domains are deleted after the retention period (default 30 days), and the whole monitor can be switched off at any time.
+*   **Limits:** DNS monitoring cannot see devices that bypass your DNS server with hard-coded IP addresses. Such traffic only shows up when OPNsense is connected and logs the firewall rule.
+*   **Login lockout:** repeated failed logins are reported as a high incident, and the source address is locked for a while. Behind another reverse proxy the lockout applies to the proxy IP unless nginx is configured to pass the real client IP.
+*   **OPNsense setup:** to use the IDS and firewall detectors, create an API user with the privileges for IDS alerts and the firewall log, and enable logging on the firewall rule that blocks or redirects DNS traffic. The status of both detectors is shown under **Security → Settings**.
+
 ## Configuration
 
 All configuration is stored in a **`.env`** file (never overwritten by updates). The `docker-compose.yml` references these variables with `${VAR}` syntax.

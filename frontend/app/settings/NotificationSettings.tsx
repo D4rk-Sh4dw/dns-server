@@ -15,6 +15,7 @@ interface EventSettings {
     upstreamDown: boolean;
     dyndnsError: boolean;
     protectionPaused: boolean;
+    securityIncident: boolean;
 }
 
 interface PublicConfig {
@@ -396,6 +397,7 @@ export default function NotificationSettings() {
                                 ['upstreamDown', 'notifications.event_upstream_down'],
                                 ['dyndnsError', 'notifications.event_dyndns_error'],
                                 ['protectionPaused', 'notifications.event_protection_paused'],
+                                ['securityIncident', 'notifications.event_security_incident'],
                             ] as const
                         ).map(([key, labelKey]) => (
                             <div

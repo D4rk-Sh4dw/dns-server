@@ -1,7 +1,10 @@
 // Pure notification rules: turn a network snapshot into events.
 //
 // This module must stay importable by `node --test` through Node's type
-// stripping, so it has no imports and no I/O.
+// stripping, so it has no runtime imports and no I/O. The security types are
+// imported as types only and disappear when the file is stripped.
+
+import type { IncidentType, Severity } from './security-types';
 
 export type LeaseSource = 'adguard' | 'technitium' | 'opnsense';
 
@@ -29,6 +32,7 @@ export interface RuleEventSettings {
     upstreamDown: boolean;
     dyndnsError: boolean;
     protectionPaused: boolean;
+    securityIncident: boolean;
 }
 
 export interface RuleConfig {
@@ -66,6 +70,16 @@ export type ConditionEventKind =
     | 'dyndnsError'
     | 'protectionPaused';
 
+/** One security incident as it appears in a notification. */
+export interface SecurityIncidentNotice {
+    type: IncidentType;
+    severity: Severity;
+    deviceName: string;
+    ip: string;
+    subject: string;
+    count: number;
+}
+
 export type NotificationEvent =
     | { kind: 'newDevice'; devices: NewDeviceInfo[] }
     | {
@@ -74,7 +88,8 @@ export type NotificationEvent =
           label: string;
           detail?: string;
           durationMs: number;
-      };
+      }
+    | { kind: 'securityIncident'; incidents: SecurityIncidentNotice[] };
 
 export const CONDITION_EVENT_KINDS: ConditionEventKind[] = [
     'backendDown',
@@ -83,7 +98,7 @@ export const CONDITION_EVENT_KINDS: ConditionEventKind[] = [
     'protectionPaused',
 ];
 
-export const EVENT_KINDS = ['newDevice', ...CONDITION_EVENT_KINDS] as const;
+export const EVENT_KINDS = ['newDevice', 'securityIncident', ...CONDITION_EVENT_KINDS] as const;
 
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import * as adguard from '@/lib/adguard';
+import { audited } from '@/lib/audited';
 
 export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
     }
 }
 
-export async function POST(request: Request) {
+export const POST = audited('adguard.client', async function (request: Request) {
     const body = await request.json();
     const { action, name, client, oldName } = body;
 
@@ -54,4 +55,4 @@ export async function POST(request: Request) {
             { status: 500 }
         );
     }
-}
+});

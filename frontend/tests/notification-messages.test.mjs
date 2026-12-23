@@ -24,6 +24,18 @@ function event(overrides = {}) {
     };
 }
 
+function incident(overrides = {}) {
+    return {
+        type: 'malware',
+        severity: 'high',
+        deviceName: 'laptop',
+        ip: '192.168.1.20',
+        subject: 'evil.example.com',
+        count: 1,
+        ...overrides,
+    };
+}
+
 test('renders new devices in English', () => {
     const rendered = renderMessage({ kind: 'newDevice', devices: [device()] }, 'en');
 
@@ -204,4 +216,119 @@ test('renders a test message in both languages', () => {
     const de = renderTestMessage('de');
     assert.equal(de.title, 'Testbenachrichtigung');
     assert.match(de.message, /richtig eingerichtet/);
+});
+
+test('renders a single security incident with a type-specific title', () => {
+    const de = renderMessage(
+        { kind: 'securityIncident', incidents: [incident()] },
+        'de'
+    );
+    assert.equal(de.title, 'Malware-Domain angefragt');
+    assert.match(de.message, /^- laptop \(192\.168\.1\.20\): Malware-Domain evil\.example\.com$/);
+    assert.equal(de.priority, 'high');
+    assert.deepEqual(de.tags, ['rotating_light']);
+
+    const en = renderMessage(
+        {
+            kind: 'securityIncident',
+            incidents: [
+                incident({
+                    type: 'dnsBypass',
+                    severity: 'medium',
+                    subject: 'dns.google',
+                }),
+            ],
+        },
+        'en'
+    );
+    assert.equal(en.title, 'DNS bypass detected');
+    assert.match(en.message, /DNS bypass dns\.google/);
+    assert.equal(en.priority, 'default');
+});
+
+test('uses German and English type wording for every incident type', () => {
+    const cases = {
+        malware: ['Malware-Domain angefragt', 'Malware domain requested'],
+        dnsBypass: ['DNS-Umgehung erkannt', 'DNS bypass detected'],
+        dnsDirect: ['Direkter DNS-Zugriff nach außen', 'Direct DNS access to the internet'],
+        tunneling: ['Verdacht auf DNS-Tunneling', 'Suspected DNS tunneling'],
+        queryAnomaly: ['Ungewöhnlich viele Anfragen', 'Unusually many queries'],
+        nxdomainAnomaly: [
+            'Ungewöhnlich viele fehlgeschlagene Anfragen',
+            'Unusually many failed queries',
+        ],
+        quietDeviceNewDomain: [
+            'Neue Domain bei ruhigem Gerät',
+            'New domain on a quiet device',
+        ],
+        newDomainBurst: ['Viele neue Domains auf einmal', 'Many new domains at once'],
+        ids: ['IDS-Alarm', 'IDS alert'],
+        loginAttack: [
+            'Fehlgeschlagene Anmeldungen am Dashboard',
+            'Failed dashboard logins',
+        ],
+    };
+
+    for (const [type, [german, english]] of Object.entries(cases)) {
+        const de = renderMessage(
+            { kind: 'securityIncident', incidents: [incident({ type, severity: 'medium' })] },
+            'de'
+        );
+        const en = renderMessage(
+            { kind: 'securityIncident', incidents: [incident({ type, severity: 'medium' })] },
+            'en'
+        );
+        assert.equal(de.title, german);
+        assert.equal(en.title, english);
+    }
+});
+
+test('bundles several security incidents into one notification', () => {
+    const incidents = [
+        incident({ type: 'malware', severity: 'medium' }),
+        incident({ type: 'ids', severity: 'high', subject: 'ET SCAN' }),
+        incident({ type: 'loginAttack', severity: 'low', subject: '' }),
+    ];
+
+    const de = renderMessage({ kind: 'securityIncident', incidents }, 'de');
+    assert.equal(de.title, '3 Sicherheitsvorfälle');
+    assert.equal(de.priority, 'high');
+
+    const en = renderMessage({ kind: 'securityIncident', incidents }, 'en');
+    assert.equal(en.title, '3 security incidents');
+    assert.equal(en.priority, 'high');
+});
+
+test('caps security incident lines at ten and adds a remainder line', () => {
+    const incidents = Array.from({ length: 12 }, (_, index) =>
+        incident({ subject: `evil-${index}.example.com` })
+    );
+
+    const de = renderMessage({ kind: 'securityIncident', incidents }, 'de');
+    const lines = de.message.split('\n');
+    assert.equal(lines.length, 11);
+    assert.match(lines[10], /^- und 2 weitere$/);
+
+    const en = renderMessage({ kind: 'securityIncident', incidents }, 'en');
+    assert.match(en.message, /- and 2 more$/);
+});
+
+test('strips control characters from security incident fields', () => {
+    const rendered = renderMessage(
+        {
+            kind: 'securityIncident',
+            incidents: [
+                incident({
+                    deviceName: 'evil\u0000\nname\u001b[31m',
+                    ip: '192.168.1.20\u0007',
+                    subject: 'evil\u0000.example.com',
+                }),
+            ],
+        },
+        'en'
+    );
+
+    assert.ok(!/[\u0000-\u001F\u007F-\u009F]/.test(rendered.title));
+    assert.ok(!/[\u0000-\u001F\u007F-\u009F]/.test(rendered.message));
+    assert.match(rendered.message, /evil name \[31m/);
 });

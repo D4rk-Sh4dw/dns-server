@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import * as technitium from '@/lib/technitium';
+import { audited } from '@/lib/audited';
 
 export async function GET(request: Request) {
     try {
@@ -19,7 +20,7 @@ export async function GET(request: Request) {
     }
 }
 
-export async function POST(request: Request) {
+export const POST = audited('technitium.record', async function (request: Request) {
     try {
         const body = await request.json();
         const { action, domain, type, value, ttl, options } = body;
@@ -44,4 +45,4 @@ export async function POST(request: Request) {
         const userMessage = match ? match[1] : message;
         return NextResponse.json({ error: userMessage }, { status: 500 });
     }
-}
+});

@@ -666,7 +666,275 @@ export type TranslationKeys =
     | 'notifications.error.invalid_telegram_chat'
     | 'notifications.error.invalid_webhook_url'
     | 'notifications.error.invalid_hours'
-    | 'notifications.error.no_channel';
+    | 'notifications.error.no_channel'
+    | 'notifications.event_security_incident'
+    | 'notifications.event_security_incident_desc'
+    // Security monitor
+    | 'nav.security'
+    | 'security.title'
+    | 'security.subtitle'
+    | 'security.load_failed'
+    | 'security.tab_incidents'
+    | 'security.tab_new_domains'
+    | 'security.tab_audit'
+    | 'security.tab_posture'
+    | 'security.tab_settings'
+    | 'security.time.seconds_ago'
+    | 'security.time.minutes_ago'
+    | 'security.time.hours_ago'
+    | 'security.time.days_ago'
+    | 'security.time.never'
+    | 'security.value.yes'
+    | 'security.value.no'
+    | 'security.severity.high'
+    | 'security.severity.medium'
+    | 'security.severity.low'
+    | 'security.incidents.open'
+    | 'security.incidents.filter_status'
+    | 'security.incidents.filter_severity'
+    | 'security.incidents.filter_search'
+    | 'security.incidents.search_placeholder'
+    | 'security.incidents.status_open'
+    | 'security.incidents.status_acknowledged'
+    | 'security.incidents.status_all'
+    | 'security.incidents.severity_all'
+    | 'security.incidents.acknowledge'
+    | 'security.incidents.acknowledged'
+    | 'security.incidents.reopen'
+    | 'security.incidents.mute_device'
+    | 'security.incidents.mute_everywhere'
+    | 'security.incidents.mute_everywhere_title'
+    | 'security.incidents.mute_everywhere_message'
+    | 'security.incidents.ack_all'
+    | 'security.incidents.ack_all_title'
+    | 'security.incidents.ack_all_message'
+    | 'security.incidents.ack_all_toast'
+    | 'security.incidents.acknowledged_toast'
+    | 'security.incidents.reopened_toast'
+    | 'security.incidents.muted_toast'
+    | 'security.incidents.action_failed'
+    | 'security.incidents.last_seen'
+    | 'security.incidents.event_count'
+    | 'security.incidents.details'
+    | 'security.incidents.diagnose'
+    | 'security.incidents.empty_open'
+    | 'security.incidents.empty_filtered'
+    | 'security.incidents.empty_desc'
+    | 'security.incidents.empty_incomplete'
+    | 'security.incidents.load_failed'
+    | 'security.incidents.monitor_off_title'
+    | 'security.incidents.monitor_off_desc'
+    | 'security.incidents.monitor_off_button'
+    | 'security.incidents.not_running'
+    | 'security.incidents.not_running_desc'
+    | 'security.incidents.last_success'
+    | 'security.incidents.last_error'
+    | 'security.incidents.truncated'
+    | 'security.incidents.mutes_title'
+    | 'security.incidents.mute_any_subject'
+    | 'security.incidents.mute_scope_everywhere'
+    | 'security.incidents.mute_scope_device'
+    | 'security.incidents.remove_mute'
+    | 'security.incidents.mute_removed'
+    | 'security.incidents.mute_remove_failed'
+    | 'security.incident_type.malware'
+    | 'security.incident_type.malware_hint'
+    | 'security.incident_type.dnsBypass'
+    | 'security.incident_type.dnsBypass_hint'
+    | 'security.incident_type.dnsDirect'
+    | 'security.incident_type.dnsDirect_hint'
+    | 'security.incident_type.tunneling'
+    | 'security.incident_type.tunneling_hint'
+    | 'security.incident_type.queryAnomaly'
+    | 'security.incident_type.queryAnomaly_hint'
+    | 'security.incident_type.nxdomainAnomaly'
+    | 'security.incident_type.nxdomainAnomaly_hint'
+    | 'security.incident_type.quietDeviceNewDomain'
+    | 'security.incident_type.quietDeviceNewDomain_hint'
+    | 'security.incident_type.newDomainBurst'
+    | 'security.incident_type.newDomainBurst_hint'
+    | 'security.incident_type.ids'
+    | 'security.incident_type.ids_hint'
+    | 'security.incident_type.loginAttack'
+    | 'security.incident_type.loginAttack_hint'
+    | 'security.detail.source'
+    | 'security.detail.category'
+    | 'security.detail.blocked'
+    | 'security.detail.uniqueSubdomains'
+    | 'security.detail.txtShare'
+    | 'security.detail.domains'
+    | 'security.detail.knownDomains'
+    | 'security.detail.current'
+    | 'security.detail.usual'
+    | 'security.detail.sid'
+    | 'security.detail.action'
+    | 'security.detail.remote'
+    | 'security.detail.port'
+    | 'security.detail.failures'
+    | 'security.domains.learning'
+    | 'security.domains.off_title'
+    | 'security.domains.off_desc'
+    | 'security.domains.monitor_off_title'
+    | 'security.domains.monitor_off_desc'
+    | 'security.domains.open_settings'
+    | 'security.domains.search'
+    | 'security.domains.count'
+    | 'security.domains.col_domain'
+    | 'security.domains.col_device'
+    | 'security.domains.col_first_seen'
+    | 'security.domains.empty'
+    | 'security.domains.empty_filtered'
+    | 'security.domains.load_failed'
+    | 'security.audit.note'
+    | 'security.audit.col_time'
+    | 'security.audit.col_user'
+    | 'security.audit.col_ip'
+    | 'security.audit.col_action'
+    | 'security.audit.col_result'
+    | 'security.audit.col_summary'
+    | 'security.audit.result_ok'
+    | 'security.audit.result_failed'
+    | 'security.audit.empty'
+    | 'security.audit.load_failed'
+    | 'security.audit.summary.action'
+    | 'security.audit.summary.setting'
+    | 'security.audit.summary.enabled'
+    | 'security.audit.summary.domain'
+    | 'security.audit.summary.name'
+    | 'security.audit.summary.zone'
+    | 'security.audit.summary.type'
+    | 'security.audit.summary.ip'
+    | 'security.audit.summary.mac'
+    | 'security.audit.summary.hostname'
+    | 'security.audit.summary.answer'
+    | 'security.audit.summary.rule'
+    | 'security.audit.summary.url'
+    | 'security.audit.summary.whitelist'
+    | 'security.audit.summary.protection'
+    | 'security.audit.summary.duration'
+    | 'security.audit.summary.durationMinutes'
+    | 'security.audit.summary.filterUrl'
+    | 'security.audit.summary.interval'
+    | 'security.audit.summary.id'
+    | 'security.audit.summary.scope'
+    | 'security.audit.summary.otherFields'
+    | 'security.audit.action.adguard.cache_clear'
+    | 'security.audit.action.adguard.client'
+    | 'security.audit.action.adguard.config'
+    | 'security.audit.action.adguard.dhcp'
+    | 'security.audit.action.adguard.filtering'
+    | 'security.audit.action.adguard.forward_rule'
+    | 'security.audit.action.adguard.import'
+    | 'security.audit.action.adguard.predefined_lists'
+    | 'security.audit.action.adguard.protection'
+    | 'security.audit.action.adguard.querylog'
+    | 'security.audit.action.adguard.rewrite'
+    | 'security.audit.action.adguard.services'
+    | 'security.audit.action.adguard.services_schedule'
+    | 'security.audit.action.auth.login'
+    | 'security.audit.action.auth.login_failed'
+    | 'security.audit.action.cache.update'
+    | 'security.audit.action.cloudflare.record'
+    | 'security.audit.action.cloudflare.zone'
+    | 'security.audit.action.diagnose.unblock'
+    | 'security.audit.action.import.adguard'
+    | 'security.audit.action.opnsense.config'
+    | 'security.audit.action.security.config'
+    | 'security.audit.action.security.incidents'
+    | 'security.audit.action.security.mutes'
+    | 'security.audit.action.system.backup'
+    | 'security.audit.action.system.cloudflare_config'
+    | 'security.audit.action.system.dyndns'
+    | 'security.audit.action.system.notifications'
+    | 'security.audit.action.system.restore'
+    | 'security.audit.action.technitium.dhcp_scope'
+    | 'security.audit.action.technitium.record'
+    | 'security.audit.action.technitium.zone'
+    | 'security.audit.action.zones.zone'
+    | 'security.posture.all_ok'
+    | 'security.posture.problem_count'
+    | 'security.posture.empty'
+    | 'security.posture.load_failed'
+    | 'security.posture.variables'
+    | 'security.posture.stale_filters'
+    | 'security.posture.unknown_hint'
+    | 'security.posture.status_ok'
+    | 'security.posture.status_warning'
+    | 'security.posture.status_critical'
+    | 'security.posture.status_unknown'
+    | 'security.posture.check.defaultPassword'
+    | 'security.posture.check.weakPassword'
+    | 'security.posture.check.authSecret'
+    | 'security.posture.check.authDisabled'
+    | 'security.posture.check.protection'
+    | 'security.posture.check.safeBrowsing'
+    | 'security.posture.check.threatList'
+    | 'security.posture.check.filterAge'
+    | 'security.posture.check.queryLog'
+    | 'security.posture.check.dnssec'
+    | 'security.posture.check.opnsenseTls'
+    | 'security.posture.fix.defaultPassword'
+    | 'security.posture.fix.weakPassword'
+    | 'security.posture.fix.authSecret'
+    | 'security.posture.fix.authDisabled'
+    | 'security.posture.fix.protection'
+    | 'security.posture.fix.safeBrowsing'
+    | 'security.posture.fix.threatList'
+    | 'security.posture.fix.filterAge'
+    | 'security.posture.fix.queryLog'
+    | 'security.posture.fix.dnssec'
+    | 'security.posture.fix.opnsenseTls'
+    | 'security.settings.monitor_title'
+    | 'security.settings.enabled'
+    | 'security.settings.enabled_desc'
+    | 'security.settings.detectors_title'
+    | 'security.settings.opnsense_ok'
+    | 'security.settings.opnsense_error'
+    | 'security.settings.opnsense_unconfigured'
+    | 'security.settings.opnsense_hint'
+    | 'security.settings.limits_title'
+    | 'security.settings.learning_days'
+    | 'security.settings.learning_days_hint'
+    | 'security.settings.quiet_limit'
+    | 'security.settings.quiet_limit_hint'
+    | 'security.settings.burst_threshold'
+    | 'security.settings.burst_threshold_hint'
+    | 'security.settings.retention_days'
+    | 'security.settings.retention_days_hint'
+    | 'security.settings.notify_severity'
+    | 'security.settings.notify_severity_hint'
+    | 'security.settings.ignored_ips'
+    | 'security.settings.ignored_ips_hint'
+    | 'security.settings.save'
+    | 'security.settings.saving'
+    | 'security.settings.saved'
+    | 'security.settings.save_failed'
+    | 'security.settings.load_failed'
+    | 'security.settings.turn_off_title'
+    | 'security.settings.turn_off_message'
+    | 'security.settings.turn_off_confirm'
+    | 'security.settings.turn_off_new_domains_title'
+    | 'security.settings.turn_off_new_domains_message'
+    | 'security.settings.error.invalid_learning_days'
+    | 'security.settings.error.invalid_quiet_limit'
+    | 'security.settings.error.invalid_burst_threshold'
+    | 'security.settings.error.invalid_retention'
+    | 'security.settings.error.invalid_severity'
+    | 'security.settings.error.invalid_ip'
+    | 'security.detector.malware'
+    | 'security.detector.malware_desc'
+    | 'security.detector.bypass'
+    | 'security.detector.bypass_desc'
+    | 'security.detector.tunneling'
+    | 'security.detector.tunneling_desc'
+    | 'security.detector.anomaly'
+    | 'security.detector.anomaly_desc'
+    | 'security.detector.newDomains'
+    | 'security.detector.newDomains_desc'
+    | 'security.detector.opnsenseIds'
+    | 'security.detector.opnsenseIds_desc'
+    | 'security.detector.opnsenseFirewall'
+    | 'security.detector.opnsenseFirewall_desc';
 
 export const translations: Record<Language, Record<string, string>> = {
     en: {
@@ -1171,6 +1439,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'login.sign_in': 'Sign In',
         'login.signing_in': 'Signing in...',
         'login.invalid_credentials': 'Invalid username or password',
+        'login.locked': 'Too many failed attempts. Please wait a few minutes and try again.',
         'login.failed': 'An error occurred during login',
         'login.auth_disabled_title': 'Authentication Disabled',
         'login.auth_disabled_desc': 'Signing you in automatically...',
@@ -1674,6 +1943,321 @@ export const translations: Record<Language, Record<string, string>> = {
         'notifications.error.invalid_webhook_url': 'The webhook URL must be a valid http(s) URL without credentials.',
         'notifications.error.invalid_hours': 'The pause time must be between 1 and 72 hours.',
         'notifications.error.no_channel': 'Enable at least one channel before turning notifications on.',
+        'notifications.event_security_incident': 'Security incidents',
+        'notifications.event_security_incident_desc': 'Malware, DNS bypass, tunnels and other findings of the security monitor.',
+        'nav.security': 'Security',
+        'security.title': 'Security',
+        'security.subtitle': 'Monitor for attacks and unusual DNS traffic.',
+        'security.load_failed': 'The security monitor could not be loaded.',
+        'security.tab_incidents': 'Incidents',
+        'security.tab_new_domains': 'New domains',
+        'security.tab_audit': 'Change log',
+        'security.tab_posture': 'Check',
+        'security.tab_settings': 'Settings',
+        'security.time.seconds_ago': '{0} s ago',
+        'security.time.minutes_ago': '{0} min ago',
+        'security.time.hours_ago': '{0} h ago',
+        'security.time.days_ago': '{0} d ago',
+        'security.time.never': 'Never',
+        'security.value.yes': 'Yes',
+        'security.value.no': 'No',
+        'security.severity.high': 'High',
+        'security.severity.medium': 'Medium',
+        'security.severity.low': 'Low',
+        'security.incidents.open': 'open',
+        'security.incidents.filter_status': 'Status',
+        'security.incidents.filter_severity': 'Severity',
+        'security.incidents.filter_search': 'Search',
+        'security.incidents.search_placeholder': 'Device, IP or domain',
+        'security.incidents.status_open': 'Open',
+        'security.incidents.status_acknowledged': 'Acknowledged',
+        'security.incidents.status_all': 'All',
+        'security.incidents.severity_all': 'All severities',
+        'security.incidents.acknowledge': 'Acknowledge',
+        'security.incidents.acknowledged': 'Acknowledged',
+        'security.incidents.reopen': 'Reopen',
+        'security.incidents.mute_device': 'Ignore on this device',
+        'security.incidents.mute_everywhere': 'Ignore everywhere',
+        'security.incidents.mute_everywhere_title': 'Ignore this incident everywhere?',
+        'security.incidents.mute_everywhere_message':
+            'Future reports of this type are suppressed everywhere. You can remove the rule at any time below.',
+        'security.incidents.ack_all': 'Acknowledge all',
+        'security.incidents.ack_all_title': 'Acknowledge all open incidents?',
+        'security.incidents.ack_all_message':
+            'They stay in the list but no longer count as open.',
+        'security.incidents.ack_all_toast': 'All incidents acknowledged.',
+        'security.incidents.acknowledged_toast': 'Incident acknowledged.',
+        'security.incidents.reopened_toast': 'Incident reopened.',
+        'security.incidents.muted_toast': 'Ignore rule saved.',
+        'security.incidents.action_failed': 'The action failed.',
+        'security.incidents.last_seen': 'Last seen {0}',
+        'security.incidents.event_count': '{0} events',
+        'security.incidents.details': 'Details',
+        'security.incidents.diagnose': 'Open diagnosis',
+        'security.incidents.empty_open': 'No open incidents',
+        'security.incidents.empty_filtered': 'No incidents match the filters',
+        'security.incidents.empty_desc': 'The monitor has not found anything suspicious.',
+        'security.incidents.empty_incomplete':
+            'The monitor is off or not running, so this list may be incomplete.',
+        'security.incidents.load_failed': 'The incidents could not be loaded.',
+        'security.incidents.monitor_off_title': 'Security monitor is off',
+        'security.incidents.monitor_off_desc':
+            'No queries are analyzed and no incidents are collected.',
+        'security.incidents.monitor_off_button': 'Open settings',
+        'security.incidents.not_running': 'Monitoring is not running properly',
+        'security.incidents.not_running_desc':
+            'The last run failed or is more than 5 minutes ago. Check the backend and the log.',
+        'security.incidents.last_success': 'Last successful run',
+        'security.incidents.last_error': 'Last error',
+        'security.incidents.truncated':
+            'Not all queries could be analyzed. The result may be incomplete.',
+        'security.incidents.mutes_title': 'Active ignore rules ({0})',
+        'security.incidents.mute_any_subject': 'Any subject',
+        'security.incidents.mute_scope_everywhere': 'Everywhere',
+        'security.incidents.mute_scope_device': 'Only on {0}',
+        'security.incidents.remove_mute': 'Remove',
+        'security.incidents.mute_removed': 'Ignore rule removed.',
+        'security.incidents.mute_remove_failed': 'The ignore rule could not be removed.',
+        'security.incident_type.malware': 'Malware or phishing domain',
+        'security.incident_type.malware_hint':
+            'A device tried to reach a known malicious domain. Check the device for malware and keep Safe Browsing on.',
+        'security.incident_type.dnsBypass': 'DNS bypass attempt',
+        'security.incident_type.dnsBypass_hint':
+            'A device contacted a DoH, VPN or Tor service. Such apps skip your DNS filter; block or remove them if you do not use them.',
+        'security.incident_type.dnsDirect': 'Direct DNS access',
+        'security.incident_type.dnsDirect_hint':
+            'A device sent DNS queries past your server. Redirect port 53 and 853 to the DNS server or block them at the firewall.',
+        'security.incident_type.tunneling': 'Possible DNS tunnel',
+        'security.incident_type.tunneling_hint':
+            'Many random subdomains point to one domain. That looks like data smuggling; check the device.',
+        'security.incident_type.queryAnomaly': 'Unusual query volume',
+        'security.incident_type.queryAnomaly_hint':
+            'This device asked far more often than usual. Look for an update loop or a compromised device.',
+        'security.incident_type.nxdomainAnomaly': 'Many failed lookups',
+        'security.incident_type.nxdomainAnomaly_hint':
+            'This device asked for domains that do not exist. Often adware or a misconfigured app; check the device.',
+        'security.incident_type.quietDeviceNewDomain': 'New domain on a quiet device',
+        'security.incident_type.quietDeviceNewDomain_hint':
+            'A device with a stable set of domains suddenly asked for a new one. Verify that the device is behaving normally.',
+        'security.incident_type.newDomainBurst': 'Many new domains',
+        'security.incident_type.newDomainBurst_hint':
+            'One device asked for many never-seen domains within an hour. Check whether that fits the purpose of the device.',
+        'security.incident_type.ids': 'IDS alert',
+        'security.incident_type.ids_hint':
+            'OPNsense reported an intrusion attempt. Read the signature and check whether the target device is affected.',
+        'security.incident_type.loginAttack': 'Login attack',
+        'security.incident_type.loginAttack_hint':
+            'Repeated failed dashboard logins from one address. The address is locked for a while; use a strong password.',
+        'security.detail.source': 'Source',
+        'security.detail.category': 'Category',
+        'security.detail.blocked': 'Blocked',
+        'security.detail.uniqueSubdomains': 'Unique subdomains',
+        'security.detail.txtShare': 'TXT share (%)',
+        'security.detail.domains': 'Domains',
+        'security.detail.knownDomains': 'Known domains',
+        'security.detail.current': 'Current',
+        'security.detail.usual': 'Usual',
+        'security.detail.sid': 'Signature ID',
+        'security.detail.action': 'Action',
+        'security.detail.remote': 'Remote address',
+        'security.detail.port': 'Port',
+        'security.detail.failures': 'Failed attempts',
+        'security.domains.learning':
+            'Learning until {0}: the monitor is getting to know the usual domains.',
+        'security.domains.off_title': 'Detection of new domains is off',
+        'security.domains.off_desc': 'New domains are not recorded.',
+        'security.domains.monitor_off_title': 'Security monitor is off',
+        'security.domains.monitor_off_desc': 'No new domains are recorded.',
+        'security.domains.open_settings': 'Open settings',
+        'security.domains.search': 'Search domain or device',
+        'security.domains.count': '{0} of {1} domains',
+        'security.domains.col_domain': 'Domain',
+        'security.domains.col_device': 'Device',
+        'security.domains.col_first_seen': 'First seen',
+        'security.domains.empty': 'No new domains',
+        'security.domains.empty_filtered': 'No domains match the search.',
+        'security.domains.load_failed': 'The new domains could not be loaded.',
+        'security.audit.note':
+            'Changes made directly in the AdGuard or Technitium interface do not appear here.',
+        'security.audit.col_time': 'Time',
+        'security.audit.col_user': 'User',
+        'security.audit.col_ip': 'IP',
+        'security.audit.col_action': 'Action',
+        'security.audit.col_result': 'Result',
+        'security.audit.col_summary': 'Summary',
+        'security.audit.result_ok': 'OK',
+        'security.audit.result_failed': 'Failed',
+        'security.audit.empty': 'No changes logged yet.',
+        'security.audit.load_failed': 'The change log could not be loaded.',
+        'security.audit.summary.action': 'Action',
+        'security.audit.summary.setting': 'Setting',
+        'security.audit.summary.enabled': 'Enabled',
+        'security.audit.summary.domain': 'Domain',
+        'security.audit.summary.name': 'Name',
+        'security.audit.summary.zone': 'Zone',
+        'security.audit.summary.type': 'Type',
+        'security.audit.summary.ip': 'IP',
+        'security.audit.summary.mac': 'MAC',
+        'security.audit.summary.hostname': 'Hostname',
+        'security.audit.summary.answer': 'Answer',
+        'security.audit.summary.rule': 'Rule',
+        'security.audit.summary.url': 'URL',
+        'security.audit.summary.whitelist': 'Whitelist',
+        'security.audit.summary.protection': 'Protection',
+        'security.audit.summary.duration': 'Duration',
+        'security.audit.summary.durationMinutes': 'Duration (min)',
+        'security.audit.summary.filterUrl': 'Filter URL',
+        'security.audit.summary.interval': 'Interval',
+        'security.audit.summary.id': 'ID',
+        'security.audit.summary.scope': 'Scope',
+        'security.audit.summary.otherFields': 'Other fields',
+        'security.audit.action.adguard.cache_clear': 'Clear cache',
+        'security.audit.action.adguard.client': 'Client settings',
+        'security.audit.action.adguard.config': 'AdGuard settings',
+        'security.audit.action.adguard.dhcp': 'AdGuard DHCP',
+        'security.audit.action.adguard.filtering': 'Filtering',
+        'security.audit.action.adguard.forward_rule': 'Forwarding rule',
+        'security.audit.action.adguard.import': 'Import blocklists from CSV',
+        'security.audit.action.adguard.predefined_lists': 'Predefined blocklists',
+        'security.audit.action.adguard.protection': 'DNS protection',
+        'security.audit.action.adguard.querylog': 'Clear query log',
+        'security.audit.action.adguard.rewrite': 'Rewrite rule',
+        'security.audit.action.adguard.services': 'Blocked services',
+        'security.audit.action.adguard.services_schedule': 'Service schedule',
+        'security.audit.action.auth.login': 'Login',
+        'security.audit.action.auth.login_failed': 'Failed login',
+        'security.audit.action.cache.update': 'Cache maintenance',
+        'security.audit.action.cloudflare.record': 'Cloudflare record',
+        'security.audit.action.cloudflare.zone': 'Cloudflare zone',
+        'security.audit.action.diagnose.unblock': 'Unblock',
+        'security.audit.action.import.adguard': 'Import from AdGuard',
+        'security.audit.action.opnsense.config': 'OPNsense settings',
+        'security.audit.action.security.config': 'Security settings',
+        'security.audit.action.security.incidents': 'Security incidents',
+        'security.audit.action.security.mutes': 'Ignore rules',
+        'security.audit.action.system.backup': 'Backup',
+        'security.audit.action.system.cloudflare_config': 'Cloudflare settings',
+        'security.audit.action.system.dyndns': 'DynDNS',
+        'security.audit.action.system.notifications': 'Notification settings',
+        'security.audit.action.system.restore': 'Restore',
+        'security.audit.action.technitium.dhcp_scope': 'DHCP scope',
+        'security.audit.action.technitium.record': 'DNS record',
+        'security.audit.action.technitium.zone': 'DNS zone',
+        'security.audit.action.zones.zone': 'Zone',
+        'security.posture.all_ok': 'All checks passed.',
+        'security.posture.problem_count': '{0} checks need attention.',
+        'security.posture.empty': 'No checks available.',
+        'security.posture.load_failed': 'The checks could not be loaded.',
+        'security.posture.variables': 'Variables: {0}',
+        'security.posture.stale_filters': '{0} blocklists are older than 7 days.',
+        'security.posture.unknown_hint':
+            'The backend could not be asked. Check that it is reachable and reload.',
+        'security.posture.status_ok': 'OK',
+        'security.posture.status_warning': 'Warning',
+        'security.posture.status_critical': 'Critical',
+        'security.posture.status_unknown': 'Unknown',
+        'security.posture.check.defaultPassword': 'No default passwords',
+        'security.posture.check.weakPassword': 'Strong admin password',
+        'security.posture.check.authSecret': 'Unique AUTH_SECRET',
+        'security.posture.check.authDisabled': 'Login required',
+        'security.posture.check.protection': 'DNS protection enabled',
+        'security.posture.check.safeBrowsing': 'Safe Browsing enabled',
+        'security.posture.check.threatList': 'Threat blocklist enabled',
+        'security.posture.check.filterAge': 'Blocklists up to date',
+        'security.posture.check.queryLog': 'Query log usable',
+        'security.posture.check.dnssec': 'DNSSEC enabled',
+        'security.posture.check.opnsenseTls': 'OPNsense TLS verified',
+        'security.posture.fix.defaultPassword':
+            'Set ADMIN_PASSWORD, ADGUARD_PASS and TECHNITIUM_PASSWORD in .env to long, unique values, then run docker compose up -d.',
+        'security.posture.fix.weakPassword':
+            'Use an ADMIN_PASSWORD with at least 12 characters.',
+        'security.posture.fix.authSecret':
+            'Generate a secret with openssl rand -base64 32 and put it into AUTH_SECRET in .env, then run docker compose up -d. Everyone has to log in again.',
+        'security.posture.fix.authDisabled':
+            'Remove AUTH_DISABLED=true from .env, then run docker compose up -d.',
+        'security.posture.fix.protection':
+            'Enable DNS protection in AdGuard Home under Filters -> General.',
+        'security.posture.fix.safeBrowsing':
+            'Enable Safe Browsing in AdGuard Home under Filters -> General.',
+        'security.posture.fix.threatList':
+            'Add a threat-intelligence blocklist in AdGuard Home under Filters -> DNS blocklists.',
+        'security.posture.fix.filterAge':
+            'Update your blocklists in AdGuard Home under Filters -> DNS blocklists.',
+        'security.posture.fix.queryLog':
+            'Enable the query log and turn off client IP anonymization in AdGuard Home under Settings -> General.',
+        'security.posture.fix.dnssec':
+            'Enable DNSSEC in AdGuard Home under Settings -> DNS settings.',
+        'security.posture.fix.opnsenseTls':
+            'Use a valid certificate for OPNsense or stop skipping TLS verification in the OPNsense settings.',
+        'security.settings.monitor_title': 'Security monitor',
+        'security.settings.enabled': 'Monitor security events',
+        'security.settings.enabled_desc':
+            'Analyzes new DNS queries and collects incidents. No query log is copied.',
+        'security.settings.detectors_title': 'Detectors',
+        'security.settings.opnsense_ok': 'Connected',
+        'security.settings.opnsense_error': 'Error',
+        'security.settings.opnsense_unconfigured': 'Not set up',
+        'security.settings.opnsense_hint':
+            'The API user needs the privileges for IDS alerts and the firewall log. The firewall rule must have logging enabled.',
+        'security.settings.limits_title': 'Thresholds & retention',
+        'security.settings.learning_days': 'Learning phase (days)',
+        'security.settings.learning_days_hint':
+            'New domains are only reported after this time.',
+        'security.settings.quiet_limit': 'Quiet device limit',
+        'security.settings.quiet_limit_hint':
+            'A device with at most this many known domains counts as quiet.',
+        'security.settings.burst_threshold': 'New domains per hour',
+        'security.settings.burst_threshold_hint':
+            'Raises an incident when one device reaches this many in an hour.',
+        'security.settings.retention_days': 'Retention (days)',
+        'security.settings.retention_days_hint':
+            'Incidents and new domains are deleted after this time.',
+        'security.settings.notify_severity': 'Notify from severity',
+        'security.settings.notify_severity_hint':
+            'Only incidents at or above this severity are sent.',
+        'security.settings.ignored_ips': 'Ignored IP addresses',
+        'security.settings.ignored_ips_hint':
+            'One per line. Enter the IP of the DNS server host itself, otherwise its own upstream traffic may be reported as direct DNS access.',
+        'security.settings.save': 'Save security settings',
+        'security.settings.saving': 'Saving...',
+        'security.settings.saved': 'Security settings saved.',
+        'security.settings.save_failed': 'The security settings could not be saved.',
+        'security.settings.load_failed': 'The security settings could not be loaded.',
+        'security.settings.turn_off_title': 'Turn off the security monitor?',
+        'security.settings.turn_off_message':
+            'No new incidents are detected. The learned domains and all incidents are deleted.',
+        'security.settings.turn_off_confirm': 'Turn off',
+        'security.settings.turn_off_new_domains_title': 'Turn off new domain detection?',
+        'security.settings.turn_off_new_domains_message':
+            'The learned domains are deleted. After turning it on again, a new learning phase starts.',
+        'security.settings.error.invalid_learning_days':
+            'The learning phase must be between 1 and 30 days.',
+        'security.settings.error.invalid_quiet_limit':
+            'The quiet device limit must be between 5 and 200.',
+        'security.settings.error.invalid_burst_threshold':
+            'The threshold must be between 10 and 500 domains.',
+        'security.settings.error.invalid_retention':
+            'Retention must be between 1 and 365 days.',
+        'security.settings.error.invalid_severity': 'Pick a valid severity.',
+        'security.settings.error.invalid_ip':
+            'Every line must be a valid IP address (max. 100).',
+        'security.detector.malware': 'Malware domains',
+        'security.detector.malware_desc': 'Safe Browsing hits and known threat domains.',
+        'security.detector.bypass': 'DNS bypass',
+        'security.detector.bypass_desc': 'DoH, VPN, Tor and relay services.',
+        'security.detector.tunneling': 'DNS tunnels',
+        'security.detector.tunneling_desc': 'Many random subdomains under one domain.',
+        'security.detector.anomaly': 'Query anomalies',
+        'security.detector.anomaly_desc':
+            'Far more queries or NXDOMAIN answers than usual.',
+        'security.detector.newDomains': 'New domains',
+        'security.detector.newDomains_desc':
+            'Domains nobody in the network asked for before.',
+        'security.detector.opnsenseIds': 'OPNsense IDS',
+        'security.detector.opnsenseIds_desc': 'Suricata alerts from the firewall.',
+        'security.detector.opnsenseFirewall': 'OPNsense firewall log',
+        'security.detector.opnsenseFirewall_desc':
+            'Direct DNS access past the DNS server.',
     },
     de: {
         'app.title': 'UnifiedDNS',
@@ -2177,6 +2761,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'login.sign_in': 'Anmelden',
         'login.signing_in': 'Anmeldung läuft...',
         'login.invalid_credentials': 'Benutzername oder Passwort ist falsch',
+        'login.locked': 'Zu viele Fehlversuche. Bitte warte ein paar Minuten und versuche es erneut.',
         'login.failed': 'Bei der Anmeldung ist ein Fehler aufgetreten',
         'login.auth_disabled_title': 'Authentifizierung deaktiviert',
         'login.auth_disabled_desc': 'Du wirst automatisch angemeldet...',
@@ -2680,5 +3265,326 @@ export const translations: Record<Language, Record<string, string>> = {
         'notifications.error.invalid_webhook_url': 'Die Webhook-URL muss eine gültige http(s)-URL ohne Zugangsdaten sein.',
         'notifications.error.invalid_hours': 'Die Pausenzeit muss zwischen 1 und 72 Stunden liegen.',
         'notifications.error.no_channel': 'Aktiviere mindestens einen Kanal, bevor du Benachrichtigungen einschaltest.',
+        'notifications.event_security_incident': 'Sicherheitsvorfälle',
+        'notifications.event_security_incident_desc':
+            'Malware, DNS-Umgehung, Tunnel und weitere Funde des Sicherheitsmonitors.',
+        'nav.security': 'Sicherheit',
+        'security.title': 'Sicherheit',
+        'security.subtitle': 'Überwachung auf Angriffe und auffälligen DNS-Verkehr.',
+        'security.load_failed': 'Der Sicherheitsmonitor konnte nicht geladen werden.',
+        'security.tab_incidents': 'Vorfälle',
+        'security.tab_new_domains': 'Neue Domains',
+        'security.tab_audit': 'Änderungsprotokoll',
+        'security.tab_posture': 'Prüfung',
+        'security.tab_settings': 'Einstellungen',
+        'security.time.seconds_ago': 'vor {0} s',
+        'security.time.minutes_ago': 'vor {0} Min.',
+        'security.time.hours_ago': 'vor {0} Std.',
+        'security.time.days_ago': 'vor {0} Tagen',
+        'security.time.never': 'Nie',
+        'security.value.yes': 'Ja',
+        'security.value.no': 'Nein',
+        'security.severity.high': 'Hoch',
+        'security.severity.medium': 'Mittel',
+        'security.severity.low': 'Niedrig',
+        'security.incidents.open': 'offen',
+        'security.incidents.filter_status': 'Status',
+        'security.incidents.filter_severity': 'Schweregrad',
+        'security.incidents.filter_search': 'Suche',
+        'security.incidents.search_placeholder': 'Gerät, IP oder Domain',
+        'security.incidents.status_open': 'Offen',
+        'security.incidents.status_acknowledged': 'Bestätigt',
+        'security.incidents.status_all': 'Alle',
+        'security.incidents.severity_all': 'Alle Schweregrade',
+        'security.incidents.acknowledge': 'Bestätigen',
+        'security.incidents.acknowledged': 'Bestätigt',
+        'security.incidents.reopen': 'Wieder öffnen',
+        'security.incidents.mute_device': 'Auf diesem Gerät ignorieren',
+        'security.incidents.mute_everywhere': 'Überall ignorieren',
+        'security.incidents.mute_everywhere_title': 'Diesen Vorfall überall ignorieren?',
+        'security.incidents.mute_everywhere_message':
+            'Zukünftige Meldungen dieser Art werden überall unterdrückt. Du kannst die Regel jederzeit unten entfernen.',
+        'security.incidents.ack_all': 'Alle bestätigen',
+        'security.incidents.ack_all_title': 'Alle offenen Vorfälle bestätigen?',
+        'security.incidents.ack_all_message':
+            'Sie bleiben in der Liste, zählen aber nicht mehr als offen.',
+        'security.incidents.ack_all_toast': 'Alle Vorfälle bestätigt.',
+        'security.incidents.acknowledged_toast': 'Vorfall bestätigt.',
+        'security.incidents.reopened_toast': 'Vorfall wieder geöffnet.',
+        'security.incidents.muted_toast': 'Ignorier-Regel gespeichert.',
+        'security.incidents.action_failed': 'Die Aktion ist fehlgeschlagen.',
+        'security.incidents.last_seen': 'Zuletzt gesehen {0}',
+        'security.incidents.event_count': '{0} Ereignisse',
+        'security.incidents.details': 'Details',
+        'security.incidents.diagnose': 'Diagnose öffnen',
+        'security.incidents.empty_open': 'Keine offenen Vorfälle',
+        'security.incidents.empty_filtered': 'Keine Vorfälle passen zu den Filtern',
+        'security.incidents.empty_desc': 'Der Monitor hat nichts Auffälliges gefunden.',
+        'security.incidents.empty_incomplete':
+            'Der Monitor ist aus oder läuft nicht, daher kann diese Liste unvollständig sein.',
+        'security.incidents.load_failed': 'Die Vorfälle konnten nicht geladen werden.',
+        'security.incidents.monitor_off_title': 'Sicherheitsmonitor ist aus',
+        'security.incidents.monitor_off_desc':
+            'Es werden keine Anfragen ausgewertet und keine Vorfälle gesammelt.',
+        'security.incidents.monitor_off_button': 'Einstellungen öffnen',
+        'security.incidents.not_running': 'Die Überwachung läuft nicht richtig',
+        'security.incidents.not_running_desc':
+            'Der letzte Lauf ist fehlgeschlagen oder liegt über 5 Minuten zurück. Prüfe Backend und Protokoll.',
+        'security.incidents.last_success': 'Letzter erfolgreicher Lauf',
+        'security.incidents.last_error': 'Letzter Fehler',
+        'security.incidents.truncated':
+            'Nicht alle Anfragen konnten ausgewertet werden. Das Ergebnis kann unvollständig sein.',
+        'security.incidents.mutes_title': 'Aktive Ignorier-Regeln ({0})',
+        'security.incidents.mute_any_subject': 'Beliebiger Betreff',
+        'security.incidents.mute_scope_everywhere': 'Überall',
+        'security.incidents.mute_scope_device': 'Nur auf {0}',
+        'security.incidents.remove_mute': 'Entfernen',
+        'security.incidents.mute_removed': 'Ignorier-Regel entfernt.',
+        'security.incidents.mute_remove_failed':
+            'Die Ignorier-Regel konnte nicht entfernt werden.',
+        'security.incident_type.malware': 'Malware- oder Phishing-Domain',
+        'security.incident_type.malware_hint':
+            'Ein Gerät wollte eine bekannte schädliche Domain aufrufen. Prüfe das Gerät auf Malware und lass Safe Browsing an.',
+        'security.incident_type.dnsBypass': 'Umgehung des DNS-Filters',
+        'security.incident_type.dnsBypass_hint':
+            'Ein Gerät hat einen DoH-, VPN- oder Tor-Dienst kontaktiert. Solche Apps umgehen deinen DNS-Filter; blockiere oder entferne sie, wenn du sie nicht nutzt.',
+        'security.incident_type.dnsDirect': 'Direkter DNS-Zugriff',
+        'security.incident_type.dnsDirect_hint':
+            'Ein Gerät hat DNS-Anfragen am Server vorbei geschickt. Leite Port 53 und 853 auf den DNS-Server um oder blockiere sie an der Firewall.',
+        'security.incident_type.tunneling': 'Möglicher DNS-Tunnel',
+        'security.incident_type.tunneling_hint':
+            'Viele zufällige Subdomains zeigen auf eine Domain. Das sieht nach Datenschmuggel aus; prüfe das Gerät.',
+        'security.incident_type.queryAnomaly': 'Ungewöhnlich viele Anfragen',
+        'security.incident_type.queryAnomaly_hint':
+            'Dieses Gerät hat viel häufiger als sonst gefragt. Suche nach einer Update-Schleife oder einem kompromittierten Gerät.',
+        'security.incident_type.nxdomainAnomaly': 'Viele fehlgeschlagene Anfragen',
+        'security.incident_type.nxdomainAnomaly_hint':
+            'Dieses Gerät hat nach Domains gefragt, die es nicht gibt. Oft Adware oder eine falsch eingestellte App; prüfe das Gerät.',
+        'security.incident_type.quietDeviceNewDomain': 'Neue Domain auf einem ruhigen Gerät',
+        'security.incident_type.quietDeviceNewDomain_hint':
+            'Ein Gerät mit festen Domains hat plötzlich eine neue angefragt. Prüfe, ob sich das Gerät normal verhält.',
+        'security.incident_type.newDomainBurst': 'Viele neue Domains',
+        'security.incident_type.newDomainBurst_hint':
+            'Ein Gerät hat innerhalb einer Stunde viele nie gesehene Domains angefragt. Prüfe, ob das zum Gerät passt.',
+        'security.incident_type.ids': 'IDS-Warnung',
+        'security.incident_type.ids_hint':
+            'OPNsense hat einen Angriffsversuch gemeldet. Lies die Signatur und prüfe, ob das Zielgerät betroffen ist.',
+        'security.incident_type.loginAttack': 'Login-Angriff',
+        'security.incident_type.loginAttack_hint':
+            'Mehrere fehlgeschlagene Anmeldungen am Dashboard von einer Adresse. Die Adresse ist eine Weile gesperrt; nutze ein starkes Passwort.',
+        'security.detail.source': 'Quelle',
+        'security.detail.category': 'Kategorie',
+        'security.detail.blocked': 'Blockiert',
+        'security.detail.uniqueSubdomains': 'Eindeutige Subdomains',
+        'security.detail.txtShare': 'TXT-Anteil (%)',
+        'security.detail.domains': 'Domains',
+        'security.detail.knownDomains': 'Bekannte Domains',
+        'security.detail.current': 'Aktuell',
+        'security.detail.usual': 'Üblich',
+        'security.detail.sid': 'Signatur-ID',
+        'security.detail.action': 'Aktion',
+        'security.detail.remote': 'Gegenstelle',
+        'security.detail.port': 'Port',
+        'security.detail.failures': 'Fehlversuche',
+        'security.domains.learning':
+            'Lernphase bis {0}: Der Monitor lernt die üblichen Domains kennen.',
+        'security.domains.off_title': 'Die Erkennung neuer Domains ist aus',
+        'security.domains.off_desc': 'Neue Domains werden nicht erfasst.',
+        'security.domains.monitor_off_title': 'Sicherheitsmonitor ist aus',
+        'security.domains.monitor_off_desc': 'Es werden keine neuen Domains erfasst.',
+        'security.domains.open_settings': 'Einstellungen öffnen',
+        'security.domains.search': 'Domain oder Gerät suchen',
+        'security.domains.count': '{0} von {1} Domains',
+        'security.domains.col_domain': 'Domain',
+        'security.domains.col_device': 'Gerät',
+        'security.domains.col_first_seen': 'Zuerst gesehen',
+        'security.domains.empty': 'Keine neuen Domains',
+        'security.domains.empty_filtered': 'Keine Domains passen zur Suche.',
+        'security.domains.load_failed': 'Die neuen Domains konnten nicht geladen werden.',
+        'security.audit.note':
+            'Änderungen direkt in der AdGuard- oder Technitium-Oberfläche erscheinen hier nicht.',
+        'security.audit.col_time': 'Zeit',
+        'security.audit.col_user': 'Benutzer',
+        'security.audit.col_ip': 'IP',
+        'security.audit.col_action': 'Aktion',
+        'security.audit.col_result': 'Ergebnis',
+        'security.audit.col_summary': 'Zusammenfassung',
+        'security.audit.result_ok': 'OK',
+        'security.audit.result_failed': 'Fehlgeschlagen',
+        'security.audit.empty': 'Noch keine Änderungen protokolliert.',
+        'security.audit.load_failed': 'Das Änderungsprotokoll konnte nicht geladen werden.',
+        'security.audit.summary.action': 'Aktion',
+        'security.audit.summary.setting': 'Einstellung',
+        'security.audit.summary.enabled': 'Aktiv',
+        'security.audit.summary.domain': 'Domain',
+        'security.audit.summary.name': 'Name',
+        'security.audit.summary.zone': 'Zone',
+        'security.audit.summary.type': 'Typ',
+        'security.audit.summary.ip': 'IP',
+        'security.audit.summary.mac': 'MAC',
+        'security.audit.summary.hostname': 'Hostname',
+        'security.audit.summary.answer': 'Antwort',
+        'security.audit.summary.rule': 'Regel',
+        'security.audit.summary.url': 'URL',
+        'security.audit.summary.whitelist': 'Whitelist',
+        'security.audit.summary.protection': 'Schutz',
+        'security.audit.summary.duration': 'Dauer',
+        'security.audit.summary.durationMinutes': 'Dauer (Min.)',
+        'security.audit.summary.filterUrl': 'Filter-URL',
+        'security.audit.summary.interval': 'Intervall',
+        'security.audit.summary.id': 'ID',
+        'security.audit.summary.scope': 'Umfang',
+        'security.audit.summary.otherFields': 'Weitere Felder',
+        'security.audit.action.adguard.cache_clear': 'Cache leeren',
+        'security.audit.action.adguard.client': 'Client-Einstellungen',
+        'security.audit.action.adguard.config': 'AdGuard-Einstellungen',
+        'security.audit.action.adguard.dhcp': 'AdGuard DHCP',
+        'security.audit.action.adguard.filtering': 'Filterung',
+        'security.audit.action.adguard.forward_rule': 'Weiterleitungsregel',
+        'security.audit.action.adguard.import': 'Blocklisten aus CSV importieren',
+        'security.audit.action.adguard.predefined_lists': 'Vordefinierte Blocklisten',
+        'security.audit.action.adguard.protection': 'DNS-Schutz',
+        'security.audit.action.adguard.querylog': 'Abfrageprotokoll leeren',
+        'security.audit.action.adguard.rewrite': 'Umschreibregel',
+        'security.audit.action.adguard.services': 'Blockierte Dienste',
+        'security.audit.action.adguard.services_schedule': 'Dienst-Zeitplan',
+        'security.audit.action.auth.login': 'Anmeldung',
+        'security.audit.action.auth.login_failed': 'Fehlgeschlagene Anmeldung',
+        'security.audit.action.cache.update': 'Cache-Wartung',
+        'security.audit.action.cloudflare.record': 'Cloudflare-Eintrag',
+        'security.audit.action.cloudflare.zone': 'Cloudflare-Zone',
+        'security.audit.action.diagnose.unblock': 'Freigabe',
+        'security.audit.action.import.adguard': 'Import aus AdGuard',
+        'security.audit.action.opnsense.config': 'OPNsense-Einstellungen',
+        'security.audit.action.security.config': 'Sicherheitseinstellungen',
+        'security.audit.action.security.incidents': 'Sicherheitsvorfälle',
+        'security.audit.action.security.mutes': 'Ignorier-Regeln',
+        'security.audit.action.system.backup': 'Sicherung',
+        'security.audit.action.system.cloudflare_config': 'Cloudflare-Einstellungen',
+        'security.audit.action.system.dyndns': 'DynDNS',
+        'security.audit.action.system.notifications': 'Benachrichtigungseinstellungen',
+        'security.audit.action.system.restore': 'Wiederherstellung',
+        'security.audit.action.technitium.dhcp_scope': 'DHCP-Bereich',
+        'security.audit.action.technitium.record': 'DNS-Eintrag',
+        'security.audit.action.technitium.zone': 'DNS-Zone',
+        'security.audit.action.zones.zone': 'Zone',
+        'security.posture.all_ok': 'Alle Prüfungen bestanden.',
+        'security.posture.problem_count': '{0} Prüfungen brauchen Aufmerksamkeit.',
+        'security.posture.empty': 'Keine Prüfungen verfügbar.',
+        'security.posture.load_failed': 'Die Prüfungen konnten nicht geladen werden.',
+        'security.posture.variables': 'Variablen: {0}',
+        'security.posture.stale_filters': '{0} Blocklisten sind älter als 7 Tage.',
+        'security.posture.unknown_hint':
+            'Das Backend konnte nicht abgefragt werden. Prüfe die Erreichbarkeit und lade neu.',
+        'security.posture.status_ok': 'OK',
+        'security.posture.status_warning': 'Warnung',
+        'security.posture.status_critical': 'Kritisch',
+        'security.posture.status_unknown': 'Unbekannt',
+        'security.posture.check.defaultPassword': 'Keine Standard-Passwörter',
+        'security.posture.check.weakPassword': 'Starkes Admin-Passwort',
+        'security.posture.check.authSecret': 'Eindeutiges AUTH_SECRET',
+        'security.posture.check.authDisabled': 'Anmeldung erforderlich',
+        'security.posture.check.protection': 'DNS-Schutz aktiv',
+        'security.posture.check.safeBrowsing': 'Safe Browsing aktiv',
+        'security.posture.check.threatList': 'Bedrohungsliste aktiv',
+        'security.posture.check.filterAge': 'Blocklisten aktuell',
+        'security.posture.check.queryLog': 'Abfrageprotokoll nutzbar',
+        'security.posture.check.dnssec': 'DNSSEC aktiv',
+        'security.posture.check.opnsenseTls': 'OPNsense-TLS geprüft',
+        'security.posture.fix.defaultPassword':
+            'Setze ADMIN_PASSWORD, ADGUARD_PASS und TECHNITIUM_PASSWORD in der .env auf lange, eigene Werte und starte dann docker compose up -d.',
+        'security.posture.fix.weakPassword':
+            'Nutze ein ADMIN_PASSWORD mit mindestens 12 Zeichen.',
+        'security.posture.fix.authSecret':
+            'Erzeuge ein Geheimnis mit openssl rand -base64 32 und trage es als AUTH_SECRET in die .env ein, dann docker compose up -d. Alle müssen sich neu anmelden.',
+        'security.posture.fix.authDisabled':
+            'Entferne AUTH_DISABLED=true aus der .env und starte dann docker compose up -d.',
+        'security.posture.fix.protection':
+            'Aktiviere den DNS-Schutz in AdGuard Home unter Filter -> Allgemein.',
+        'security.posture.fix.safeBrowsing':
+            'Aktiviere Safe Browsing in AdGuard Home unter Filter -> Allgemein.',
+        'security.posture.fix.threatList':
+            'Füge in AdGuard Home unter Filter -> DNS-Blocklisten eine Bedrohungsliste hinzu.',
+        'security.posture.fix.filterAge':
+            'Aktualisiere deine Blocklisten in AdGuard Home unter Filter -> DNS-Blocklisten.',
+        'security.posture.fix.queryLog':
+            'Aktiviere das Abfrageprotokoll und schalte die Anonymisierung der Client-IP in AdGuard Home unter Einstellungen -> Allgemein ab.',
+        'security.posture.fix.dnssec':
+            'Aktiviere DNSSEC in AdGuard Home unter Einstellungen -> DNS-Einstellungen.',
+        'security.posture.fix.opnsenseTls':
+            'Nutze ein gültiges Zertifikat für OPNsense oder höre auf, die TLS-Prüfung in den OPNsense-Einstellungen zu überspringen.',
+        'security.settings.monitor_title': 'Sicherheitsmonitor',
+        'security.settings.enabled': 'Sicherheitsvorfälle überwachen',
+        'security.settings.enabled_desc':
+            'Wertet neue DNS-Anfragen aus und sammelt Vorfälle. Es wird keine Kopie des Abfrageprotokolls angelegt.',
+        'security.settings.detectors_title': 'Erkennungen',
+        'security.settings.opnsense_ok': 'Verbunden',
+        'security.settings.opnsense_error': 'Fehler',
+        'security.settings.opnsense_unconfigured': 'Nicht eingerichtet',
+        'security.settings.opnsense_hint':
+            'Der API-Benutzer braucht die Rechte für IDS-Warnungen und das Firewall-Protokoll. Die Firewall-Regel muss die Protokollierung aktiviert haben.',
+        'security.settings.limits_title': 'Schwellen & Aufbewahrung',
+        'security.settings.learning_days': 'Lernphase (Tage)',
+        'security.settings.learning_days_hint':
+            'Neue Domains werden erst nach dieser Zeit gemeldet.',
+        'security.settings.quiet_limit': 'Grenze für ruhige Geräte',
+        'security.settings.quiet_limit_hint':
+            'Ein Gerät mit höchstens so vielen bekannten Domains gilt als ruhig.',
+        'security.settings.burst_threshold': 'Neue Domains pro Stunde',
+        'security.settings.burst_threshold_hint':
+            'Löst einen Vorfall aus, wenn ein Gerät so viele in einer Stunde erreicht.',
+        'security.settings.retention_days': 'Aufbewahrung (Tage)',
+        'security.settings.retention_days_hint':
+            'Vorfälle und neue Domains werden nach dieser Zeit gelöscht.',
+        'security.settings.notify_severity': 'Benachrichtigen ab Schweregrad',
+        'security.settings.notify_severity_hint':
+            'Nur Vorfälle ab diesem Schweregrad werden gesendet.',
+        'security.settings.ignored_ips': 'Ignorierte IP-Adressen',
+        'security.settings.ignored_ips_hint':
+            'Eine pro Zeile. Trage die IP des DNS-Server-Hosts selbst ein, sonst kann sein eigener Upstream-Verkehr als direkter DNS-Zugriff gemeldet werden.',
+        'security.settings.save': 'Sicherheitseinstellungen speichern',
+        'security.settings.saving': 'Wird gespeichert...',
+        'security.settings.saved': 'Sicherheitseinstellungen gespeichert.',
+        'security.settings.save_failed':
+            'Die Sicherheitseinstellungen konnten nicht gespeichert werden.',
+        'security.settings.load_failed':
+            'Die Sicherheitseinstellungen konnten nicht geladen werden.',
+        'security.settings.turn_off_title': 'Sicherheitsmonitor ausschalten?',
+        'security.settings.turn_off_message':
+            'Es werden keine neuen Vorfälle erkannt. Die gelernten Domains und alle Vorfälle werden gelöscht.',
+        'security.settings.turn_off_confirm': 'Ausschalten',
+        'security.settings.turn_off_new_domains_title':
+            'Erkennung neuer Domains ausschalten?',
+        'security.settings.turn_off_new_domains_message':
+            'Die gelernten Domains werden gelöscht. Nach dem erneuten Einschalten beginnt eine neue Lernphase.',
+        'security.settings.error.invalid_learning_days':
+            'Die Lernphase muss zwischen 1 und 30 Tagen liegen.',
+        'security.settings.error.invalid_quiet_limit':
+            'Die Grenze für ruhige Geräte muss zwischen 5 und 200 liegen.',
+        'security.settings.error.invalid_burst_threshold':
+            'Der Schwellwert muss zwischen 10 und 500 Domains liegen.',
+        'security.settings.error.invalid_retention':
+            'Die Aufbewahrung muss zwischen 1 und 365 Tagen liegen.',
+        'security.settings.error.invalid_severity': 'Wähle einen gültigen Schweregrad.',
+        'security.settings.error.invalid_ip':
+            'Jede Zeile muss eine gültige IP-Adresse sein (max. 100).',
+        'security.detector.malware': 'Malware-Domains',
+        'security.detector.malware_desc':
+            'Treffer von Safe Browsing und bekannte Bedrohungs-Domains.',
+        'security.detector.bypass': 'DNS-Umgehung',
+        'security.detector.bypass_desc': 'DoH-, VPN-, Tor- und Relay-Dienste.',
+        'security.detector.tunneling': 'DNS-Tunnel',
+        'security.detector.tunneling_desc': 'Viele zufällige Subdomains unter einer Domain.',
+        'security.detector.anomaly': 'Anfrage-Auffälligkeiten',
+        'security.detector.anomaly_desc':
+            'Deutlich mehr Anfragen oder NXDOMAIN-Antworten als sonst.',
+        'security.detector.newDomains': 'Neue Domains',
+        'security.detector.newDomains_desc':
+            'Domains, die noch niemand im Netz angefragt hat.',
+        'security.detector.opnsenseIds': 'OPNsense-IDS',
+        'security.detector.opnsenseIds_desc': 'Suricata-Warnungen der Firewall.',
+        'security.detector.opnsenseFirewall': 'OPNsense-Firewall-Protokoll',
+        'security.detector.opnsenseFirewall_desc':
+            'Direkter DNS-Zugriff am DNS-Server vorbei.',
     },
 };

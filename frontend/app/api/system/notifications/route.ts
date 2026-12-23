@@ -7,6 +7,7 @@ import {
     toPublicNotificationConfig,
 } from '@/lib/notification-config';
 import { clearActiveEvents, loadNotificationState } from '@/lib/notification-store';
+import { audited } from '@/lib/audited';
 
 // Force dynamic to prevent caching
 export const dynamic = 'force-dynamic';
@@ -30,7 +31,7 @@ export async function GET() {
     }
 }
 
-export async function POST(request: Request) {
+export const POST = audited('system.notifications', async function (request: Request) {
     try {
         const body = await request.json().catch(() => ({}));
         const stored = await loadNotificationConfig();
@@ -53,4 +54,4 @@ export async function POST(request: Request) {
         console.error('[API] Failed to save notification settings:', error);
         return NextResponse.json({ error: 'Failed to save settings' }, { status: 500 });
     }
-}
+});

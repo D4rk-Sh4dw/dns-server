@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import * as adguard from '@/lib/adguard';
+import { audited } from '@/lib/audited';
 
 export async function GET() {
     try {
@@ -10,7 +11,7 @@ export async function GET() {
     }
 }
 
-export async function PUT(request: Request) {
+export const PUT = audited('adguard.services_schedule', async function (request: Request) {
     try {
         const body = await request.json();
         // body should be the schedule object: { ids: [...], schedule: { time_zone: "Europe/Berlin", ... } }
@@ -23,4 +24,4 @@ export async function PUT(request: Request) {
     } catch (error) {
         return NextResponse.json({ error: 'Failed to update schedule' }, { status: 500 });
     }
-}
+});

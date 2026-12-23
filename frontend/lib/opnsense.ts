@@ -109,8 +109,6 @@ async function opnsenseFetch(config: OPNsenseConfig, endpoint: string, options: 
     const auth = Buffer.from(`${config.key}:${config.secret}`).toString('base64');
     const url = `${config.url.replace(/\/$/, '')}${endpoint}`;
 
-    console.log('[OPNsense] skip_ssl_verify:', config.skip_ssl_verify, 'URL:', url);
-
     const headers = {
         'Authorization': `Basic ${auth}`,
         'Accept': 'application/json',
@@ -120,8 +118,6 @@ async function opnsenseFetch(config: OPNsenseConfig, endpoint: string, options: 
 
     // Self-signed certificates: bypass verification for this single request only.
     if (config.skip_ssl_verify && url.startsWith('https://')) {
-        console.log('[OPNsense] Ignoring SSL verification for this request');
-
         let body: string | undefined;
         if (typeof options.body === 'string') {
             body = options.body;
@@ -160,6 +156,39 @@ async function opnsenseFetch(config: OPNsenseConfig, endpoint: string, options: 
     }
 
     return res.json();
+}
+
+/**
+ * Suricata alerts from the IDS service, newest first. An installation without
+ * IDS answers with an empty array. The response is returned unparsed: the
+ * security detector validates every field itself.
+ */
+export async function fetchIdsAlerts(config: OPNsenseConfig): Promise<unknown> {
+    return opnsenseFetch(config, '/api/ids/service/query_alerts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ current: 1, rowCount: 500, searchPhrase: '' })
+    });
+}
+
+/**
+ * Live firewall log, newest first. With a digest the response ends at the row
+ * carrying that digest, so the digest works as a cursor between runs.
+ */
+export async function fetchFirewallLog(
+    config: OPNsenseConfig,
+    options: { limit?: number; digest?: string | null } = {}
+): Promise<unknown> {
+    const limit =
+        typeof options.limit === 'number' && Number.isFinite(options.limit) && options.limit > 0
+            ? Math.trunc(options.limit)
+            : 5000;
+    const digest = options.digest ?? null;
+    const query = digest
+        ? `?limit=${limit}&digest=${encodeURIComponent(digest)}`
+        : `?limit=${limit}`;
+
+    return opnsenseFetch(config, `/api/diagnostics/firewall/log${query}`);
 }
 
 /**

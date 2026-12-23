@@ -20,11 +20,31 @@ const CONFIG = {
         upstreamDown: true,
         dyndnsError: true,
         protectionPaused: true,
+        securityIncident: true,
     },
     protectionPausedHours: 2,
     language: 'en',
     channels: ['ntfy'],
 };
+
+function securityIncident(overrides = {}) {
+    return {
+        id: 'incident-1',
+        type: 'malware',
+        severity: 'high',
+        deviceKey: 'mac:aabbccddeeff',
+        deviceName: 'laptop',
+        ip: '192.168.1.20',
+        subject: 'evil.example.com',
+        details: { source: 'safebrowsing' },
+        count: 1,
+        firstSeen: T0,
+        lastSeen: T0,
+        status: 'open',
+        notifiedAt: null,
+        ...overrides,
+    };
+}
 
 function snapshot({ adguardDown = true } = {}) {
     return {
@@ -40,13 +60,39 @@ function snapshot({ adguardDown = true } = {}) {
  * Simulates the persisted state file: everything the round saves is
  * JSON-serialized and parsed again on the next run, exactly like the file.
  */
-function createHarness() {
+function createHarness(config = CONFIG) {
     let stored = JSON.stringify(createEmptyNotificationState());
     const sent = [];
     const ops = [];
     const saves = [];
+    let marked = [];
 
-    const runAt = async (now, { firstRun = false, currentSnapshot = snapshot() } = {}) => {
+    const runAt = async (
+        now,
+        {
+            firstRun = false,
+            currentSnapshot = snapshot(),
+            securityIncidents = null,
+            collectError = null,
+            markError = null,
+        } = {}
+    ) => {
+        const securityDeps = {};
+        if (securityIncidents !== null || collectError) {
+            securityDeps.collectSecurityIncidents = async () => {
+                ops.push('collect');
+                if (collectError) throw collectError;
+                return securityIncidents ?? [];
+            };
+        }
+        if ((securityIncidents !== null || markError) && config.events.securityIncident) {
+            securityDeps.markSecurityNotified = async ids => {
+                ops.push('mark');
+                if (markError) throw markError;
+                marked = ids;
+            };
+        }
+
         const result = await runRound({
             evaluate,
             restoreState,
@@ -64,9 +110,10 @@ function createHarness() {
                 ops.push('send');
             },
             render: renderMessage,
-            config: CONFIG,
+            config,
             now,
             firstRun,
+            ...securityDeps,
         });
         return result;
     };
@@ -76,6 +123,7 @@ function createHarness() {
         sent,
         ops,
         saves,
+        markedIncidentIds: () => marked,
         getState: () => JSON.parse(stored),
         setState: value => {
             stored = JSON.stringify(value);
@@ -167,4 +215,61 @@ test('later runs do not restore again, so the hold time survives', async () => {
 
     await harness.runAt(T0 + 3 * MINUTE);
     assert.equal(harness.sent.length, 1);
+});
+
+test('security incidents are saved, then marked, then delivered', async () => {
+    const harness = createHarness();
+    const incident = securityIncident();
+
+    await harness.runAt(T0, { securityIncidents: [incident] });
+
+    const saveIndex = harness.ops.indexOf('save');
+    const markIndex = harness.ops.indexOf('mark');
+    const sendIndex = harness.ops.indexOf('send');
+
+    assert.ok(saveIndex !== -1);
+    assert.ok(markIndex > saveIndex, 'mark must run after the outbox was saved');
+    assert.ok(sendIndex > markIndex, 'delivery must run after marking');
+
+    assert.deepEqual(harness.markedIncidentIds(), ['incident-1']);
+    assert.equal(harness.sent.length, 1);
+    assert.equal(harness.sent[0].kind, 'securityIncident');
+    assert.equal(harness.sent[0].status, 'alert');
+    assert.equal(harness.sent[0].priority, 'high');
+    assert.match(harness.sent[0].message, /evil\.example\.com/);
+});
+
+test('a failure while collecting security incidents does not break the round', async () => {
+    const harness = createHarness();
+
+    await harness.runAt(T0, { collectError: new Error('security store unavailable') });
+
+    assert.equal(harness.sent.length, 0);
+    assert.equal(harness.ops.includes('mark'), false);
+    // The round still persisted its state.
+    assert.equal(harness.ops.includes('save'), true);
+});
+
+test('a failure while marking security incidents does not break delivery', async () => {
+    const harness = createHarness();
+
+    await harness.runAt(T0, {
+        securityIncidents: [securityIncident()],
+        markError: new Error('state write failed'),
+    });
+
+    assert.equal(harness.sent.length, 1);
+    assert.equal(harness.sent[0].kind, 'securityIncident');
+});
+
+test('security incidents are not collected when the event is off', async () => {
+    const harness = createHarness({
+        ...CONFIG,
+        events: { ...CONFIG.events, securityIncident: false },
+    });
+
+    await harness.runAt(T0, { securityIncidents: [securityIncident()] });
+
+    assert.equal(harness.ops.includes('collect'), false);
+    assert.equal(harness.sent.length, 0);
 });

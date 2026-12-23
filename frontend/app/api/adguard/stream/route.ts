@@ -73,7 +73,7 @@ function isBlocked(q: any): boolean {
     if (s.includes('blocked') || s.includes('parental')) return true;
     if (r.includes('blacklist') || r.includes('blockedservice')) return true;
     // "Filtered" alone is NOT blocked - only specific filtered reasons
-    if (r === 'filteredblacklist' || r === 'filteredsafesearch' || r === 'filteredparental') return true;
+    if (r === 'filteredblacklist' || r === 'filteredsafebrowsing' || r === 'filteredsafesearch' || r === 'filteredparental') return true;
     return false;
 }
 

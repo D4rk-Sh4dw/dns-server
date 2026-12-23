@@ -4,6 +4,7 @@ import { setProtectionEnabled, setPauseState } from './adguard';
 import { loadDynDnsRecords, updateDynDnsRecordIp } from './dyndns';
 import { expireUnblocks } from './temporary-unblocks';
 import { runNotificationCheck } from './notification-monitor';
+import { runSecurityCheck } from './security-monitor';
 
 const PAUSE_FILE = '/tmp/pause_state.json';
 
@@ -84,6 +85,8 @@ type BackgroundJobsState = {
     unblockJobInterval: NodeJS.Timeout | null;
     notificationJobInterval: NodeJS.Timeout | null;
     notificationJobTimeout: NodeJS.Timeout | null;
+    securityJobInterval: NodeJS.Timeout | null;
+    securityJobTimeout: NodeJS.Timeout | null;
     isInitialized: boolean;
 };
 
@@ -99,6 +102,8 @@ function getBackgroundJobsState(): BackgroundJobsState {
             unblockJobInterval: null,
             notificationJobInterval: null,
             notificationJobTimeout: null,
+            securityJobInterval: null,
+            securityJobTimeout: null,
             isInitialized: false,
         };
     }
@@ -119,6 +124,7 @@ export function initBackgroundJobs() {
     console.log('[Background Jobs] Starting DynDNS job (checks every 60 seconds)');
     console.log('[Background Jobs] Starting temporary unblock expiry job (checks every 30 seconds)');
     console.log('[Background Jobs] Starting notification monitor (every 60 seconds, first run in 30 seconds)');
+    console.log('[Background Jobs] Starting security monitor (every 60 seconds, first run in 20 seconds)');
 
     // Check immediately on startup
     checkAndReenableProtection();
@@ -136,6 +142,13 @@ export function initBackgroundJobs() {
         runNotificationCheck();
     }, 30 * 1000);
     state.notificationJobInterval = setInterval(runNotificationCheck, 60 * 1000);
+
+    // First security run shortly after startup, then every minute.
+    state.securityJobTimeout = setTimeout(() => {
+        state.securityJobTimeout = null;
+        runSecurityCheck();
+    }, 20 * 1000);
+    state.securityJobInterval = setInterval(runSecurityCheck, 60 * 1000);
 }
 
 export function stopBackgroundJobs() {
@@ -160,6 +173,14 @@ export function stopBackgroundJobs() {
     if (state.notificationJobTimeout) {
         clearTimeout(state.notificationJobTimeout);
         state.notificationJobTimeout = null;
+    }
+    if (state.securityJobInterval) {
+        clearInterval(state.securityJobInterval);
+        state.securityJobInterval = null;
+    }
+    if (state.securityJobTimeout) {
+        clearTimeout(state.securityJobTimeout);
+        state.securityJobTimeout = null;
     }
     state.isInitialized = false;
     console.log('[Background Jobs] Stopped');

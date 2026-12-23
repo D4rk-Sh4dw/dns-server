@@ -3,6 +3,7 @@ import { parseCSV, fetchAndParseCSV } from '@/lib/csv-parser';
 import { getBlocklistUrl, getWhitelistUrl } from '@/config/csv-config';
 import { readFile } from 'fs/promises';
 import path from 'path';
+import { audited } from '@/lib/audited';
 
 // Cache for CSV data (1 hour TTL)
 const cache = new Map<string, { data: any; timestamp: number }>();
@@ -109,8 +110,8 @@ export async function GET(request: NextRequest) {
 }
 
 // Clear cache endpoint (optional, for debugging)
-export async function DELETE() {
+export const DELETE = audited('adguard.predefined_lists', async function () {
     cache.clear();
     return NextResponse.json({ success: true, message: 'Cache cleared' });
-}
+});
 

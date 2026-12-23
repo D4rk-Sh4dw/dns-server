@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { parseCSV } from '@/lib/csv-parser';
+import { audited } from '@/lib/audited';
 
-export async function POST(request: NextRequest) {
+export const POST = audited('adguard.import', async function (request: NextRequest) {
     try {
         const body = await request.json();
         const { csvContent, type } = body;
@@ -52,4 +53,4 @@ export async function POST(request: NextRequest) {
             { status: 500 }
         );
     }
-}
+});

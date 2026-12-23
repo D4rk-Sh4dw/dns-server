@@ -15,6 +15,7 @@ export interface NotificationEvents {
     upstreamDown: boolean;
     dyndnsError: boolean;
     protectionPaused: boolean;
+    securityIncident: boolean;
 }
 
 export interface NtfyChannelConfig {
@@ -110,6 +111,7 @@ export function getDefaultNotificationConfig(): NotificationConfig {
             upstreamDown: true,
             dyndnsError: true,
             protectionPaused: true,
+            securityIncident: true,
         },
         protectionPausedHours: DEFAULT_PROTECTION_PAUSED_HOURS,
         ntfy: { enabled: false, serverUrl: DEFAULT_NTFY_SERVER, topic: '' },
@@ -211,6 +213,12 @@ export function mergeNotificationConfig(stored: NotificationConfig, input: unkno
         upstreamDown: readBoolean(inputEvents?.upstreamDown, base.events.upstreamDown),
         dyndnsError: readBoolean(inputEvents?.dyndnsError, base.events.dyndnsError),
         protectionPaused: readBoolean(inputEvents?.protectionPaused, base.events.protectionPaused),
+        // A config stored before this event existed has no key; the default is
+        // "on", so incidents are not silently swallowed after an update.
+        securityIncident: readBoolean(
+            inputEvents?.securityIncident,
+            base.events.securityIncident ?? true
+        ),
     };
 
     const hours = readHours(data.protectionPausedHours, base.protectionPausedHours);

@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import * as adguard from '@/lib/adguard';
+import { audited } from '@/lib/audited';
 
-export async function POST() {
+export const POST = audited('adguard.cache_clear', async function () {
     try {
         await adguard.clearCache();
         return NextResponse.json({ success: true, message: 'Cache cleared successfully' });
@@ -12,4 +13,4 @@ export async function POST() {
             { status: 500 }
         );
     }
-}
+});

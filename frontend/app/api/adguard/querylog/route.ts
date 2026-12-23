@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import * as adguard from '@/lib/adguard';
+import { audited } from '@/lib/audited';
 
 export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
@@ -16,7 +17,7 @@ export async function GET(request: Request) {
     }
 }
 
-export async function POST(request: Request) {
+export const POST = audited('adguard.querylog', async function (request: Request) {
     try {
         const body = await request.json();
         if (body.action === 'clear') {
@@ -27,4 +28,4 @@ export async function POST(request: Request) {
     } catch (error) {
         return NextResponse.json({ error: 'Failed to perform action' }, { status: 500 });
     }
-}
+});

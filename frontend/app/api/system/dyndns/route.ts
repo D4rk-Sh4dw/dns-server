@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import * as dyndns from '@/lib/dyndns';
+import { audited } from '@/lib/audited';
 
 type PublicDynDnsRecord = Omit<dyndns.DynDnsRecord, 'email' | 'apiToken' | 'apiKey' | 'authType'>;
 
@@ -27,7 +28,7 @@ export async function GET() {
     }
 }
 
-export async function POST(request: Request) {
+export const POST = audited('system.dyndns', async function (request: Request) {
     try {
         const body = await request.json();
         const { action } = body;
@@ -115,4 +116,4 @@ export async function POST(request: Request) {
         console.error('[DynDNS API] POST error:', error);
         return NextResponse.json({ error: error instanceof Error ? error.message : 'Action failed' }, { status: 500 });
     }
-}
+});
