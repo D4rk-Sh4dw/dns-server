@@ -30,10 +30,10 @@ Alle Aufrufe sind lesend, außer den drei Alias-Aufrufen für manuelle Sperren (
 | Geräteliste: ARP-Tabelle | Interfaces (ARP) | `GET /api/diagnostics/interface/get_arp` |
 | Geräteliste: DHCP-Leases (Kea) | Services → Kea DHCPv4 | `POST /api/kea/leases4/search` |
 | Geräteliste: DHCP-Leases (dnsmasq) | Services → Dnsmasq DNS/DHCP | `POST /api/dnsmasq/service/search` |
-| Geräteliste: feste Reservierungen (Kea) | Services → Kea DHCPv4 | `POST /api/kea/dhcpv4/searchSubnetReservations` |
+| Geräteliste: feste Reservierungen (Kea) | Services → Kea DHCPv4 | `POST /api/kea/dhcpv4/search_reservation` |
 | Geräteliste: feste Zuordnungen (dnsmasq) | Services → Dnsmasq DNS/DHCP | `POST /api/dhcpv4/static_mappings/search` |
 | Manuelle Sperren: Alias lesen/schreiben | Firewall → Aliases | `GET/POST /api/firewall/alias_util/{list,add,delete}/<alias>` |
-| Fallen & Protokolle: Datenmengen | Reporting → NetFlow (bzw. Diagnostics → NetFlow) | `GET /api/diagnostics/networkinsight/top/FlowSourceAddrTotals/{from}/{to}/src_addr%2Cdirection/octets/500?filter_field=direction&filter_value=in` |
+| Fallen & Protokolle: Datenmengen | Reporting → NetFlow (bzw. Diagnostics → NetFlow) | `GET /api/diagnostics/networkinsight/top/FlowSourceAddrTotals/{from}/{to}/src_addr,direction/octets/500?filter_field=direction&filter_value=in` |
 
 Für **Fallen & Protokolle → Datenmengen** muss NetFlow in OPNsense eingeschaltet sein. Ohne Daten bleibt der gespeicherte Stand unverändert; die Seite zeigt dann `no_data`.
 

@@ -75,12 +75,13 @@ test('non-strict mode still requests dynamic, static and legacy leases', async (
                 rows: [{ address: '192.168.1.10', hwaddr: 'AA:BB:CC:DD:EE:01', hostname: 'laptop' }],
             });
         }
-        if (url.endsWith('/api/kea/dhcpv4/searchSubnetReservations')) {
+        if (url.endsWith('/api/kea/dhcpv4/search_reservation')) {
             return jsonResponse({
                 rows: [
                     {
                         ip_address: '192.168.1.20',
-                        hwaddr: 'AA:BB:CC:DD:EE:02',
+                        hw_address: '',
+                        client_id: '01:AA:BB:CC:DD:EE:02',
                         hostname: 'nas',
                         description: 'reserved',
                     },
@@ -104,6 +105,7 @@ test('non-strict mode still requests dynamic, static and legacy leases', async (
 
         assert.equal(fake.calls.length, 3);
         assert.equal(leases.length, 3);
+        assert.ok(leases.some(lease => lease.mac === 'AA:BB:CC:DD:EE:02'));
         assert.deepEqual(
             leases.map(lease => lease.type).sort(),
             ['dynamic', 'static', 'static']

@@ -58,11 +58,11 @@ function previousDays(count, bytes, deviceKey = 'mac:001122334455', endDay = DAY
     return result;
 }
 
-test('the NetFlow path encodes the field list and asks for direction in', () => {
+test('the NetFlow path keeps the comma raw and asks for direction in', () => {
     const path = buildFlowSourceTotalsPath(1000, 2000);
-    assert.match(path, /\/FlowSourceAddrTotals\/1000\/2000\/src_addr%2Cdirection\/octets\/500/);
+    assert.match(path, /\/FlowSourceAddrTotals\/1000\/2000\/src_addr,direction\/octets\/500/);
     assert.match(path, /filter_field=direction&filter_value=in/);
-    assert.ok(!path.includes('src_addr,direction'));
+    assert.ok(!path.includes('%2C'));
 });
 
 test('[] and {} mean no_data, a real array is normalized', () => {

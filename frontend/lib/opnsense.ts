@@ -222,7 +222,7 @@ export async function fetchFirewallLog(
     return opnsenseFetch(config, `/api/diagnostics/firewall/log${query}`);
 }
 
-/** Builds the read-only NetFlow path; the comma must be encoded as %2C. */
+/** Builds the read-only NetFlow path; OPNsense does not decode %2C, so the comma stays raw. */
 export function buildFlowSourceTotalsPath(
     fromSeconds: number,
     toSeconds: number,
@@ -230,13 +230,12 @@ export function buildFlowSourceTotalsPath(
 ): string {
     const from = Math.max(0, Math.floor(fromSeconds));
     const to = Math.max(0, Math.floor(toSeconds));
-    return `/api/diagnostics/networkinsight/top/FlowSourceAddrTotals/${from}/${to}/src_addr%2Cdirection/octets/${limit}?filter_field=direction&filter_value=in`;
+    return `/api/diagnostics/networkinsight/top/FlowSourceAddrTotals/${from}/${to}/src_addr,direction/octets/${limit}?filter_field=direction&filter_value=in`;
 }
 
 /**
  * NetFlow top talkers by source address, direction "in" = into the firewall
- * (i.e. sent by the device). Read-only; the comma in the field list is encoded
- * as %2C. The response is returned unparsed: the sensors module validates it.
+ * (i.e. sent by the device). Read-only. The response is returned unparsed: the sensors module validates it.
  */
 export async function fetchFlowSourceTotals(
     config: OPNsenseConfig,
@@ -484,7 +483,7 @@ export async function getDHCPLeases(
                 body: JSON.stringify(searchBody),
                 headers: { 'Content-Type': 'application/json' }
             }),
-            opnsenseFetch(config, '/api/kea/dhcpv4/searchSubnetReservations', {
+            opnsenseFetch(config, '/api/kea/dhcpv4/search_reservation', {
                 method: 'POST',
                 body: JSON.stringify(searchBody),
                 headers: { 'Content-Type': 'application/json' }
@@ -529,7 +528,9 @@ export async function getDHCPLeases(
             console.log(`Found ${staticRes.value.rows.length} static Kea reservations`);
             leases.push(...staticRes.value.rows.map((row: any) => ({
                 address: row.ip_address || row.address,
-                mac: row.hwaddr || row.mac,
+                mac: row.hw_address || row.hwaddr || row.mac ||
+                    // Client id type 01 is an Ethernet MAC.
+                    /^01:((?:[0-9a-f]{2}:){5}[0-9a-f]{2})$/i.exec(row.client_id ?? '')?.[1] || '',
                 hostname: row.hostname || 'Unknown',
                 type: 'static' as const,
                 descr: row.description || row.descr
