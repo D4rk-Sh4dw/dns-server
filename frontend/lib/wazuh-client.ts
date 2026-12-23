@@ -1,0 +1,1617 @@
+// Wazuh 5 Server API and indexer client (server only).
+//
+// Every request uses node:https so the CA and `rejectUnauthorized` are set per
+// request and never process-wide. Redirects are not followed, the timeout is
+// 15 s and a response larger than 5 MB is refused.
+//
+// Only the manager token is cached, in memory, keyed by the connection. The
+// enrollment token is returned once and never stored or logged.
+
+import https from 'node:https';
+import { createHash } from 'node:crypto';
+
+import type {
+    WazuhAgent,
+    WazuhAgentStatus,
+    WazuhConfig,
+    WazuhErrorCode,
+    WazuhFailedCheck,
+    WazuhFinding,
+    WazuhLevel,
+    WazuhPlatform,
+    WazuhVulnerablePackage,
+} from './wazuh-types';
+import { wazuhLight, wazuhAgentSentence, type WazuhLight } from './wazuh-explain.ts';
+
+const REQUEST_TIMEOUT_MS = 15000;
+const MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
+const TOKEN_REFRESH_MS = 10 * 60 * 1000;
+
+const AGENT_PAGE_SIZE = 500;
+const MAX_AGENTS = 5000;
+const MAX_TEXT = 300;
+const MAX_FINDINGS = 200;
+const MAX_CHECKS = 200;
+
+const FINDINGS_INDEX = 'wazuh-findings-v5*';
+const VULNERABILITIES_INDEX = 'wazuh-states-vulnerabilities*';
+const SCA_INDEX = 'wazuh-states-sca*';
+const INVENTORY_PACKAGES_INDEX = 'wazuh-states-inventory-packages*';
+const AGENT_AGG_SIZE = 5000;
+const DISPLAY_AGENT_SIZE = 100;
+
+const LEVELS: readonly WazuhLevel[] = ['critical', 'high', 'medium', 'low', 'info'];
+const FINDING_LEVELS: readonly WazuhLevel[] = ['critical', 'high', 'medium'];
+const LEVEL_RANK: Record<WazuhLevel, number> = {
+    critical: 0,
+    high: 1,
+    medium: 2,
+    low: 3,
+    info: 4,
+};
+
+/** One expected failure, mapped to the dashboard's own code. */
+export class WazuhError extends Error {
+    readonly code: WazuhErrorCode;
+
+    constructor(code: WazuhErrorCode) {
+        super(code);
+        this.name = 'WazuhError';
+        this.code = code;
+    }
+}
+
+export function toWazuhCode(error: unknown): WazuhErrorCode {
+    if (error instanceof WazuhError) return error.code;
+    return mapWazuhError(error);
+}
+
+/** Maps a Node network/TLS error to a Wazuh error code. */
+export function mapWazuhError(error: unknown): WazuhErrorCode {
+    const data = (error ?? {}) as { code?: unknown; message?: unknown };
+    const code = typeof data.code === 'string' ? data.code : '';
+    const message = typeof data.message === 'string' ? data.message.toLowerCase() : '';
+
+    if (code === 'ERR_TLS_CERT_ALTNAME_INVALID') return 'tls_wrong_host';
+    if (code === 'ECONNREFUSED' || code === 'ETIMEDOUT' || code === 'ENOTFOUND') {
+        return 'unreachable';
+    }
+    if (
+        code === 'EAI_AGAIN' ||
+        code === 'ECONNRESET' ||
+        code === 'EHOSTUNREACH' ||
+        code === 'ENETUNREACH' ||
+        code === 'EPIPE'
+    ) {
+        return 'unreachable';
+    }
+    // Certificate problems all start with CERT_/DEPTH_/UNABLE_ or ERR_TLS_.
+    if (
+        code.startsWith('CERT_') ||
+        code.startsWith('DEPTH_') ||
+        code.startsWith('UNABLE_') ||
+        code === 'SELF_SIGNED_CERT_IN_CHAIN' ||
+        code.startsWith('ERR_TLS_')
+    ) {
+        return 'tls_untrusted';
+    }
+    if (code === 'ERR_BODY_TOO_LARGE' || code.startsWith('ERR_SSL_')) {
+        return code === 'ERR_BODY_TOO_LARGE' ? 'invalid_response' : 'tls_untrusted';
+    }
+    if (message.includes('timed out') || message.includes('timeout')) return 'unreachable';
+    if (message.includes('certificate')) return 'tls_untrusted';
+    return 'unreachable';
+}
+
+interface HttpResult {
+    status: number;
+    body: string;
+    contentType: string;
+}
+
+interface RequestOptions {
+    method: 'GET' | 'POST' | 'PUT';
+    headers: Record<string, string>;
+    body?: string;
+    config: WazuhConfig;
+}
+
+function tlsOptions(config: WazuhConfig): { ca?: string; rejectUnauthorized: boolean } {
+    return {
+        ...(config.caPem ? { ca: config.caPem } : {}),
+        // Only an explicit opt-out disables verification; both values stay on
+        // this one request.
+        rejectUnauthorized: config.skipTlsVerify !== true,
+    };
+}
+
+/** One HTTPS request. Never follows a redirect, never touches global TLS state. */
+function httpsRequest(url: string, options: RequestOptions): Promise<HttpResult> {
+    return new Promise((resolve, reject) => {
+        let settled = false;
+        let size = 0;
+
+        const finish = (fn: () => void) => {
+            if (settled) return;
+            settled = true;
+            fn();
+        };
+
+        let request: ReturnType<typeof https.request>;
+        try {
+            request = https.request(
+                url,
+                {
+                    method: options.method,
+                    headers: options.headers,
+                    timeout: REQUEST_TIMEOUT_MS,
+                    ...tlsOptions(options.config),
+                },
+                response => {
+                    const chunks: Buffer[] = [];
+                    response.on('data', (chunk: Buffer | string) => {
+                        const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+                        size += buffer.length;
+                        if (size > MAX_RESPONSE_BYTES) {
+                            const tooLarge = new Error('response too large');
+                            (tooLarge as Error & { code?: string }).code = 'ERR_BODY_TOO_LARGE';
+                            response.destroy(tooLarge);
+                            finish(() => reject(tooLarge));
+                            return;
+                        }
+                        chunks.push(buffer);
+                    });
+                    response.on('end', () => {
+                        finish(() =>
+                            resolve({
+                                status: response.statusCode ?? 0,
+                                body: Buffer.concat(chunks).toString('utf-8'),
+                                contentType: String(response.headers['content-type'] ?? ''),
+                            })
+                        );
+                    });
+                    response.on('error', error => finish(() => reject(error)));
+                }
+            );
+        } catch (error) {
+            reject(error);
+            return;
+        }
+
+        request.on('timeout', () => {
+            const timeout = new Error('request timed out');
+            (timeout as Error & { code?: string }).code = 'ETIMEDOUT';
+            request.destroy(timeout);
+            finish(() => reject(timeout));
+        });
+        request.on('error', error => finish(() => reject(error)));
+
+        if (options.body !== undefined) request.write(options.body);
+        request.end();
+    });
+}
+
+// ==================== sanitizing untrusted fields ====================
+
+function cleanText(value: unknown, max: number = MAX_TEXT): string {
+    if (typeof value !== 'string') return '';
+    return value
+        .replace(/[\u0000-\u001F\u007F-\u009F]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, max);
+}
+
+function textArray(value: unknown, max: number): string[] {
+    const result: string[] = [];
+    const items = Array.isArray(value) ? value : [value];
+    for (const item of items) {
+        const text = cleanText(item, max);
+        if (text && !result.includes(text)) result.push(text);
+    }
+    return result;
+}
+
+function readPath(source: unknown, path: string): unknown {
+    let current: unknown = source;
+    for (const part of path.split('.')) {
+        if (current === null || typeof current !== 'object' || Array.isArray(current)) {
+            return undefined;
+        }
+        current = (current as Record<string, unknown>)[part];
+    }
+    return current;
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+    return value !== null && typeof value === 'object' && !Array.isArray(value)
+        ? (value as Record<string, unknown>)
+        : null;
+}
+
+function asLevel(value: unknown): WazuhLevel | null {
+    const text = typeof value === 'string' ? value.trim().toLowerCase() : '';
+    return (LEVELS as readonly string[]).includes(text) ? (text as WazuhLevel) : null;
+}
+
+function asStatus(value: unknown): WazuhAgentStatus {
+    return value === 'active' || value === 'disconnected' || value === 'pending'
+        ? value
+        : 'never_connected';
+}
+
+function asPlatform(value: unknown): WazuhPlatform {
+    const os = asRecord(value);
+    const text = `${cleanText(os?.platform, 60)} ${cleanText(os?.name, 60)} ${cleanText(
+        os?.type,
+        60
+    )}`.toLowerCase();
+    if (text.includes('windows')) return 'windows';
+    if (text.includes('linux') || text.includes('ubuntu') || text.includes('debian')) {
+        return 'linux';
+    }
+    if (text.includes('darwin') || text.includes('macos') || text.includes('mac os')) {
+        return 'macos';
+    }
+    return 'other';
+}
+
+function parseTime(value: unknown): number | null {
+    if (typeof value !== 'string' || !value.trim()) return null;
+    const time = Date.parse(value);
+    return Number.isFinite(time) && time > 0 ? time : null;
+}
+
+// ==================== HTTP error mapping ====================
+
+/** Reads a Wazuh error number from the response body, without logging it. */
+export function wazuhErrorNumber(body: string): number | null {
+    let parsed: unknown;
+    try {
+        parsed = JSON.parse(body);
+    } catch {
+        return null;
+    }
+
+    const top = asRecord(parsed);
+    if (!top) return null;
+    if (typeof top.error === 'number' && Number.isFinite(top.error)) {
+        return top.error === 0 ? null : top.error;
+    }
+
+    const data = asRecord(top.data);
+    if (!data) return null;
+    if (typeof data.error === 'number' && Number.isFinite(data.error)) {
+        return data.error === 0 ? null : data.error;
+    }
+
+    if (Array.isArray(data.failed_items)) {
+        for (const item of data.failed_items) {
+            const row = asRecord(item);
+            if (!row) continue;
+            if (typeof row.error === 'number') return row.error;
+            const nested = asRecord(row.error);
+            if (nested && typeof nested.code === 'number') return nested.code;
+        }
+    }
+    return null;
+}
+
+function codeFromStatus(status: number, body: string): WazuhErrorCode {
+    const number = wazuhErrorNumber(body);
+    if (number === 1768 || number === 9025) return 'address_not_in_certificate';
+
+    if (status === 401) return 'bad_credentials';
+    if (status === 403) return 'missing_permission';
+    if (status === 429) return 'rate_limited';
+    return 'invalid_response';
+}
+
+function parseJson(body: string): unknown {
+    if (!body.trim()) return {};
+    try {
+        return JSON.parse(body);
+    } catch {
+        throw new WazuhError('invalid_response');
+    }
+}
+
+// ==================== manager authentication ====================
+
+interface CachedToken {
+    key: string;
+    token: string;
+    at: number;
+}
+
+let cachedToken: CachedToken | null = null;
+
+function configKey(config: WazuhConfig): string {
+    return createHash('sha256')
+        .update(
+            [
+                config.apiUrl,
+                config.apiUser,
+                config.apiPassword,
+                config.caPem,
+                String(config.skipTlsVerify === true),
+            ].join('\u0000'),
+            'utf-8'
+        )
+        .digest('hex');
+}
+
+function basicAuth(user: string, password: string): string {
+    return `Basic ${Buffer.from(`${user}:${password}`, 'utf-8').toString('base64')}`;
+}
+
+async function authenticate(config: WazuhConfig): Promise<string> {
+    if (!config.apiUrl || !config.apiUser || !config.apiPassword) {
+        throw new WazuhError('not_configured');
+    }
+
+    let response: HttpResult;
+    try {
+        response = await httpsRequest(
+            `${config.apiUrl}/security/user/authenticate?raw=true`,
+            {
+                method: 'POST',
+                config,
+                headers: {
+                    Authorization: basicAuth(config.apiUser, config.apiPassword),
+                    Accept: 'text/plain',
+                    'Content-Type': 'application/json',
+                },
+            }
+        );
+    } catch (error) {
+        throw new WazuhError(mapWazuhError(error));
+    }
+
+    if (response.status < 200 || response.status >= 300) {
+        throw new WazuhError(codeFromStatus(response.status, response.body));
+    }
+
+    const body = response.body.trim();
+    let token = '';
+    if (body.startsWith('{')) {
+        const parsed = asRecord(parseJson(body));
+        const data = asRecord(parsed?.data);
+        token = cleanText(data?.token, 8192);
+    } else {
+        token = cleanText(body, 8192);
+    }
+
+    // A JWT is base64url plus dots; anything else would be sent as a header.
+    if (!/^[A-Za-z0-9._-]{20,8192}$/.test(token)) {
+        throw new WazuhError('invalid_response');
+    }
+
+    cachedToken = { key: configKey(config), token, at: Date.now() };
+    return token;
+}
+
+async function getToken(config: WazuhConfig, force: boolean): Promise<string> {
+    const key = configKey(config);
+    const now = Date.now();
+    if (
+        !force &&
+        cachedToken &&
+        cachedToken.key === key &&
+        now - cachedToken.at < TOKEN_REFRESH_MS
+    ) {
+        return cachedToken.token;
+    }
+    return authenticate(config);
+}
+
+function invalidateToken(config: WazuhConfig): void {
+    if (cachedToken && cachedToken.key === configKey(config)) cachedToken = null;
+}
+
+async function managerRequest(
+    config: WazuhConfig,
+    method: 'GET' | 'POST' | 'PUT',
+    path: string,
+    options: { body?: string; contentType?: string } = {}
+): Promise<HttpResult> {
+    const url = `${config.apiUrl}${path}`;
+
+    const send = async (token: string): Promise<HttpResult> => {
+        try {
+            return await httpsRequest(url, {
+                method,
+                config,
+                ...(options.body !== undefined ? { body: options.body } : {}),
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    Accept: 'application/json',
+                    ...(options.contentType ? { 'Content-Type': options.contentType } : {}),
+                },
+            });
+        } catch (error) {
+            throw new WazuhError(mapWazuhError(error));
+        }
+    };
+
+    let response = await send(await getToken(config, false));
+
+    // A token can expire or be revoked; refresh exactly once.
+    if (response.status === 401) {
+        invalidateToken(config);
+        response = await send(await getToken(config, true));
+    }
+
+    if (response.status < 200 || response.status >= 300) {
+        throw new WazuhError(codeFromStatus(response.status, response.body));
+    }
+    return response;
+}
+
+async function managerJson(
+    config: WazuhConfig,
+    method: 'GET' | 'POST' | 'PUT',
+    path: string,
+    options: { body?: string; contentType?: string } = {}
+): Promise<unknown> {
+    const response = await managerRequest(config, method, path, options);
+    const parsed = parseJson(response.body);
+    const data = asRecord(parsed);
+    if (data && typeof data.error === 'number' && data.error !== 0) {
+        throw new WazuhError(codeFromStatus(200, response.body));
+    }
+    return parsed;
+}
+
+// ==================== manager calls ====================
+
+export type WazuhPartResult =
+    | { ok: true; apiVersion?: string }
+    | { ok: false; code: WazuhErrorCode };
+
+/** GET /: checks reachability, credentials and that the API is 5.x. */
+export async function testWazuhManager(config: WazuhConfig): Promise<WazuhPartResult> {
+    try {
+        if (!config.apiUrl || !config.apiUser || !config.apiPassword) {
+            return { ok: false, code: 'not_configured' };
+        }
+
+        const parsed = asRecord(await managerJson(config, 'GET', '/'));
+        const data = asRecord(parsed?.data) ?? parsed;
+        const rawVersion = cleanText(data?.api_version, 40);
+        const version = rawVersion.replace(/^v/i, '');
+        if (!/^5\./.test(version)) {
+            return { ok: false, code: 'unsupported_version' };
+        }
+        return { ok: true, apiVersion: version };
+    } catch (error) {
+        return { ok: false, code: toWazuhCode(error) };
+    }
+}
+
+/** Parses GET /agents. Exported for the malformed-response tests. */
+export function parseAgentsResponse(raw: unknown): WazuhAgent[] {
+    const data = asRecord(asRecord(raw)?.data);
+    const items = Array.isArray(data?.affected_items) ? data.affected_items : [];
+
+    const agents: WazuhAgent[] = [];
+    const seen = new Set<string>();
+    for (const item of items) {
+        const row = asRecord(item);
+        if (!row) continue;
+
+        const id = cleanText(row.id, 8);
+        if (!/^\d{1,8}$/.test(id) || id === '000') continue;
+        if (seen.has(id)) continue;
+        seen.add(id);
+
+        const os = asRecord(row.os);
+        const osName = cleanText(
+            `${cleanText(os?.name, 120)} ${cleanText(os?.version, 80)}`.trim()
+        );
+
+        agents.push({
+            id,
+            name: cleanText(row.name, MAX_TEXT),
+            ip: cleanText(row.ip, MAX_TEXT),
+            status: asStatus(row.status),
+            platform: asPlatform(row.os),
+            osName,
+            version: cleanText(row.version, 60),
+            lastSeen: parseTime(row.lastKeepAlive),
+        });
+    }
+    return agents;
+}
+
+/** All agents, following the offset up to 5000. No agent 000. */
+export async function fetchWazuhAgents(config: WazuhConfig): Promise<WazuhAgent[]> {
+    const agents: WazuhAgent[] = [];
+    const seen = new Set<string>();
+    let offset = 0;
+
+    while (offset < MAX_AGENTS) {
+        const parsed = await managerJson(
+            config,
+            'GET',
+            `/agents?limit=${AGENT_PAGE_SIZE}&offset=${offset}&select=id,name,ip,status,os,version,lastKeepAlive`
+        );
+        const page = parseAgentsResponse(parsed);
+        const data = asRecord(asRecord(parsed)?.data);
+        const total =
+            typeof data?.total_affected_items === 'number' &&
+            Number.isFinite(data.total_affected_items)
+                ? data.total_affected_items
+                : null;
+
+        for (const agent of page) {
+            if (seen.has(agent.id)) continue;
+            seen.add(agent.id);
+            agents.push(agent);
+        }
+
+        const rawItems = Array.isArray(data?.affected_items) ? data.affected_items.length : 0;
+        if (rawItems === 0) break;
+        offset += rawItems;
+        if (total !== null && offset >= total) break;
+    }
+
+    return agents.slice(0, MAX_AGENTS);
+}
+
+export interface WazuhEnrollmentToken {
+    token: string;
+    expires: string | null;
+    address: string;
+}
+
+/**
+ * Mints the one-time token. The token is returned in this response only; it is
+ * never stored, logged or written to the audit log.
+ */
+export async function createWazuhEnrollmentToken(
+    config: WazuhConfig
+): Promise<WazuhEnrollmentToken> {
+    if (!config.agentAddress) throw new WazuhError('not_configured');
+
+    const body = JSON.stringify({
+        address: config.agentAddress,
+        ttl: '24h',
+        max_uses: 1,
+        embed_ca: true,
+        description: 'DNS dashboard',
+    });
+
+    const parsed = await managerJson(config, 'POST', '/agents/enrollment-tokens', {
+        body,
+        contentType: 'application/json',
+    });
+    const data = asRecord(asRecord(parsed)?.data);
+    const token = cleanText(data?.token, 8192);
+
+    if (!/^[A-Za-z0-9_-]{20,8192}$/.test(token)) {
+        throw new WazuhError('invalid_response');
+    }
+
+    return {
+        token,
+        expires: typeof data?.expires === 'string' ? cleanText(data.expires, 60) : null,
+        address: config.agentAddress,
+    };
+}
+
+/** Raw content of the default group's agent.conf. */
+export async function getWazuhAgentConf(config: WazuhConfig): Promise<string> {
+    const response = await managerRequest(
+        config,
+        'GET',
+        '/groups/default/files/agent.conf?raw=true'
+    );
+    const body = response.body;
+    if (body.trim().startsWith('<')) return body;
+
+    // Fallback for an answer wrapped in JSON despite raw=true.
+    try {
+        const parsed = JSON.parse(body) as unknown;
+        const data = asRecord(parsed)?.data;
+        if (typeof data === 'string' && data.trim().startsWith('<')) return data;
+        const record = asRecord(data);
+        if (record) {
+            for (const value of Object.values(record)) {
+                if (typeof value === 'string' && value.includes('<agent_config')) {
+                    return value;
+                }
+            }
+        }
+    } catch {
+        // Not JSON and not XML: the caller treats it as foreign anyway.
+    }
+    return body;
+}
+
+/** Replaces the default group's agent.conf. The body is fixed XML. */
+export async function putWazuhAgentConf(config: WazuhConfig, xml: string): Promise<void> {
+    const response = await managerRequest(config, 'PUT', '/groups/default/configuration', {
+        body: xml,
+        contentType: 'application/xml',
+    });
+
+    if (!response.body.trim()) return;
+    const parsed = asRecord(parseJson(response.body));
+    if (parsed && typeof parsed.error === 'number' && parsed.error !== 0) {
+        throw new WazuhError(codeFromStatus(200, response.body));
+    }
+}
+
+// ==================== indexer ====================
+
+function indexerConfigured(config: WazuhConfig): boolean {
+    return !!(config.indexerUrl && config.indexerUser && config.indexerPassword);
+}
+
+async function indexerSearch(
+    config: WazuhConfig,
+    index: string,
+    body: unknown
+): Promise<unknown> {
+    if (!indexerConfigured(config)) throw new WazuhError('not_configured');
+
+    let response: HttpResult;
+    try {
+        response = await httpsRequest(
+            `${config.indexerUrl}/${index}/_search?ignore_unavailable=true&allow_no_indices=true`,
+            {
+                method: 'POST',
+                config,
+                body: JSON.stringify(body),
+                headers: {
+                    Authorization: basicAuth(config.indexerUser, config.indexerPassword),
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                },
+            }
+        );
+    } catch (error) {
+        throw new WazuhError(mapWazuhError(error));
+    }
+
+    if (response.status < 200 || response.status >= 300) {
+        throw new WazuhError(codeFromStatus(response.status, response.body));
+    }
+
+    const parsed = parseJson(response.body);
+    if (!asRecord(parsed)) throw new WazuhError('invalid_response');
+    return parsed;
+}
+
+export async function testWazuhIndexer(config: WazuhConfig): Promise<WazuhPartResult> {
+    if (!indexerConfigured(config)) return { ok: false, code: 'not_configured' };
+    try {
+        await indexerSearch(config, FINDINGS_INDEX, {
+            size: 0,
+            query: {
+                bool: {
+                    filter: [termInsensitive('wazuh.rule.level', 'critical')],
+                },
+            },
+        });
+        return { ok: true };
+    } catch (error) {
+        return { ok: false, code: toWazuhCode(error) };
+    }
+}
+
+/** A term query that ignores the stored case ("Failed" vs "failed"). */
+function termInsensitive(field: string, value: string): Record<string, unknown> {
+    return { term: { [field]: { value, case_insensitive: true } } };
+}
+
+function anyTermInsensitive(field: string, values: readonly string[]): Record<string, unknown> {
+    return {
+        bool: {
+            should: values.map(value => termInsensitive(field, value)),
+            minimum_should_match: 1,
+        },
+    };
+}
+
+function agentFilter(agentId: string | null): Record<string, unknown>[] {
+    return agentId ? [{ term: { 'wazuh.agent.id': agentId } }] : [];
+}
+
+function parseHitTime(source: Record<string, unknown>): number {
+    const time = Date.parse(String(source['@timestamp'] ?? ''));
+    return Number.isFinite(time) ? time : 0;
+}
+
+// ==================== completeness of one index answer ====================
+
+export interface WazuhIndexMeta {
+    /** False when the index pattern matched nothing (_shards.total = 0). */
+    present: boolean;
+    /** True when the answer is partial (timeout, failed shards, capped agg). */
+    incomplete: boolean;
+}
+
+export interface WazuhCountsData extends WazuhIndexMeta {
+    byAgent: Map<string, { critical: number; high: number }>;
+}
+
+export interface WazuhInventoryData extends WazuhIndexMeta {
+    agents: Set<string>;
+}
+
+function readIndexMeta(
+    root: Record<string, unknown> | null,
+    aggregation: Record<string, unknown> | null
+): WazuhIndexMeta {
+    const shards = asRecord(root?._shards);
+    const total = typeof shards?.total === 'number' ? shards.total : null;
+    const failed = typeof shards?.failed === 'number' ? shards.failed : 0;
+    const timedOut = root?.timed_out === true;
+    const sumOther =
+        typeof aggregation?.sum_other_doc_count === 'number'
+            ? aggregation.sum_other_doc_count
+            : 0;
+
+    return {
+        // Older OpenSearch versions may omit _shards; assume the index exists.
+        present: total === null ? true : total > 0,
+        incomplete: timedOut || failed > 0 || sumOther > 0,
+    };
+}
+
+function emptyCountsData(): WazuhCountsData {
+    return { present: false, incomplete: false, byAgent: new Map() };
+}
+
+function emptyInventoryData(): WazuhInventoryData {
+    return { present: false, incomplete: false, agents: new Set() };
+}
+
+function numberOrZero(value: unknown): number {
+    return typeof value === 'number' && Number.isFinite(value) && value >= 0
+        ? Math.trunc(value)
+        : 0;
+}
+
+// ==================== findings ====================
+
+export interface WazuhFindingResult {
+    findings: WazuhFinding[];
+    /** Count per agent and level from the aggregation (kept for old answers). */
+    byAgentLevel: Record<string, Record<WazuhLevel, number>>;
+}
+
+function emptyLevelCounts(): Record<WazuhLevel, number> {
+    return { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
+}
+
+/** Parses the fixed findings search. Wrong types are skipped, never thrown. */
+export function parseFindingsResponse(raw: unknown): WazuhFindingResult {
+    const root = asRecord(raw);
+    const hits = asRecord(root?.hits);
+    const documents = Array.isArray(hits?.hits) ? hits.hits : [];
+
+    const findings: WazuhFinding[] = [];
+    for (const document of documents) {
+        const row = asRecord(document);
+        const source = asRecord(row?._source);
+        if (!row || !source) continue;
+
+        const level = asLevel(readPath(source, 'wazuh.rule.level'));
+        if (!level || !(FINDING_LEVELS as readonly string[]).includes(level)) continue;
+
+        const agentId = cleanText(readPath(source, 'wazuh.agent.id'), 8);
+        const ruleId = cleanText(readPath(source, 'wazuh.rule.id'), 40);
+        const title = cleanText(readPath(source, 'wazuh.rule.title'), MAX_TEXT);
+        const category = cleanText(readPath(source, 'wazuh.rule.category'), MAX_TEXT);
+        const techniques = textArray(
+            readPath(source, 'wazuh.rule.mitre.technique.id'),
+            20
+        ).filter(technique => /^T\d{4}(?:\.\d{3})?$/.test(technique));
+
+        const id =
+            cleanText(row._id, 120) ||
+            `${agentId || 'unknown'}:${ruleId || 'rule'}:${parseHitTime(source)}`;
+
+        findings.push({
+            id,
+            time: parseHitTime(source),
+            agentId,
+            agentName: cleanText(readPath(source, 'wazuh.agent.name'), MAX_TEXT),
+            level,
+            title,
+            ruleId,
+            category,
+            techniques,
+        });
+    }
+
+    const byAgentLevel: Record<string, Record<WazuhLevel, number>> = {};
+    const aggregations = asRecord(root?.aggregations);
+    const byAgent = asRecord(aggregations?.by_agent_level);
+    const agentBuckets = Array.isArray(byAgent?.buckets) ? byAgent.buckets : [];
+    for (const item of agentBuckets) {
+        const bucket = asRecord(item);
+        const agentId = cleanText(bucket?.key, 8);
+        if (!agentId) continue;
+        const counts = emptyLevelCounts();
+        const levelBuckets = asRecord(bucket?.level);
+        const rows = Array.isArray(levelBuckets?.buckets) ? levelBuckets.buckets : [];
+        for (const entry of rows) {
+            const levelBucket = asRecord(entry);
+            const level = asLevel(levelBucket?.key);
+            const count = levelBucket?.doc_count;
+            if (!level || typeof count !== 'number' || !Number.isFinite(count)) continue;
+            counts[level] = count;
+        }
+        byAgentLevel[agentId] = counts;
+    }
+
+    const seen = new Set<string>();
+    const unique = findings.filter(finding => {
+        if (seen.has(finding.id)) return false;
+        seen.add(finding.id);
+        return true;
+    });
+
+    return { findings: unique, byAgentLevel };
+}
+
+/** Findings of the last 7 days: critical, high and medium, newest first. */
+export async function fetchWazuhFindings(
+    config: WazuhConfig,
+    agentId: string | null = null
+): Promise<WazuhFindingResult> {
+    const query = {
+        size: MAX_FINDINGS,
+        _source: [
+            '@timestamp',
+            'wazuh.agent.id',
+            'wazuh.agent.name',
+            'wazuh.rule.level',
+            'wazuh.rule.title',
+            'wazuh.rule.id',
+            'wazuh.rule.category',
+            'wazuh.rule.mitre.technique.id',
+        ],
+        sort: [{ '@timestamp': { order: 'desc', unmapped_type: 'date' } }],
+        query: {
+            bool: {
+                filter: [
+                    { range: { '@timestamp': { gte: 'now-7d', lte: 'now' } } },
+                    anyTermInsensitive('wazuh.rule.level', FINDING_LEVELS),
+                    ...agentFilter(agentId),
+                ],
+            },
+        },
+    };
+
+    return parseFindingsResponse(await indexerSearch(config, FINDINGS_INDEX, query));
+}
+
+/** Counts per agent and level. One bucket per agent, up to 5000 agents. */
+export function parseFindingsCounts(raw: unknown): WazuhCountsData {
+    const root = asRecord(raw);
+    const aggregation = asRecord(asRecord(root?.aggregations)?.by_agent);
+    const meta = readIndexMeta(root, aggregation);
+    const buckets = Array.isArray(aggregation?.buckets) ? aggregation.buckets : [];
+
+    const byAgent = new Map<string, { critical: number; high: number }>();
+    for (const item of buckets) {
+        const bucket = asRecord(item);
+        const agentId = cleanText(bucket?.key, 8);
+        if (!agentId) continue;
+        byAgent.set(agentId, {
+            critical: numberOrZero(asRecord(bucket?.critical)?.doc_count),
+            high: numberOrZero(asRecord(bucket?.high)?.doc_count),
+        });
+    }
+    return { ...meta, byAgent };
+}
+
+export async function fetchWazuhFindingsCounts(
+    config: WazuhConfig,
+    agentId: string | null = null
+): Promise<WazuhCountsData> {
+    const query = {
+        size: 0,
+        query: {
+            bool: {
+                filter: [
+                    { range: { '@timestamp': { gte: 'now-7d', lte: 'now' } } },
+                    ...agentFilter(agentId),
+                ],
+            },
+        },
+        aggs: {
+            by_agent: {
+                terms: { field: 'wazuh.agent.id', size: AGENT_AGG_SIZE },
+                aggs: {
+                    critical: { filter: termInsensitive('wazuh.rule.level', 'critical') },
+                    high: { filter: termInsensitive('wazuh.rule.level', 'high') },
+                },
+            },
+        },
+    };
+
+    return parseFindingsCounts(await indexerSearch(config, FINDINGS_INDEX, query));
+}
+
+// ==================== vulnerabilities ====================
+
+export interface WazuhVulnerabilityResult {
+    packages: WazuhVulnerablePackage[];
+}
+
+function severityLevel(value: unknown): WazuhLevel | null {
+    return asLevel(value);
+}
+
+/**
+ * Parses the vulnerability aggregation (agent -> package). Every value comes
+ * from the indexer and is checked before use.
+ */
+export function parseVulnerabilitiesResponse(raw: unknown): WazuhVulnerabilityResult {
+    const root = asRecord(raw);
+    const aggregations = asRecord(root?.aggregations);
+    const byAgent = asRecord(aggregations?.by_agent);
+    const agentBuckets = Array.isArray(byAgent?.buckets) ? byAgent.buckets : [];
+
+    const packages: WazuhVulnerablePackage[] = [];
+    for (const item of agentBuckets) {
+        const agentBucket = asRecord(item);
+        const agentId = cleanText(agentBucket?.key, 8);
+        if (!agentId) continue;
+
+        const packageAgg = asRecord(agentBucket?.by_package);
+        const packageBuckets = Array.isArray(packageAgg?.buckets) ? packageAgg.buckets : [];
+        for (const entry of packageBuckets) {
+            const bucket = asRecord(entry);
+            if (!bucket) continue;
+            const packageName = cleanText(bucket.key, MAX_TEXT);
+            if (!packageName) continue;
+
+            const severityBuckets = asRecord(bucket?.worst_severity);
+            const severities = Array.isArray(severityBuckets?.buckets)
+                ? severityBuckets.buckets
+                : [];
+            let worst: WazuhLevel | null = null;
+            for (const severity of severities) {
+                const row = asRecord(severity);
+                const level = severityLevel(row?.key);
+                if (!level) continue;
+                if (worst === null || LEVEL_RANK[level] < LEVEL_RANK[worst]) worst = level;
+            }
+
+            const cveBuckets = asRecord(bucket?.cves);
+            const cves = Array.isArray(cveBuckets?.buckets) ? cveBuckets.buckets : [];
+            const cveIds: string[] = [];
+            for (const cve of cves) {
+                const id = cleanText(asRecord(cve)?.key, 40);
+                if (/^CVE-\d{4}-\d{4,}$/i.test(id) && !cveIds.includes(id)) cveIds.push(id);
+            }
+
+            const count = bucket?.doc_count;
+            packages.push({
+                agentId,
+                packageName,
+                packageVersion: parsePackageVersion(bucket),
+                worst: worst ?? 'low',
+                cveIds,
+                count:
+                    typeof count === 'number' && Number.isFinite(count) && count >= 0
+                        ? Math.trunc(count)
+                        : 0,
+            });
+        }
+    }
+
+    return { packages };
+}
+
+function parsePackageVersion(bucket: Record<string, unknown>): string {
+    const top = asRecord(bucket.version);
+    const hits = asRecord(top?.hits);
+    const rows = Array.isArray(hits?.hits) ? hits.hits : [];
+    const first = asRecord(rows[0]);
+    const source = asRecord(first?._source);
+    // _source is nested: { package: { version } }.
+    return cleanText(readPath(source, 'package.version'), 120);
+}
+
+/** Vulnerable packages for display: critical and high first, capped. */
+export async function fetchWazuhVulnerabilities(
+    config: WazuhConfig,
+    agentId: string | null = null
+): Promise<WazuhVulnerabilityResult> {
+    const query = {
+        size: 0,
+        query: {
+            bool: {
+                filter: [...agentFilter(agentId)],
+                should: [
+                    termInsensitive('vulnerability.severity', 'critical'),
+                    termInsensitive('vulnerability.severity', 'high'),
+                ],
+                minimum_should_match: 1,
+                must_not: [{ term: { 'vulnerability.under_evaluation': true } }],
+            },
+        },
+        aggs: {
+            by_agent: {
+                terms: { field: 'wazuh.agent.id', size: DISPLAY_AGENT_SIZE },
+                aggs: {
+                    by_package: {
+                        terms: { field: 'package.name', size: 50 },
+                        aggs: {
+                            worst_severity: {
+                                terms: { field: 'vulnerability.severity', size: 10 },
+                            },
+                            cves: { terms: { field: 'vulnerability.id', size: 50 } },
+                            version: {
+                                top_hits: {
+                                    size: 1,
+                                    _source: ['package.version'],
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    };
+
+    return parseVulnerabilitiesResponse(
+        await indexerSearch(config, VULNERABILITIES_INDEX, query)
+    );
+}
+
+/** Counts of critical/high **programs** per agent (cardinality of package.name). */
+export function parseVulnerabilityCounts(raw: unknown): WazuhCountsData {
+    const root = asRecord(raw);
+    const aggregation = asRecord(asRecord(root?.aggregations)?.by_agent);
+    const meta = readIndexMeta(root, aggregation);
+    const buckets = Array.isArray(aggregation?.buckets) ? aggregation.buckets : [];
+
+    const byAgent = new Map<string, { critical: number; high: number }>();
+    for (const item of buckets) {
+        const bucket = asRecord(item);
+        const agentId = cleanText(bucket?.key, 8);
+        if (!agentId) continue;
+        const critical = asRecord(asRecord(bucket?.critical)?.packages);
+        const high = asRecord(asRecord(bucket?.high)?.packages);
+        byAgent.set(agentId, {
+            critical: numberOrZero(critical?.value),
+            high: numberOrZero(high?.value),
+        });
+    }
+    return { ...meta, byAgent };
+}
+
+export async function fetchWazuhVulnerabilityCounts(
+    config: WazuhConfig,
+    agentId: string | null = null
+): Promise<WazuhCountsData> {
+    const query = {
+        size: 0,
+        query: {
+            bool: {
+                filter: [...agentFilter(agentId)],
+                must_not: [{ term: { 'vulnerability.under_evaluation': true } }],
+            },
+        },
+        aggs: {
+            by_agent: {
+                terms: { field: 'wazuh.agent.id', size: AGENT_AGG_SIZE },
+                aggs: {
+                    critical: {
+                        filter: termInsensitive('vulnerability.severity', 'critical'),
+                        aggs: { packages: { cardinality: { field: 'package.name' } } },
+                    },
+                    high: {
+                        filter: termInsensitive('vulnerability.severity', 'high'),
+                        aggs: { packages: { cardinality: { field: 'package.name' } } },
+                    },
+                },
+            },
+        },
+    };
+
+    return parseVulnerabilityCounts(
+        await indexerSearch(config, VULNERABILITIES_INDEX, query)
+    );
+}
+
+// ==================== inventory packages (evidence of monitoring) ====================
+
+export function parseInventoryAgents(raw: unknown): WazuhInventoryData {
+    const root = asRecord(raw);
+    const aggregation = asRecord(asRecord(root?.aggregations)?.by_agent);
+    const meta = readIndexMeta(root, aggregation);
+    const buckets = Array.isArray(aggregation?.buckets) ? aggregation.buckets : [];
+
+    const agents = new Set<string>();
+    for (const item of buckets) {
+        const agentId = cleanText(asRecord(item)?.key, 8);
+        if (agentId) agents.add(agentId);
+    }
+    return { ...meta, agents };
+}
+
+export async function fetchWazuhInventoryAgents(
+    config: WazuhConfig,
+    agentId: string | null = null
+): Promise<WazuhInventoryData> {
+    const query = {
+        size: 0,
+        query: { bool: { filter: [...agentFilter(agentId)] } },
+        aggs: {
+            by_agent: {
+                terms: { field: 'wazuh.agent.id', size: AGENT_AGG_SIZE },
+            },
+        },
+    };
+
+    return parseInventoryAgents(
+        await indexerSearch(config, INVENTORY_PACKAGES_INDEX, query)
+    );
+}
+
+// ==================== SCA ====================
+
+/** Parses failed SCA checks. */
+export function parseScaResponse(raw: unknown): WazuhFailedCheck[] {
+    const root = asRecord(raw);
+    const hits = asRecord(root?.hits);
+    const documents = Array.isArray(hits?.hits) ? hits.hits : [];
+
+    const checks: WazuhFailedCheck[] = [];
+    for (const document of documents) {
+        const row = asRecord(document);
+        const source = asRecord(row?._source);
+        if (!row || !source) continue;
+
+        const agentId = cleanText(readPath(source, 'wazuh.agent.id'), 8);
+        const checkId = cleanText(readPath(source, 'check.id'), 80);
+        const title = cleanText(readPath(source, 'check.name'), MAX_TEXT);
+        if (!agentId || !checkId) continue;
+
+        checks.push({
+            agentId,
+            checkId,
+            title,
+            remediation: cleanText(readPath(source, 'check.remediation'), MAX_TEXT),
+        });
+    }
+    return checks;
+}
+
+/** Failed configuration checks. Stored values are "Failed", hence case-insensitive. */
+export async function fetchWazuhSca(
+    config: WazuhConfig,
+    agentId: string | null = null
+): Promise<WazuhFailedCheck[]> {
+    const query = {
+        size: MAX_CHECKS,
+        _source: ['wazuh.agent.id', 'check.id', 'check.name', 'check.remediation'],
+        query: {
+            bool: {
+                filter: [
+                    termInsensitive('check.result', 'Failed'),
+                    ...agentFilter(agentId),
+                ],
+            },
+        },
+    };
+    return parseScaResponse(await indexerSearch(config, SCA_INDEX, query));
+}
+
+// ==================== shared light calculation ====================
+
+export interface WazuhAgentLightData {
+    status: WazuhAgentStatus;
+    lastSeen: number | null;
+    now: number;
+    indexerConfigured: boolean;
+    agentId: string;
+    findings: WazuhCountsData;
+    vulnerabilities: WazuhCountsData;
+    inventory: WazuhInventoryData;
+}
+
+export interface WazuhAgentLightResult {
+    light: WazuhLight;
+    hasIndexerData: boolean;
+    sentenceKey: string;
+    sentenceCount: number;
+    criticalFindings: number;
+    highFindings: number;
+    criticalVulnerabilities: number;
+    highVulnerabilities: number;
+}
+
+/**
+ * One calculation for overview and detail. Data is missing when an index is
+ * absent, when Wazuh does not inventory the agent (no package document), or
+ * when a capped/incomplete answer has no bucket for this agent.
+ */
+export function computeWazuhAgentLight(data: WazuhAgentLightData): WazuhAgentLightResult {
+    const ownFindings = data.findings.byAgent.get(data.agentId) ?? null;
+    const ownVulnerabilities = data.vulnerabilities.byAgent.get(data.agentId) ?? null;
+
+    const missingIndex =
+        !data.findings.present || !data.vulnerabilities.present || !data.inventory.present;
+    const incomplete =
+        data.findings.incomplete || data.vulnerabilities.incomplete || data.inventory.incomplete;
+    const inventoried = data.inventory.agents.has(data.agentId);
+
+    // A missing index, no inventory document for the agent, or no indexer at
+    // all means "no data" and never green. Known findings still count: a
+    // critical one must stay visible although other data is missing.
+    const hasIndexerData =
+        data.indexerConfigured && !missingIndex && inventoried && !incomplete;
+
+    const criticalFindings = ownFindings?.critical ?? 0;
+    const highFindings = ownFindings?.high ?? 0;
+    const criticalVulnerabilities = ownVulnerabilities?.critical ?? 0;
+    const highVulnerabilities = ownVulnerabilities?.high ?? 0;
+
+    const lightInput = {
+        status: data.status,
+        lastSeen: data.lastSeen,
+        now: data.now,
+        indexerConfigured: data.indexerConfigured,
+        hasIndexerData,
+        criticalFindings,
+        highFindings,
+        criticalVulnerabilities,
+        highVulnerabilities,
+    };
+    const sentence = wazuhAgentSentence(lightInput);
+
+    return {
+        light: wazuhLight(lightInput),
+        hasIndexerData,
+        sentenceKey: sentence.key,
+        sentenceCount: sentence.count,
+        criticalFindings,
+        highFindings,
+        criticalVulnerabilities,
+        highVulnerabilities,
+    };
+}
+
+// ==================== overview ====================
+
+export interface WazuhOverviewAgent extends WazuhAgent {
+    light: WazuhLight;
+    hasIndexerData: boolean;
+    sentenceKey: string;
+    sentenceCount: number;
+    criticalFindings: number;
+    highFindings: number;
+    criticalVulnerabilities: number;
+    highVulnerabilities: number;
+}
+
+export interface WazuhOverview {
+    generatedAt: number;
+    manager: WazuhPartResult;
+    indexer: WazuhPartResult & { configured: boolean };
+    agents: WazuhOverviewAgent[];
+    counts: {
+        agents: number;
+        red: number;
+        yellow: number;
+        green: number;
+        grey: number;
+        criticalFindings: number;
+        highFindings: number;
+        criticalVulnerabilities: number;
+        highVulnerabilities: number;
+    };
+    topFindings: WazuhFinding[];
+    vulnerablePackages: WazuhVulnerablePackage[];
+    failedChecks: WazuhFailedCheck[];
+}
+
+interface OverviewCacheEntry {
+    key: string;
+    at: number;
+    data: WazuhOverview;
+}
+
+const OVERVIEW_MAX_AGE_MS = 60 * 1000;
+
+let overviewCache: OverviewCacheEntry | null = null;
+let overviewInflight: { key: string; promise: Promise<WazuhOverview> } | null = null;
+
+function lightCounts(): Record<WazuhLight, number> {
+    return { red: 0, yellow: 0, green: 0, grey: 0 };
+}
+
+function byWorst(a: WazuhVulnerablePackage, b: WazuhVulnerablePackage): number {
+    return LEVEL_RANK[a.worst] - LEVEL_RANK[b.worst] || b.count - a.count;
+}
+
+function sumCounts(data: WazuhCountsData): { critical: number; high: number } {
+    let critical = 0;
+    let high = 0;
+    for (const counts of data.byAgent.values()) {
+        critical += counts.critical;
+        high += counts.high;
+    }
+    return { critical, high };
+}
+
+/** Loads manager + indexer and builds the cached overview. Failures stay per part. */
+export async function buildWazuhOverview(
+    config: WazuhConfig,
+    now: number = Date.now()
+): Promise<WazuhOverview> {
+    let manager = await testWazuhManager(config);
+    let agents: WazuhAgent[] = [];
+    if (manager.ok) {
+        try {
+            agents = await fetchWazuhAgents(config);
+        } catch (error) {
+            // A failing agent list is a manager failure, not "zero devices".
+            manager = { ok: false, code: toWazuhCode(error) };
+            agents = [];
+        }
+    }
+    const apiVersion = manager.ok ? manager.apiVersion : undefined;
+
+    const indexerConfiguredNow = indexerConfigured(config);
+    const notConfigured = () => Promise.reject(new WazuhError('not_configured'));
+    const [findingsCountsResult, vulnerabilitiesCountsResult, inventoryResult, findingsResult, vulnerabilitiesResult, scaResult] =
+        await Promise.allSettled([
+            indexerConfiguredNow ? fetchWazuhFindingsCounts(config) : notConfigured(),
+            indexerConfiguredNow ? fetchWazuhVulnerabilityCounts(config) : notConfigured(),
+            indexerConfiguredNow ? fetchWazuhInventoryAgents(config) : notConfigured(),
+            indexerConfiguredNow ? fetchWazuhFindings(config) : notConfigured(),
+            indexerConfiguredNow ? fetchWazuhVulnerabilities(config) : notConfigured(),
+            indexerConfiguredNow ? fetchWazuhSca(config) : notConfigured(),
+        ]);
+
+    const findingsCounts =
+        findingsCountsResult.status === 'fulfilled'
+            ? findingsCountsResult.value
+            : emptyCountsData();
+    const vulnerabilityCounts =
+        vulnerabilitiesCountsResult.status === 'fulfilled'
+            ? vulnerabilitiesCountsResult.value
+            : emptyCountsData();
+    const inventory =
+        inventoryResult.status === 'fulfilled' ? inventoryResult.value : emptyInventoryData();
+    const findings = findingsResult.status === 'fulfilled' ? findingsResult.value : null;
+    const vulnerabilities =
+        vulnerabilitiesResult.status === 'fulfilled' ? vulnerabilitiesResult.value : null;
+    const failedChecks = scaResult.status === 'fulfilled' ? scaResult.value : [];
+    const packages = vulnerabilities?.packages ?? [];
+
+    const rejected = [
+        findingsCountsResult,
+        vulnerabilitiesCountsResult,
+        inventoryResult,
+        findingsResult,
+        vulnerabilitiesResult,
+        scaResult,
+    ].find(result => result.status === 'rejected');
+    const dataQueriesOk =
+        findingsCountsResult.status === 'fulfilled' &&
+        vulnerabilitiesCountsResult.status === 'fulfilled' &&
+        inventoryResult.status === 'fulfilled';
+    const indexerOk = indexerConfiguredNow && dataQueriesOk;
+    const indexerCode: WazuhErrorCode = !indexerConfiguredNow
+        ? 'not_configured'
+        : rejected && rejected.status === 'rejected'
+          ? toWazuhCode(rejected.reason)
+          : 'invalid_response';
+
+    const lights = lightCounts();
+    const overviewAgents: WazuhOverviewAgent[] = agents.map(agent => {
+        const lightData = computeWazuhAgentLight({
+            status: agent.status,
+            lastSeen: agent.lastSeen,
+            now,
+            indexerConfigured: indexerConfiguredNow,
+            agentId: agent.id,
+            findings: findingsCounts,
+            vulnerabilities: vulnerabilityCounts,
+            inventory,
+        });
+        lights[lightData.light] += 1;
+        return { ...agent, ...lightData };
+    });
+
+    overviewAgents.sort((a, b) => {
+        const order: Record<WazuhLight, number> = { red: 0, yellow: 1, grey: 2, green: 3 };
+        return order[a.light] - order[b.light] || a.name.localeCompare(b.name);
+    });
+
+    const topFindings = (findings?.findings ?? [])
+        .slice()
+        .sort((a, b) => b.time - a.time)
+        .slice(0, 50);
+    const findingTotals = sumCounts(findingsCounts);
+    const vulnerabilityTotals = sumCounts(vulnerabilityCounts);
+
+    return {
+        generatedAt: now,
+        manager: apiVersion ? { ok: true, apiVersion } : manager,
+        indexer: {
+            configured: indexerConfiguredNow,
+            ...(indexerOk ? { ok: true } : { ok: false, code: indexerCode }),
+        },
+        agents: overviewAgents,
+        counts: {
+            agents: overviewAgents.length,
+            ...lights,
+            criticalFindings: findingTotals.critical,
+            highFindings: findingTotals.high,
+            criticalVulnerabilities: vulnerabilityTotals.critical,
+            highVulnerabilities: vulnerabilityTotals.high,
+        },
+        topFindings,
+        vulnerablePackages: packages.slice().sort(byWorst).slice(0, 50),
+        failedChecks: failedChecks.slice(0, 200),
+    };
+}
+
+/**
+ * The overview, cached for 60 s in memory. Concurrent requests share one
+ * fetch; a config change starts a new entry.
+ */
+export async function loadWazuhOverview(
+    config: WazuhConfig,
+    now: number = Date.now()
+): Promise<WazuhOverview> {
+    const key = configKey(config);
+    if (overviewCache && overviewCache.key === key && now - overviewCache.at < OVERVIEW_MAX_AGE_MS) {
+        return overviewCache.data;
+    }
+    if (overviewInflight && overviewInflight.key === key) return overviewInflight.promise;
+
+    const promise = buildWazuhOverview(config, now)
+        .then(data => {
+            overviewCache = { key, at: now, data };
+            return data;
+        })
+        .finally(() => {
+            if (overviewInflight && overviewInflight.key === key) overviewInflight = null;
+        });
+
+    overviewInflight = { key, promise };
+    return promise;
+}
+
+/**
+ * Never blocks a caller: returns the cached overview when it is fresh enough,
+ * otherwise starts a refresh in the background. Used by the device list, which
+ * must stay fast when Wazuh is slow.
+ */
+export function peekWazuhOverview(
+    config: WazuhConfig,
+    now: number = Date.now()
+): WazuhOverview | null {
+    const key = configKey(config);
+    if (overviewCache && overviewCache.key === key && now - overviewCache.at < OVERVIEW_MAX_AGE_MS) {
+        return overviewCache.data;
+    }
+    if (!overviewInflight || overviewInflight.key !== key) {
+        void loadWazuhOverview(config, now).catch(() => undefined);
+    }
+    return overviewCache?.key === key ? overviewCache.data : null;
+}
+
+/** Only for tests: forget the cached token and overview. */
+export function resetWazuhCaches(): void {
+    cachedToken = null;
+    overviewCache = null;
+    overviewInflight = null;
+}
+
+export interface WazuhAgentDetail {
+    agent: WazuhAgent;
+    light: WazuhLight;
+    hasIndexerData: boolean;
+    findings: WazuhFinding[];
+    vulnerabilities: WazuhVulnerablePackage[];
+    failedChecks: WazuhFailedCheck[];
+    findingsCode: WazuhErrorCode | null;
+    vulnerabilitiesCode: WazuhErrorCode | null;
+    scaCode: WazuhErrorCode | null;
+}
+
+/** One agent plus its findings, vulnerable packages and failed checks. */
+export async function loadWazuhAgentDetail(
+    config: WazuhConfig,
+    agentId: string,
+    now: number = Date.now()
+): Promise<WazuhAgentDetail | null> {
+    if (!/^\d{1,8}$/.test(agentId)) return null;
+
+    const agents = await fetchWazuhAgents(config);
+    const agent = agents.find(entry => entry.id === agentId);
+    if (!agent) return null;
+
+    const indexerConfiguredNow = indexerConfigured(config);
+    const notConfigured = () => Promise.reject(new WazuhError('not_configured'));
+    const [findingsCountsResult, vulnerabilitiesCountsResult, inventoryResult, findingsResult, vulnerabilitiesResult, scaResult] =
+        await Promise.allSettled([
+            indexerConfiguredNow ? fetchWazuhFindingsCounts(config, agentId) : notConfigured(),
+            indexerConfiguredNow
+                ? fetchWazuhVulnerabilityCounts(config, agentId)
+                : notConfigured(),
+            indexerConfiguredNow ? fetchWazuhInventoryAgents(config, agentId) : notConfigured(),
+            indexerConfiguredNow ? fetchWazuhFindings(config, agentId) : notConfigured(),
+            indexerConfiguredNow ? fetchWazuhVulnerabilities(config, agentId) : notConfigured(),
+            indexerConfiguredNow ? fetchWazuhSca(config, agentId) : notConfigured(),
+        ]);
+
+    const findingsCounts =
+        findingsCountsResult.status === 'fulfilled'
+            ? findingsCountsResult.value
+            : emptyCountsData();
+    const vulnerabilityCounts =
+        vulnerabilitiesCountsResult.status === 'fulfilled'
+            ? vulnerabilitiesCountsResult.value
+            : emptyCountsData();
+    const inventory =
+        inventoryResult.status === 'fulfilled' ? inventoryResult.value : emptyInventoryData();
+    const findings = findingsResult.status === 'fulfilled' ? findingsResult.value.findings : [];
+    const vulnerabilities =
+        vulnerabilitiesResult.status === 'fulfilled'
+            ? vulnerabilitiesResult.value.packages
+            : [];
+    const failedChecks = scaResult.status === 'fulfilled' ? scaResult.value : [];
+
+    // Same calculation and the same count source as the overview.
+    const lightData = computeWazuhAgentLight({
+        status: agent.status,
+        lastSeen: agent.lastSeen,
+        now,
+        indexerConfigured: indexerConfiguredNow,
+        agentId: agent.id,
+        findings: findingsCounts,
+        vulnerabilities: vulnerabilityCounts,
+        inventory,
+    });
+
+    return {
+        agent,
+        light: lightData.light,
+        hasIndexerData: lightData.hasIndexerData,
+        findings,
+        vulnerabilities,
+        failedChecks,
+        findingsCode:
+            findingsResult.status === 'rejected'
+                ? toWazuhCode(findingsResult.reason)
+                : findingsCountsResult.status === 'rejected'
+                  ? toWazuhCode(findingsCountsResult.reason)
+                  : null,
+        vulnerabilitiesCode:
+            vulnerabilitiesResult.status === 'rejected'
+                ? toWazuhCode(vulnerabilitiesResult.reason)
+                : vulnerabilitiesCountsResult.status === 'rejected'
+                  ? toWazuhCode(vulnerabilitiesCountsResult.reason)
+                  : null,
+        scaCode: scaResult.status === 'rejected' ? toWazuhCode(scaResult.reason) : null,
+    };
+}
+
+/** Exposed for the device list: only active agents get a light there. */
+export function agentLightByAddress(
+    overview: WazuhOverview
+): Map<string, { light: WazuhLight; name: string }> {
+    const result = new Map<string, { light: WazuhLight; name: string }>();
+    for (const agent of overview.agents) {
+        if (agent.status !== 'active' || !agent.ip) continue;
+        if (!result.has(agent.ip)) result.set(agent.ip, { light: agent.light, name: agent.name });
+    }
+    return result;
+}

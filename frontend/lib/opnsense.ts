@@ -1,8 +1,10 @@
-﻿/**
+﻿/* eslint-disable @typescript-eslint/no-explicit-any */
+/**
  * OPNsense API Client for DHCP Leases
  */
 
 import https from 'node:https';
+import { isIP } from 'node:net';
 
 export interface DHCPLease {
     address: string;
@@ -21,6 +23,20 @@ export interface OPNsenseConfig {
     secret: string;
     backend: 'kea' | 'dnsmasq';
     skip_ssl_verify?: boolean;
+    /** Firewall alias for device blocks. '' or absent = feature off. */
+    blockAlias?: string;
+}
+
+/** One row of the OPNsense ARP table. Every field is untrusted input. */
+export interface ArpEntry {
+    mac: string;
+    ip: string;
+    intf: string;
+    intf_description: string;
+    expired: boolean;
+    permanent: boolean;
+    manufacturer: string;
+    hostname: string;
 }
 
 const REQUEST_TIMEOUT_MS = 15000;
@@ -28,6 +44,17 @@ const REQUEST_TIMEOUT_MS = 15000;
 interface RawResponse {
     status: number;
     body: string;
+}
+
+/** An OPNsense answer with a non-2xx status; `status` stays machine readable. */
+export class OpnsenseApiError extends Error {
+    status: number;
+
+    constructor(status: number, message: string) {
+        super(message);
+        this.name = 'OpnsenseApiError';
+        this.status = status;
+    }
 }
 
 /**
@@ -131,7 +158,8 @@ async function opnsenseFetch(config: OPNsenseConfig, endpoint: string, options: 
             const errorHint = res.body.includes('tp-link')
                 ? ' (Warning: Request seems to be hitting a TP-Link device instead of OPNsense!)'
                 : '';
-            throw new Error(
+            throw new OpnsenseApiError(
+                res.status,
                 `OPNsense API error: ${res.status} at ${url}${errorHint} - ${res.body.substring(0, 200)}`
             );
         }
@@ -152,7 +180,10 @@ async function opnsenseFetch(config: OPNsenseConfig, endpoint: string, options: 
         if (text.includes('tp-link')) {
             errorHint = ' (Warning: Request seems to be hitting a TP-Link device instead of OPNsense!)';
         }
-        throw new Error(`OPNsense API error: ${res.status} at ${url}${errorHint} - ${text.substring(0, 200)}`);
+        throw new OpnsenseApiError(
+            res.status,
+            `OPNsense API error: ${res.status} at ${url}${errorHint} - ${text.substring(0, 200)}`
+        );
     }
 
     return res.json();
@@ -189,6 +220,204 @@ export async function fetchFirewallLog(
         : `?limit=${limit}`;
 
     return opnsenseFetch(config, `/api/diagnostics/firewall/log${query}`);
+}
+
+/** Builds the read-only NetFlow path; the comma must be encoded as %2C. */
+export function buildFlowSourceTotalsPath(
+    fromSeconds: number,
+    toSeconds: number,
+    limit = 500
+): string {
+    const from = Math.max(0, Math.floor(fromSeconds));
+    const to = Math.max(0, Math.floor(toSeconds));
+    return `/api/diagnostics/networkinsight/top/FlowSourceAddrTotals/${from}/${to}/src_addr%2Cdirection/octets/${limit}?filter_field=direction&filter_value=in`;
+}
+
+/**
+ * NetFlow top talkers by source address, direction "in" = into the firewall
+ * (i.e. sent by the device). Read-only; the comma in the field list is encoded
+ * as %2C. The response is returned unparsed: the sensors module validates it.
+ */
+export async function fetchFlowSourceTotals(
+    config: OPNsenseConfig,
+    fromSeconds: number,
+    toSeconds: number,
+    limit = 500
+): Promise<unknown> {
+    return opnsenseFetch(config, buildFlowSourceTotalsPath(fromSeconds, toSeconds, limit));
+}
+
+function asText(value: unknown): string {
+    return typeof value === 'string' ? value.trim() : '';
+}
+
+function asObject(value: unknown): Record<string, unknown> | null {
+    return value !== null && typeof value === 'object' && !Array.isArray(value)
+        ? (value as Record<string, unknown>)
+        : null;
+}
+
+/**
+ * All port-forward rules of the OPNsense NAT page. The endpoint is read-only
+ * and uses the same request helper (and its per-request TLS switch) as the
+ * other calls. Pagination stops after 2000 rows; an incomplete or failed read
+ * throws, so a caller never overwrites a complete stored list with a partial
+ * one. A missing endpoint (older OPNsense) or a missing privilege surfaces as
+ * `OpnsenseApiError` with the HTTP status.
+ */
+export async function fetchPortForwardRules(config: OPNsenseConfig): Promise<unknown[]> {
+    const pageSize = 500;
+    const maxRows = 2000;
+    const rows: unknown[] = [];
+    let total: number | null = null;
+
+    for (let current = 1; current <= maxRows / pageSize; current++) {
+        const response: unknown = await opnsenseFetch(
+            config,
+            `/api/firewall/d_nat/search_rule?current=${current}&rowCount=${pageSize}`
+        );
+        const data = asObject(response);
+        if (!data || !Array.isArray(data.rows)) {
+            throw new Error('Unexpected port forward response');
+        }
+
+        rows.push(...data.rows);
+        if (typeof data.total === 'number' && Number.isFinite(data.total)) {
+            total = data.total;
+        }
+
+        if (data.rows.length < pageSize) break;
+        if (total !== null && rows.length >= total) break;
+    }
+
+    if (total !== null && total > maxRows) {
+        throw new Error('Port forward response is paged beyond the limit');
+    }
+    if (total !== null && rows.length < total) {
+        throw new Error('Port forward response is partial');
+    }
+
+    return rows.slice(0, maxRows);
+}
+
+
+/**
+ * ARP table of the firewall: the devices that actually answered on the LAN.
+ * `expired` rows are gone, `permanent` rows are the firewall's own addresses
+ * (a static DHCP reservation is NOT permanent, so it stays). A missing
+ * privilege only fails this one call.
+ */
+export async function fetchArpTable(config: OPNsenseConfig): Promise<ArpEntry[]> {
+    const response: unknown = await opnsenseFetch(
+        config,
+        '/api/diagnostics/interface/get_arp'
+    );
+
+    if (!Array.isArray(response)) {
+        throw new Error('Unexpected ARP response');
+    }
+
+    const entries: ArpEntry[] = [];
+    for (const item of response) {
+        const row = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+
+        const ip = asText(row.ip).replace(/^\[|\]$/g, '');
+        if (!ip || isIP(ip) === 0) continue;
+        if (row.expired === true) continue;
+        if (row.permanent === true) continue;
+
+        const mac = asText(row.mac);
+        if (!mac) continue;
+
+        entries.push({
+            mac,
+            ip,
+            intf: asText(row.intf),
+            intf_description: asText(row.intf_description),
+            expired: false,
+            permanent: false,
+            manufacturer: asText(row.manufacturer),
+            hostname: asText(row.hostname),
+        });
+    }
+
+    return entries;
+}
+
+// ==================== Firewall aliases ====================
+
+function aliasEndpoint(alias: string, action: 'add' | 'delete' | 'list'): string {
+    return `/api/firewall/alias_util/${action}/${encodeURIComponent(alias)}`;
+}
+
+/** Addresses currently stored in one alias. */
+export async function listAliasAddresses(
+    config: OPNsenseConfig,
+    alias: string
+): Promise<string[]> {
+    const response: unknown = await opnsenseFetch(config, aliasEndpoint(alias, 'list'));
+    const data =
+        response !== null && typeof response === 'object' && !Array.isArray(response)
+            ? (response as Record<string, unknown>)
+            : null;
+    if (!data || !Array.isArray(data.rows)) {
+        throw new Error('Unexpected alias response');
+    }
+    // A paged answer would silently look complete and then be written back.
+    if (typeof data.total === 'number' && Number.isFinite(data.total) && data.total > data.rows.length) {
+        throw new Error('Alias response is paged');
+    }
+
+    const addresses: string[] = [];
+    for (const item of data.rows) {
+        const row = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+        const address = asText(row.ip);
+        if (!address) continue;
+        if (!addresses.includes(address)) addresses.push(address);
+    }
+    return addresses;
+}
+
+/** Adds one address. Anything but `{ status: 'done' }` counts as a failure. */
+export async function addAliasAddress(
+    config: OPNsenseConfig,
+    alias: string,
+    address: string
+): Promise<void> {
+    const response: unknown = await opnsenseFetch(config, aliasEndpoint(alias, 'add'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ address }),
+    });
+
+    const status =
+        response !== null && typeof response === 'object' && !Array.isArray(response)
+            ? (response as Record<string, unknown>).status
+            : null;
+    if (status !== 'done') {
+        throw new Error('OPNsense alias add failed');
+    }
+}
+
+/** Removes one address. Anything but `{ status: 'done' }` is a failure. */
+export async function removeAliasAddress(
+    config: OPNsenseConfig,
+    alias: string,
+    address: string
+): Promise<void> {
+    const response: unknown = await opnsenseFetch(config, aliasEndpoint(alias, 'delete'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ address }),
+    });
+
+    const status =
+        response !== null && typeof response === 'object' && !Array.isArray(response)
+            ? (response as Record<string, unknown>).status
+            : null;
+    if (status !== 'done') {
+        throw new Error('OPNsense alias delete failed');
+    }
 }
 
 /**

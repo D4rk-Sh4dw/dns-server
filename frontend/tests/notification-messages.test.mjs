@@ -267,6 +267,14 @@ test('uses German and English type wording for every incident type', () => {
             'Fehlgeschlagene Anmeldungen am Dashboard',
             'Failed dashboard logins',
         ],
+        newOpenPort: ['Neuer offener Port', 'New open port'],
+        certificateExpiring: ['Zertifikat läuft ab', 'Certificate expiring'],
+        newPortForward: ['Neue Portweiterleitung', 'New port forward'],
+        danglingDns: ['Verwaister DNS-Eintrag', 'Dangling DNS record'],
+        newCertificate: [
+            'Neues Zertifikat für deine Domain',
+            'New certificate for your domain',
+        ],
     };
 
     for (const [type, [german, english]] of Object.entries(cases)) {
@@ -331,4 +339,15 @@ test('strips control characters from security incident fields', () => {
     assert.ok(!/[\u0000-\u001F\u007F-\u009F]/.test(rendered.title));
     assert.ok(!/[\u0000-\u001F\u007F-\u009F]/.test(rendered.message));
     assert.match(rendered.message, /evil name \[31m/);
+});
+
+test('a successful login after failures is named as such', () => {
+    const incident = {
+        type: 'syslogLogin', severity: 'high', deviceName: 'nas',
+        ip: '192.168.1.40', subject: '10.0.0.5', count: 1,
+    };
+    const text = severity =>
+        renderMessage({ kind: 'securityIncident', incidents: [{ ...incident, severity }] }, 'de').message;
+    assert.match(text('high'), /erfolgreiche Anmeldung nach vielen Fehlversuchen von 10\.0\.0\.5/);
+    assert.doesNotMatch(text('medium'), /erfolgreiche/);
 });

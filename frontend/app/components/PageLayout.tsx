@@ -43,23 +43,31 @@ interface PageHeaderProps {
     actions?: ReactNode;
     /** Tightens the vertical padding (matches the compact Stream header) */
     dense?: boolean;
+    /** Let a long subtitle wrap instead of cutting it with an ellipsis. */
+    wrapSubtitle?: boolean;
+    /** Let the title wrap too (keeps long page names readable at 375 px). */
+    wrapTitle?: boolean;
 }
 
 /**
  * Sticky page header matching the Live Stream aesthetic.
  * Use as the `header` prop of <PageLayout />.
  */
-export function PageHeader({ icon, title, subtitle, actions, dense }: PageHeaderProps) {
+export function PageHeader({ icon, title, subtitle, actions, dense, wrapSubtitle = false, wrapTitle = false }: PageHeaderProps) {
     return (
-        <div className={`flex items-center justify-between gap-4 ${dense ? 'px-6 py-3' : 'px-4 md:px-6 py-4'}`}>
+        <div className={`flex items-center justify-between gap-4 ${wrapTitle ? 'flex-wrap' : ''} ${dense ? 'px-6 py-3' : 'px-4 md:px-6 py-4'}`}>
             <div className="flex items-center gap-3 min-w-0">
                 {icon && <div className="flex-shrink-0 text-blue-400">{icon}</div>}
                 <div className="min-w-0">
-                    <h1 className={`${dense ? 'text-lg' : 'text-xl md:text-2xl'} font-semibold text-white truncate`}>
+                    <h1 className={`${dense ? 'text-lg' : 'text-xl md:text-2xl'} font-semibold text-white ${wrapTitle ? 'whitespace-normal break-words' : 'truncate'}`}>
                         {title}
                     </h1>
                     {subtitle && (
-                        <p className="text-gray-400 text-xs md:text-sm mt-0.5 truncate">
+                        <p
+                            className={`text-gray-400 text-xs md:text-sm mt-0.5 ${
+                                wrapSubtitle ? 'whitespace-normal break-words' : 'truncate'
+                            }`}
+                        >
                             {subtitle}
                         </p>
                     )}

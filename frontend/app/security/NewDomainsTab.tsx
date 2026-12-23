@@ -2,9 +2,10 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, Globe, Stethoscope } from 'lucide-react';
+import { AlertTriangle, Ban, Globe, MonitorSmartphone, Stethoscope } from 'lucide-react';
 
 import { Badge, Button, Card, DataTable, EmptyState, Input, Skeleton, type DataColumn } from '../components/ui';
+import BlockDialog from '../../components/BlockDialog';
 import { useTranslation } from '@/lib/i18n-context';
 import type { NewDomainEntry, SecurityConfig, SecurityOverview } from './types';
 import { absoluteTime, relativeTime, truncate } from './helpers';
@@ -14,6 +15,9 @@ interface NewDomainsTabProps {
     config: SecurityConfig | null;
     loading: boolean;
     error: string | null;
+    /** Keys that exist in the inventory; only those get an open button. */
+    deviceKeys: ReadonlySet<string> | null;
+    onReload: () => Promise<void>;
     onOpenSettings: () => void;
 }
 
@@ -22,10 +26,13 @@ export default function NewDomainsTab({
     config,
     loading,
     error,
+    deviceKeys,
+    onReload,
     onOpenSettings,
 }: NewDomainsTabProps) {
     const { t } = useTranslation();
     const [search, setSearch] = useState('');
+    const [blockDomain, setBlockDomain] = useState<string | null>(null);
 
     const domains = useMemo(() => overview?.newDomains ?? [], [overview]);
 
@@ -78,16 +85,35 @@ export default function NewDomainsTab({
         },
         {
             key: 'actions',
-            header: t('security.incidents.diagnose'),
+            header: t('security.domains.col_actions'),
             className: 'whitespace-nowrap text-right',
             render: entry => (
-                <Link
-                    href={`/diagnose?domain=${encodeURIComponent(entry.domain)}`}
-                    className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs text-blue-300 transition-colors hover:bg-blue-900/30"
-                >
-                    <Stethoscope size={12} />
-                    {t('security.incidents.diagnose')}
-                </Link>
+                <div className="flex flex-wrap items-center justify-end gap-1">
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        icon={<Ban size={12} />}
+                        onClick={() => setBlockDomain(entry.domain)}
+                    >
+                        {t('blocks.create_domain')}
+                    </Button>
+                    <Link
+                        href={`/diagnose?domain=${encodeURIComponent(entry.domain)}`}
+                        className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs text-blue-300 transition-colors hover:bg-blue-900/30"
+                    >
+                        <Stethoscope size={12} />
+                        {t('security.incidents.diagnose')}
+                    </Link>
+                    {deviceKeys?.has(entry.deviceKey) && (
+                        <Link
+                            href={`/devices?device=${encodeURIComponent(entry.deviceKey)}`}
+                            className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs text-blue-300 transition-colors hover:bg-blue-900/30"
+                        >
+                            <MonitorSmartphone size={12} />
+                            {t('devices.open_device')}
+                        </Link>
+                    )}
+                </div>
             ),
         },
     ];
@@ -175,6 +201,18 @@ export default function NewDomainsTab({
                     }
                 />
             </Card>
+
+            {blockDomain && (
+                <BlockDialog
+                    open
+                    kind="domain"
+                    target={blockDomain}
+                    label={blockDomain}
+                    internetAvailable
+                    onClose={() => setBlockDomain(null)}
+                    onCreated={onReload}
+                />
+            )}
         </div>
     );
 }

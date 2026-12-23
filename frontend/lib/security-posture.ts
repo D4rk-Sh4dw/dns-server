@@ -259,24 +259,13 @@ async function collectFilters(): Promise<PostureFilter[] | null> {
 }
 
 async function collectOpnsense(): Promise<{ configured: boolean; skipSslVerify: boolean } | null> {
-    const fs = await import('node:fs/promises');
-    const { existsSync } = await import('node:fs');
-    const path = await import('node:path');
-
-    const candidates = ['/app/config_mount/opnsense.json'];
-    candidates.push(path.resolve(process.cwd(), '..', 'config', 'opnsense.json'));
-
-    for (const candidate of candidates) {
-        if (!existsSync(candidate)) continue;
-        const raw = await fs.readFile(candidate, 'utf-8');
-        const data = asRecord(JSON.parse(raw) as unknown);
-        if (!data) return null;
-        return {
-            configured: typeof data.url === 'string' && data.url.length > 0,
-            skipSslVerify: data.skip_ssl_verify === true,
-        };
-    }
-    return { configured: false, skipSslVerify: false };
+    // Dynamic import: this module must stay loadable without runtime imports.
+    const { loadOpnsenseConfig } = await import('./opnsense-config');
+    const config = await loadOpnsenseConfig();
+    return {
+        configured: config !== null,
+        skipSslVerify: config?.skip_ssl_verify === true,
+    };
 }
 
 /**

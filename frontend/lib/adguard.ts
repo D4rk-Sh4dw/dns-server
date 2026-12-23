@@ -515,6 +515,61 @@ export async function getAllProtectionStatus() {
     };
 }
 
+// ==================== Access lists ====================
+// AdGuard keeps three lists: allowed_clients, disallowed_clients and
+// blocked_hosts. There is no "disallowed_services" field. Every write must
+// send all three back unchanged, otherwise a device block would silently wipe
+// the user's own hosts and client rules.
+
+export interface AdGuardAccessList {
+    allowed_clients: string[];
+    disallowed_clients: string[];
+    blocked_hosts: string[];
+}
+
+/**
+ * AdGuard always returns all three lists. A missing key or a non-string entry
+ * means the answer is incomplete, and writing an incomplete list back would
+ * delete the user's rules.
+ */
+function readAccessListField(source: Record<string, unknown>, key: string): string[] {
+    if (!Object.prototype.hasOwnProperty.call(source, key)) {
+        throw new Error('Incomplete access list response');
+    }
+    const value = source[key];
+    if (!Array.isArray(value) || !value.every(item => typeof item === 'string')) {
+        throw new Error('Incomplete access list response');
+    }
+    return [...value];
+}
+
+export async function getAccessList(): Promise<AdGuardAccessList> {
+    const response = await adguardFetch('/control/access/list');
+    if (response === null || typeof response !== 'object' || Array.isArray(response)) {
+        throw new Error('Incomplete access list response');
+    }
+    const data = response as Record<string, unknown>;
+
+    return {
+        allowed_clients: readAccessListField(data, 'allowed_clients'),
+        disallowed_clients: readAccessListField(data, 'disallowed_clients'),
+        blocked_hosts: readAccessListField(data, 'blocked_hosts'),
+    };
+}
+
+export async function setAccessList(list: AdGuardAccessList): Promise<void> {
+    // Exactly these three keys: anything else would replace a list AdGuard
+    // does not know here (or drop one it does).
+    await adguardFetch('/control/access/set', {
+        method: 'POST',
+        body: JSON.stringify({
+            allowed_clients: list.allowed_clients,
+            disallowed_clients: list.disallowed_clients,
+            blocked_hosts: list.blocked_hosts,
+        }),
+    });
+}
+
 // ==================== DHCP Management ====================
 export async function getDhcpStatus() {
     return adguardFetch('/control/dhcp/status');

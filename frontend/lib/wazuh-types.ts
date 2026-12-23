@@ -1,0 +1,97 @@
+// Data model of the Wazuh 5 connector. Types and constants only, so
+// `node --test` type stripping can load every consumer.
+
+export interface WazuhConfig {
+    /** Manager API, e.g. https://192.168.1.20:55000 */
+    apiUrl: string;
+    apiUser: string;
+    apiPassword: string;
+    /** Indexer, e.g. https://192.168.1.20:9200. '' = no findings/vulnerabilities. */
+    indexerUrl: string;
+    indexerUser: string;
+    indexerPassword: string;
+    /** PEM of the Wazuh root CA. Preferred over skipTlsVerify. */
+    caPem: string;
+    skipTlsVerify: boolean;
+    /** Address the agents dial; must be in the manager certificate. */
+    agentAddress: string;
+}
+
+export type WazuhErrorCode =
+    | 'not_configured'
+    | 'unreachable'
+    | 'tls_untrusted'
+    | 'tls_wrong_host'
+    | 'bad_credentials'
+    | 'missing_permission'
+    | 'unsupported_version'
+    | 'address_not_in_certificate'
+    | 'rate_limited'
+    | 'invalid_response';
+
+export type WazuhAgentStatus = 'active' | 'disconnected' | 'pending' | 'never_connected';
+export type WazuhPlatform = 'windows' | 'linux' | 'macos' | 'other';
+
+export interface WazuhAgent {
+    id: string;
+    name: string;
+    ip: string;
+    status: WazuhAgentStatus;
+    platform: WazuhPlatform;
+    osName: string;
+    version: string;
+    lastSeen: number | null;
+}
+
+export const WAZUH_LEVELS = ['critical', 'high', 'medium', 'low', 'info'] as const;
+export type WazuhLevel = (typeof WAZUH_LEVELS)[number];
+
+export interface WazuhFinding {
+    id: string;
+    time: number;
+    agentId: string;
+    agentName: string;
+    level: WazuhLevel;
+    /** Original English rule title; always shown in the details. */
+    title: string;
+    ruleId: string;
+    category: string;
+    /** MITRE technique ids, the key for the plain-language explanation. */
+    techniques: string[];
+}
+
+export interface WazuhVulnerablePackage {
+    agentId: string;
+    packageName: string;
+    packageVersion: string;
+    worst: WazuhLevel;
+    cveIds: string[];
+    count: number;
+}
+
+export interface WazuhFailedCheck {
+    agentId: string;
+    checkId: string;
+    title: string;
+    remediation: string;
+}
+
+/** The switches of the setup page. They map to one generated agent.conf. */
+export const WAZUH_FEATURES = [
+    'fileIntegrity', // <syscheck>
+    'watchDownloads', // realtime <directories> of the download folders
+    'rootkit', // <rootcheck>
+    'configCheck', // <sca>
+    'inventory', // <wodle name="syscollector">, needed for vulnerabilities
+    'docker', // <wodle name="docker-listener">, Linux only, default off
+] as const;
+export type WazuhFeature = (typeof WAZUH_FEATURES)[number];
+export type WazuhFeatureSettings = Record<WazuhFeature, boolean>;
+
+/**
+ * Who owns the agent.conf of the `default` group:
+ * - empty:   nothing in it, the dashboard may write
+ * - managed: exactly what the dashboard wrote last, may be replaced
+ * - foreign: edited by hand, the dashboard must never overwrite it
+ */
+export type WazuhConfigOwner = 'empty' | 'managed' | 'foreign';

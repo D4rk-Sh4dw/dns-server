@@ -67,6 +67,14 @@ The dashboard watches new DNS queries and reports suspicious behaviour under **S
 *   **Limits:** DNS monitoring cannot see devices that bypass your DNS server with hard-coded IP addresses. Such traffic only shows up when OPNsense is connected and logs the firewall rule.
 *   **Login lockout:** repeated failed logins are reported as a high incident, and the source address is locked for a while. Behind another reverse proxy the lockout applies to the proxy IP unless nginx is configured to pass the real client IP.
 *   **OPNsense setup:** to use the IDS and firewall detectors, create an API user with the privileges for IDS alerts and the firewall log, and enable logging on the firewall rule that blocks or redirects DNS traffic. The status of both detectors is shown under **Security → Settings**.
+*   **Netzprüfung:** the `/exposure` page only observes own-device ports, certificate expiry and the outside view (OPNsense port forwards, dangling DNS, certificate transparency) – setup: [docs/netzpruefung.md](docs/netzpruefung.md).
+*   **Fallen & Protokolle:** the `/sensors` page observes only: decoy ports (honeypot), login attacks in syslog and unusual uploads from OPNsense NetFlow, plus a weekly report over the existing notification channels – setup: [docs/fallen-und-protokolle.md](docs/fallen-und-protokolle.md).
+
+## Device protection (Wazuh)
+
+The dashboard can connect to a Wazuh 5 server and explain its findings in plain language under **Device protection (Wazuh)** (`/wazuh`). It shows a green, yellow, red or grey light per computer, lists known security holes of installed programs and explains what to do. Wazuh only watches: nothing is blocked.
+
+Setup, firewall advice and how to remove an agent: [docs/wazuh.md](docs/wazuh.md).
 
 ## Configuration
 
@@ -167,6 +175,8 @@ The following environment variables **must** be set in your `.env` file:
 - `ADGUARD_PASS` - AdGuard Home password
 - `TECHNITIUM_USER` - Technitium DNS admin username
 - `TECHNITIUM_PASSWORD` - Technitium DNS admin password
+
+Optional: `TZ` sets the container time zone used by the weekly report schedule (default `Europe/Berlin`).
 
 ### OPNsense Integration (Optional)
 

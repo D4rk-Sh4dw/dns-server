@@ -14,6 +14,14 @@ export const INCIDENT_TYPES = [
     'newDomainBurst', // many never-seen domains from one device within an hour
     'ids', // OPNsense Suricata alert
     'loginAttack', // repeated failed dashboard logins
+    'newOpenPort', // a new port opened on an own device
+    'certificateExpiring', // a watched certificate expires soon
+    'newPortForward', // a new or changed OPNsense port forward
+    'danglingDns', // a CNAME target answered NXDOMAIN twice
+    'newCertificate', // a new certificate in certificate transparency
+    'honeypotHit', // a connection to one of the dashboard honeypot ports
+    'syslogLogin', // failed or successful logins reported by syslog
+    'uploadSpike', // a device sent unusually many bytes through the firewall
 ] as const;
 export type IncidentType = (typeof INCIDENT_TYPES)[number];
 

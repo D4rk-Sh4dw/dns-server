@@ -41,6 +41,36 @@ export type TranslationKeys =
     | 'settings.import_desc'
     | 'settings.warning'
     | 'settings.select_file'
+    | 'settings.opnsense_title'
+    | 'settings.opnsense_hint'
+    | 'settings.opnsense_url'
+    | 'settings.opnsense_url_placeholder'
+    | 'settings.opnsense_backend'
+    | 'settings.opnsense_backend_kea'
+    | 'settings.opnsense_backend_dnsmasq'
+    | 'settings.opnsense_skip_ssl'
+    | 'settings.opnsense_api_key'
+    | 'settings.opnsense_api_secret'
+    | 'settings.opnsense_secret_saved'
+    | 'settings.opnsense_alias'
+    | 'settings.opnsense_alias_placeholder'
+    | 'settings.opnsense_alias_hint'
+    | 'settings.opnsense_test'
+    | 'settings.opnsense_testing'
+    | 'settings.opnsense_test_success'
+    | 'settings.opnsense_test_failed'
+    | 'settings.opnsense_save'
+    | 'settings.opnsense_saving'
+    | 'settings.opnsense_saved'
+    | 'settings.opnsense_save_failed'
+    | 'settings.opnsense_loading'
+    | 'settings.opnsense_load_failed'
+    | 'settings.opnsense_note'
+    | 'settings.opnsense_error.invalid_url'
+    | 'settings.opnsense_error.invalid_backend'
+    | 'settings.opnsense_error.invalid_alias'
+    | 'settings.opnsense_error.opnsense_not_configured'
+    | 'settings.opnsense_error.opnsense_unreachable'
     | 'dashboard.title'
     | 'dashboard.subtitle'
     | 'dashboard.total_queries'
@@ -757,6 +787,29 @@ export type TranslationKeys =
     | 'security.incident_type.ids_hint'
     | 'security.incident_type.loginAttack'
     | 'security.incident_type.loginAttack_hint'
+    | 'security.incident_type.newOpenPort'
+    | 'security.incident_type.newOpenPort_hint'
+    | 'security.incident_type.certificateExpiring'
+    | 'security.incident_type.certificateExpiring_hint'
+    | 'security.incident_type.newPortForward'
+    | 'security.incident_type.newPortForward_hint'
+    | 'security.incident_type.danglingDns'
+    | 'security.incident_type.danglingDns_hint'
+    | 'security.incident_type.newCertificate'
+    | 'security.incident_type.newCertificate_hint'
+    | 'security.incident_type.honeypotHit'
+    | 'security.incident_type.honeypotHit_hint'
+    | 'security.incident_type.syslogLogin'
+    | 'security.incident_type.syslogLogin_hint'
+    | 'security.incident_type.uploadSpike'
+    | 'security.incident_type.uploadSpike_hint'
+    | 'security.detail.sourceMasked'
+    | 'security.detail.sender'
+    | 'security.detail.service'
+    | 'security.detail.bytes'
+    | 'security.detail.median'
+    | 'security.detail.day'
+    | 'nav.sensors'
     | 'security.detail.source'
     | 'security.detail.category'
     | 'security.detail.blocked'
@@ -770,6 +823,15 @@ export type TranslationKeys =
     | 'security.detail.action'
     | 'security.detail.remote'
     | 'security.detail.port'
+    | 'security.detail.issuer'
+    | 'security.detail.daysLeft'
+    | 'security.detail.selfSigned'
+    | 'security.detail.nameMatches'
+    | 'security.detail.target'
+    | 'security.detail.protocol'
+    | 'security.detail.destinationPort'
+    | 'security.detail.localPort'
+    | 'security.detail.commonName'
     | 'security.detail.failures'
     | 'security.domains.learning'
     | 'security.domains.off_title'
@@ -934,7 +996,378 @@ export type TranslationKeys =
     | 'security.detector.opnsenseIds'
     | 'security.detector.opnsenseIds_desc'
     | 'security.detector.opnsenseFirewall'
-    | 'security.detector.opnsenseFirewall_desc';
+    | 'security.detector.opnsenseFirewall_desc'
+    // Devices & manual blocks
+    | 'nav.devices'
+    | 'nav.exposure'
+    | 'security.tab_blocks'
+    | 'devices.title'
+    | 'devices.subtitle'
+    | 'devices.load_failed'
+    | 'devices.search'
+    | 'devices.search_placeholder'
+    | 'devices.filter_approval'
+    | 'devices.approval_new'
+    | 'devices.approval_approved'
+    | 'devices.approval_rejected'
+    | 'devices.filter_type'
+    | 'devices.count'
+    | 'devices.empty'
+    | 'devices.empty_filtered'
+    | 'devices.approve_all'
+    | 'devices.approve_all_title'
+    | 'devices.approve_all_message'
+    | 'devices.approve_all_toast'
+    | 'devices.approve_failed'
+    | 'devices.col_name'
+    | 'devices.col_type'
+    | 'devices.col_vendor'
+    | 'devices.col_ip'
+    | 'devices.col_last_seen'
+    | 'devices.col_approval'
+    | 'devices.col_incidents'
+    | 'devices.badge_dns'
+    | 'devices.badge_internet'
+    | 'devices.incidents_none'
+    | 'devices.incidents_count'
+    | 'devices.random_mac_hint'
+    | 'devices.detail_title'
+    | 'devices.field_custom_name'
+    | 'devices.field_type'
+    | 'devices.field_owner'
+    | 'devices.field_notes'
+    | 'devices.field_approval'
+    | 'devices.field_mac'
+    | 'devices.field_addresses'
+    | 'devices.field_first_seen'
+    | 'devices.field_sources'
+    | 'devices.type_none'
+    | 'devices.save'
+    | 'devices.saved'
+    | 'devices.save_failed'
+    | 'devices.delete'
+    | 'devices.delete_title'
+    | 'devices.delete_message'
+    | 'devices.deleted'
+    | 'devices.delete_failed'
+    | 'devices.delete_blocked_hint'
+    | 'devices.blocks_title'
+    | 'devices.blocks_empty'
+    | 'devices.open_device'
+    | 'devices.unblock'
+    | 'devices.unblocked'
+    | 'devices.unblock_failed'
+    | 'devices.address_last_seen'
+    | 'devices.address_never'
+    | 'devices.sources_none'
+    | 'devices.source.adguard'
+    | 'devices.source.technitium'
+    | 'devices.source.opnsense'
+    | 'devices.source.arp'
+    | 'devices.source.dns'
+    | 'devices.type.computer'
+    | 'devices.type.phone'
+    | 'devices.type.tablet'
+    | 'devices.type.tv'
+    | 'devices.type.iot'
+    | 'devices.type.camera'
+    | 'devices.type.printer'
+    | 'devices.type.server'
+    | 'devices.type.network'
+    | 'devices.type.console'
+    | 'devices.type.other'
+    | 'devices.error_unknown_device'
+    | 'devices.error_invalid_custom_name'
+    | 'devices.error_invalid_owner'
+    | 'devices.error_invalid_notes'
+    | 'devices.error_invalid_type'
+    | 'devices.error_invalid_approval'
+    | 'devices.error_generic'
+    | 'blocks.create_domain'
+    | 'blocks.create_dns'
+    | 'blocks.create_internet'
+    | 'blocks.explain_domain'
+    | 'blocks.explain_dns'
+    | 'blocks.explain_internet'
+    | 'blocks.target'
+    | 'blocks.duration'
+    | 'blocks.duration_1h'
+    | 'blocks.duration_8h'
+    | 'blocks.duration_24h'
+    | 'blocks.duration_until_lifted'
+    | 'blocks.created'
+    | 'blocks.internet_off'
+    | 'blocks.internet_off_link'
+    | 'blocks.kind_domain'
+    | 'blocks.kind_deviceDns'
+    | 'blocks.kind_deviceInternet'
+    | 'blocks.state_active'
+    | 'blocks.state_applying'
+    | 'blocks.state_remove_failed'
+    | 'blocks.state_awaiting_address'
+    | 'blocks.state_expired'
+    | 'blocks.remaining_forever'
+    | 'blocks.remaining_minutes'
+    | 'blocks.remaining_hours'
+    | 'blocks.remaining_days'
+    | 'blocks.empty'
+    | 'blocks.load_failed'
+    | 'blocks.count'
+    | 'blocks.col_kind'
+    | 'blocks.col_target'
+    | 'blocks.col_created_by'
+    | 'blocks.col_since'
+    | 'blocks.col_remaining'
+    | 'blocks.col_state'
+    | 'blocks.unblock'
+    | 'blocks.unblock_title'
+    | 'blocks.unblock_message'
+    | 'blocks.unblocked'
+    | 'blocks.unblock_failed'
+    | 'blocks.error_invalid_kind'
+    | 'blocks.error_invalid_target'
+    | 'blocks.error_invalid_duration'
+    | 'blocks.error_unknown_device'
+    | 'blocks.error_no_addresses'
+    | 'blocks.error_not_configured'
+    | 'blocks.error_allowlist_mode'
+    | 'blocks.error_already_blocked'
+    | 'blocks.error_already_blocked_elsewhere'
+    | 'blocks.error_protected_device'
+    | 'blocks.error_requester_unknown'
+    | 'blocks.error_backend_failed'
+    | 'blocks.error_block_file_invalid'
+    | 'blocks.error_unknown_block'
+    | 'blocks.error_unknown'
+    | 'nav.wazuh'
+    | 'wazuh.title'
+    | 'wazuh.subtitle'
+    | 'wazuh.docs_link'
+    | 'wazuh.intro_title'
+    | 'wazuh.intro_text'
+    | 'wazuh.requirements'
+    | 'wazuh.requirements_hint'
+    | 'wazuh.not_configured'
+    | 'wazuh.tab_overview'
+    | 'wazuh.tab_add'
+    | 'wazuh.tab_monitoring'
+    | 'wazuh.tab_connection'
+    | 'wazuh.load_failed'
+    | 'wazuh.save_failed'
+    | 'wazuh.save'
+    | 'wazuh.saving'
+    | 'wazuh.saved'
+    | 'wazuh.test'
+    | 'wazuh.testing'
+    | 'wazuh.test_ok'
+    | 'wazuh.test_failed'
+    | 'wazuh.refresh'
+    | 'wazuh.setup.step1_title'
+    | 'wazuh.setup.step1_desc'
+    | 'wazuh.setup.step2_title'
+    | 'wazuh.setup.step2_desc'
+    | 'wazuh.setup.step3_title'
+    | 'wazuh.setup.step3_desc'
+    | 'wazuh.setup.connection_title'
+    | 'wazuh.setup.indexer_skip'
+    | 'wazuh.setup.indexer_skipped'
+    | 'wazuh.setup.ca_explained'
+    | 'wazuh.setup.ca_vs_skip'
+    | 'wazuh.setup.skip_tls_warning'
+    | 'wazuh.setup.required'
+    | 'wazuh.setup.finish'
+    | 'wazuh.field.api_url'
+    | 'wazuh.field.api_url_hint'
+    | 'wazuh.field.api_user'
+    | 'wazuh.field.api_password'
+    | 'wazuh.field.secret_saved'
+    | 'wazuh.field.indexer_url'
+    | 'wazuh.field.indexer_url_hint'
+    | 'wazuh.field.indexer_user'
+    | 'wazuh.field.indexer_password'
+    | 'wazuh.field.ca_pem'
+    | 'wazuh.field.ca_pem_hint'
+    | 'wazuh.field.ca_pem_saved'
+    | 'wazuh.field.skip_tls'
+    | 'wazuh.field.agent_address'
+    | 'wazuh.field.agent_address_hint'
+    | 'wazuh.error.not_configured'
+    | 'wazuh.error.unreachable'
+    | 'wazuh.error.tls_untrusted'
+    | 'wazuh.error.tls_wrong_host'
+    | 'wazuh.error.bad_credentials'
+    | 'wazuh.error.missing_permission'
+    | 'wazuh.error.unsupported_version'
+    | 'wazuh.error.address_not_in_certificate'
+    | 'wazuh.error.rate_limited'
+    | 'wazuh.error.invalid_response'
+    | 'wazuh.error.invalid_api_url'
+    | 'wazuh.error.invalid_indexer_url'
+    | 'wazuh.error.invalid_api_user'
+    | 'wazuh.error.invalid_indexer_user'
+    | 'wazuh.error.invalid_indexer_credentials'
+    | 'wazuh.error.invalid_agent_address'
+    | 'wazuh.error.invalid_ca'
+    | 'wazuh.error.invalid_settings'
+    | 'wazuh.error.foreign_config'
+    | 'wazuh.error.unknown_agent'
+    | 'wazuh.error.invalid_id'
+    | 'wazuh.light.red'
+    | 'wazuh.light.yellow'
+    | 'wazuh.light.green'
+    | 'wazuh.light.grey'
+    | 'wazuh.sentence.never_connected'
+    | 'wazuh.sentence.no_indexer_data'
+    | 'wazuh.sentence.no_data'
+    | 'wazuh.sentence.critical_findings'
+    | 'wazuh.sentence.critical_findings_one'
+    | 'wazuh.sentence.critical_vulnerabilities'
+    | 'wazuh.sentence.critical_vulnerabilities_one'
+    | 'wazuh.sentence.high_findings'
+    | 'wazuh.sentence.high_findings_one'
+    | 'wazuh.sentence.high_vulnerabilities'
+    | 'wazuh.sentence.high_vulnerabilities_one'
+    | 'wazuh.sentence.disconnected'
+    | 'wazuh.sentence.disconnected_one'
+    | 'wazuh.sentence.not_active'
+    | 'wazuh.sentence.green'
+    | 'wazuh.status.active'
+    | 'wazuh.status.disconnected'
+    | 'wazuh.status.pending'
+    | 'wazuh.status.never_connected'
+    | 'wazuh.level.critical'
+    | 'wazuh.level.high'
+    | 'wazuh.level.medium'
+    | 'wazuh.level.low'
+    | 'wazuh.level.info'
+    | 'wazuh.overview.all_good'
+    | 'wazuh.overview.summary'
+    | 'wazuh.overview.counts'
+    | 'wazuh.overview.manager'
+    | 'wazuh.overview.indexer'
+    | 'wazuh.overview.ok'
+    | 'wazuh.overview.indexer_off'
+    | 'wazuh.overview.devices'
+    | 'wazuh.overview.no_devices'
+    | 'wazuh.overview.details'
+    | 'wazuh.overview.hide_details'
+    | 'wazuh.overview.loading_details'
+    | 'wazuh.overview.technical'
+    | 'wazuh.overview.rule'
+    | 'wazuh.overview.cve'
+    | 'wazuh.overview.original_title'
+    | 'wazuh.overview.category'
+    | 'wazuh.overview.technique'
+    | 'wazuh.overview.what_to_do'
+    | 'wazuh.overview.findings'
+    | 'wazuh.overview.vulnerable_packages'
+    | 'wazuh.overview.failed_checks'
+    | 'wazuh.overview.no_findings'
+    | 'wazuh.overview.no_vulnerabilities'
+    | 'wazuh.overview.no_checks'
+    | 'wazuh.overview.package'
+    | 'wazuh.overview.version'
+    | 'wazuh.overview.count'
+    | 'wazuh.overview.level'
+    | 'wazuh.overview.agent'
+    | 'wazuh.overview.last_seen'
+    | 'wazuh.overview.unknown_rule'
+    | 'wazuh.overview.never'
+    | 'wazuh.overview.disconnected_note'
+    | 'wazuh.overview.block_note'
+    | 'wazuh.overview.error_part'
+    | 'wazuh.add.title'
+    | 'wazuh.add.desc'
+    | 'wazuh.add.platform'
+    | 'wazuh.add.platform_windows'
+    | 'wazuh.add.platform_debian'
+    | 'wazuh.add.platform_fedora'
+    | 'wazuh.add.platform_macos'
+    | 'wazuh.add.name'
+    | 'wazuh.add.name_hint'
+    | 'wazuh.add.generate'
+    | 'wazuh.add.generating'
+    | 'wazuh.add.command_title'
+    | 'wazuh.add.admin_shell'
+    | 'wazuh.add.copy'
+    | 'wazuh.add.copied'
+    | 'wazuh.add.token_note'
+    | 'wazuh.add.token_once'
+    | 'wazuh.add.waiting'
+    | 'wazuh.add.found'
+    | 'wazuh.add.not_found'
+    | 'wazuh.add.timeout'
+    | 'wazuh.add.unsupported'
+    | 'wazuh.add.version_unknown'
+    | 'wazuh.add.error'
+    | 'wazuh.features.title'
+    | 'wazuh.features.desc'
+    | 'wazuh.features.fileIntegrity'
+    | 'wazuh.features.fileIntegrity_desc'
+    | 'wazuh.features.watchDownloads'
+    | 'wazuh.features.watchDownloads_desc'
+    | 'wazuh.features.rootkit'
+    | 'wazuh.features.rootkit_desc'
+    | 'wazuh.features.configCheck'
+    | 'wazuh.features.configCheck_desc'
+    | 'wazuh.features.inventory'
+    | 'wazuh.features.inventory_desc'
+    | 'wazuh.features.docker'
+    | 'wazuh.features.docker_desc'
+    | 'wazuh.features.save'
+    | 'wazuh.features.saved'
+    | 'wazuh.features.foreign_title'
+    | 'wazuh.features.foreign_text'
+    | 'wazuh.features.read_only'
+    | 'wazuh.features.never_written'
+    | 'wazuh.connection.title'
+    | 'wazuh.connection.desc'
+    | 'wazuh.connection.saved'
+    | 'wazuh.technique.T1110.title'
+    | 'wazuh.technique.T1110.action'
+    | 'wazuh.technique.T1078.title'
+    | 'wazuh.technique.T1078.action'
+    | 'wazuh.technique.T1059.title'
+    | 'wazuh.technique.T1059.action'
+    | 'wazuh.technique.T1053.title'
+    | 'wazuh.technique.T1053.action'
+    | 'wazuh.technique.T1543.title'
+    | 'wazuh.technique.T1543.action'
+    | 'wazuh.technique.T1136.title'
+    | 'wazuh.technique.T1136.action'
+    | 'wazuh.technique.T1098.title'
+    | 'wazuh.technique.T1098.action'
+    | 'wazuh.technique.T1548.title'
+    | 'wazuh.technique.T1548.action'
+    | 'wazuh.technique.T1562.title'
+    | 'wazuh.technique.T1562.action'
+    | 'wazuh.technique.T1070.title'
+    | 'wazuh.technique.T1070.action'
+    | 'wazuh.technique.T1486.title'
+    | 'wazuh.technique.T1486.action'
+    | 'wazuh.technique.T1190.title'
+    | 'wazuh.technique.T1190.action'
+    | 'wazuh.technique.T1105.title'
+    | 'wazuh.technique.T1105.action'
+    | 'wazuh.technique.T1021.title'
+    | 'wazuh.technique.T1021.action'
+    | 'wazuh.technique.T1204.title'
+    | 'wazuh.technique.T1204.action'
+    | 'wazuh.technique.T1566.title'
+    | 'wazuh.technique.T1566.action'
+    | 'wazuh.generic.critical.title'
+    | 'wazuh.generic.critical.action'
+    | 'wazuh.generic.high.title'
+    | 'wazuh.generic.high.action'
+    | 'wazuh.generic.medium.title'
+    | 'wazuh.generic.medium.action'
+    | 'wazuh.generic.low.title'
+    | 'wazuh.generic.low.action'
+    | 'wazuh.generic.info.title'
+    | 'wazuh.generic.info.action'
+    | 'devices.col_wazuh'
+    | 'devices.private_mac'
+    | 'devices.wazuh_display_only';
 
 export const translations: Record<Language, Record<string, string>> = {
     en: {
@@ -978,6 +1411,36 @@ export const translations: Record<Language, Record<string, string>> = {
         'settings.import_desc': 'Restore configuration from a previous backup file.',
         'settings.warning': 'Warning: This will overwrite current settings and restart services.',
         'settings.select_file': 'Select Backup File',
+        'settings.opnsense_title': 'OPNsense DHCP Discovery',
+        'settings.opnsense_hint': 'Reads leases and the ARP table directly from OPNsense. The credentials stay on the server.',
+        'settings.opnsense_url': 'OPNsense URL',
+        'settings.opnsense_url_placeholder': 'https://192.168.1.1',
+        'settings.opnsense_backend': 'DHCP Backend',
+        'settings.opnsense_backend_kea': 'Kea DHCP (modern)',
+        'settings.opnsense_backend_dnsmasq': 'Dnsmasq (legacy/small)',
+        'settings.opnsense_skip_ssl': 'Skip SSL verification (self-signed certificates)',
+        'settings.opnsense_api_key': 'API Key',
+        'settings.opnsense_api_secret': 'API Secret',
+        'settings.opnsense_secret_saved': 'saved',
+        'settings.opnsense_alias': 'Block alias',
+        'settings.opnsense_alias_placeholder': 'e.g. DASHBOARD_BLOCKED',
+        'settings.opnsense_alias_hint': 'Optional: name of an OPNsense alias that device blocks may add addresses to. The dashboard never creates the alias or a firewall rule - create both by hand first. Leave empty to switch internet blocks off.',
+        'settings.opnsense_test': 'Test Connection',
+        'settings.opnsense_testing': 'Testing...',
+        'settings.opnsense_test_success': 'Success! Found {0} leases.',
+        'settings.opnsense_test_failed': 'Test failed: {0}',
+        'settings.opnsense_save': 'Save OPNsense Config',
+        'settings.opnsense_saving': 'Saving...',
+        'settings.opnsense_saved': 'OPNsense configuration saved to the server.',
+        'settings.opnsense_save_failed': 'The OPNsense configuration could not be saved.',
+        'settings.opnsense_loading': 'Loading OPNsense settings...',
+        'settings.opnsense_load_failed': 'The OPNsense settings could not be loaded.',
+        'settings.opnsense_note': 'Credentials are stored on the server (/app/config_mount/opnsense.json) and never sent to the browser.',
+        'settings.opnsense_error.invalid_url': 'The URL must be a valid http(s) URL without credentials.',
+        'settings.opnsense_error.invalid_backend': 'Choose Kea or Dnsmasq as the DHCP backend.',
+        'settings.opnsense_error.invalid_alias': 'The alias must start with a letter and may only contain letters, digits and _ (max. 32 characters).',
+        'settings.opnsense_error.opnsense_not_configured': 'OPNsense is not configured yet, or the stored credentials do not belong to this URL.',
+        'settings.opnsense_error.opnsense_unreachable': 'OPNsense could not be reached or rejected the request.',
         // Dashboard
         'dashboard.title': 'Network Overview',
         'dashboard.subtitle': 'Real-time status of your unified DNS infrastructure.',
@@ -1946,11 +2409,67 @@ export const translations: Record<Language, Record<string, string>> = {
         'notifications.event_security_incident': 'Security incidents',
         'notifications.event_security_incident_desc': 'Malware, DNS bypass, tunnels and other findings of the security monitor.',
         'nav.security': 'Security',
+        'nav.devices': 'Devices',
+        'nav.exposure': 'Exposure check',
+        'nav.sensors': 'Honeypots & logs',
+        'exposure.port.21': 'FTP (file transfer)',
+        'exposure.port.22': 'SSH (remote admin)',
+        'exposure.port.23': 'Telnet (unencrypted remote admin)',
+        'exposure.port.25': 'SMTP (email sending)',
+        'exposure.port.53': 'DNS (name resolution)',
+        'exposure.port.80': 'HTTP (unencrypted website)',
+        'exposure.port.81': 'HTTP (web server or proxy)',
+        'exposure.port.110': 'POP3 (email)',
+        'exposure.port.111': 'RPC (network service)',
+        'exposure.port.135': 'Windows RPC',
+        'exposure.port.139': 'Windows file sharing (legacy)',
+        'exposure.port.143': 'IMAP (email)',
+        'exposure.port.389': 'LDAP (directory service)',
+        'exposure.port.443': 'HTTPS (website)',
+        'exposure.port.445': 'Windows file sharing (SMB)',
+        'exposure.port.515': 'LPD (printing)',
+        'exposure.port.548': 'AFP (Apple file sharing)',
+        'exposure.port.554': 'RTSP (camera stream)',
+        'exposure.port.587': 'SMTP (email with login)',
+        'exposure.port.631': 'IPP (printing)',
+        'exposure.port.993': 'IMAP over TLS (email)',
+        'exposure.port.995': 'POP3 over TLS (email)',
+        'exposure.port.1433': 'Microsoft SQL Server',
+        'exposure.port.1521': 'Oracle database',
+        'exposure.port.1723': 'PPTP (old VPN)',
+        'exposure.port.1883': 'MQTT (device communication)',
+        'exposure.port.2049': 'NFS (file sharing)',
+        'exposure.port.2375': 'Docker (unencrypted)',
+        'exposure.port.2376': 'Docker (encrypted)',
+        'exposure.port.3000': 'Development server',
+        'exposure.port.3306': 'MySQL database',
+        'exposure.port.3389': 'Remote Desktop (Windows)',
+        'exposure.port.5000': 'Development server',
+        'exposure.port.5432': 'PostgreSQL database',
+        'exposure.port.5555': 'Android debugging',
+        'exposure.port.5900': 'VNC (screen sharing)',
+        'exposure.port.5985': 'Windows remote management (HTTP)',
+        'exposure.port.6379': 'Redis database',
+        'exposure.port.8000': 'Development server',
+        'exposure.port.8006': 'Proxmox web interface',
+        'exposure.port.8080': 'HTTP (proxy or website)',
+        'exposure.port.8123': 'Home Assistant',
+        'exposure.port.8443': 'HTTPS (alternative website)',
+        'exposure.port.8883': 'MQTT over TLS',
+        'exposure.port.9000': 'Admin interface',
+        'exposure.port.9090': 'Prometheus (monitoring)',
+        'exposure.port.9100': 'Printing (raw)',
+        'exposure.port.9200': 'Elasticsearch',
+        'exposure.port.10000': 'Webmin (admin)',
+        'exposure.port.11211': 'Memcached',
+        'exposure.port.27017': 'MongoDB',
+        'exposure.port.32400': 'Plex (media server)',
         'security.title': 'Security',
         'security.subtitle': 'Monitor for attacks and unusual DNS traffic.',
         'security.load_failed': 'The security monitor could not be loaded.',
         'security.tab_incidents': 'Incidents',
         'security.tab_new_domains': 'New domains',
+        'security.tab_blocks': 'Blocks',
         'security.tab_audit': 'Change log',
         'security.tab_posture': 'Check',
         'security.tab_settings': 'Settings',
@@ -2048,6 +2567,30 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.incident_type.loginAttack': 'Login attack',
         'security.incident_type.loginAttack_hint':
             'Repeated failed dashboard logins from one address. The address is locked for a while; use a strong password.',
+        'security.incident_type.newOpenPort': 'New open port',
+        'security.incident_type.newOpenPort_hint':
+            'A service on one of your devices opened a port it did not have before. Check whether that service is wanted and close it if not.',
+        'security.incident_type.certificateExpiring': 'Certificate expiring',
+        'security.incident_type.certificateExpiring_hint':
+            'A certificate you watch expires soon. Renew it at the provider before it becomes invalid.',
+        'security.incident_type.newPortForward': 'New port forward',
+        'security.incident_type.newPortForward_hint':
+            'A new or changed port forward appeared on OPNsense. Check whether you created it and whether it should be reachable from the internet.',
+        'security.incident_type.danglingDns': 'Dangling DNS record',
+        'security.incident_type.danglingDns_hint':
+            'A CNAME target no longer exists. A third party could take over that name; remove or fix the record.',
+        'security.incident_type.newCertificate': 'New certificate for your domain',
+        'security.incident_type.newCertificate_hint':
+            'A certificate transparency log reported a new certificate from an issuer you did not see for this domain before. Check that you ordered it.',
+        'security.incident_type.honeypotHit': 'Honeypot contact',
+        'security.incident_type.honeypotHit_hint':
+            'Someone connected to one of the decoy ports of the dashboard. The dashboard sent and stored nothing. Check whether the source belongs to your network.',
+        'security.incident_type.syslogLogin': 'Login attack in the logs',
+        'security.incident_type.syslogLogin_hint':
+            'A device reported repeated failed logins or a successful login after several failures. Check the device and change the password if needed.',
+        'security.incident_type.uploadSpike': 'Unusually high upload',
+        'security.incident_type.uploadSpike_hint':
+            'A device sent far more data through the firewall than usual. Check whether a backup, cloud sync or a compromised device explains it.',
         'security.detail.source': 'Source',
         'security.detail.category': 'Category',
         'security.detail.blocked': 'Blocked',
@@ -2061,7 +2604,22 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.detail.action': 'Action',
         'security.detail.remote': 'Remote address',
         'security.detail.port': 'Port',
+        'security.detail.issuer': 'Issuer',
+        'security.detail.daysLeft': 'Days left',
+        'security.detail.selfSigned': 'Self-signed',
+        'security.detail.nameMatches': 'Name matches',
+        'security.detail.target': 'Target',
+        'security.detail.protocol': 'Protocol',
+        'security.detail.destinationPort': 'External port',
+        'security.detail.localPort': 'Internal port',
+        'security.detail.commonName': 'Name in certificate',
         'security.detail.failures': 'Failed attempts',
+        'security.detail.sourceMasked': 'Source not identifiable',
+        'security.detail.sender': 'Reporting device',
+        'security.detail.service': 'Service',
+        'security.detail.bytes': 'Data volume',
+        'security.detail.median': 'Usual amount',
+        'security.detail.day': 'Day',
         'security.domains.learning':
             'Learning until {0}: the monitor is getting to know the usual domains.',
         'security.domains.off_title': 'Detection of new domains is off',
@@ -2074,9 +2632,168 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.domains.col_domain': 'Domain',
         'security.domains.col_device': 'Device',
         'security.domains.col_first_seen': 'First seen',
+        'security.domains.col_actions': 'Actions',
         'security.domains.empty': 'No new domains',
         'security.domains.empty_filtered': 'No domains match the search.',
         'security.domains.load_failed': 'The new domains could not be loaded.',
+        // Devices & manual blocks
+        'devices.title': 'Devices',
+        'devices.subtitle': 'Approving is only a marker and does not change network access.',
+        'devices.load_failed': 'The devices could not be loaded.',
+        'devices.search': 'Search',
+        'devices.search_placeholder': 'Name, IP, MAC, vendor or owner',
+        'devices.filter_approval': 'Approval',
+        'devices.approval_new': 'New',
+        'devices.approval_approved': 'Approved',
+        'devices.approval_rejected': 'Rejected',
+        'devices.filter_type': 'Type',
+        'devices.count': 'Devices: {0} of {1}',
+        'devices.empty': 'No devices yet. The list fills up as soon as devices are seen.',
+        'devices.empty_filtered': 'No devices match the filters.',
+        'devices.approve_all': 'Approve all',
+        'devices.approve_all_title': 'Approve all new devices?',
+        'devices.approve_all_message':
+            'Approve new devices? This affects {0}. Approval only sets a marker and does not change network access.',
+        'devices.approve_all_toast': 'New devices approved.',
+        'devices.approve_failed': 'The devices could not be approved.',
+        'devices.col_name': 'Device',
+        'devices.col_type': 'Type',
+        'devices.col_vendor': 'Vendor',
+        'devices.col_ip': 'IP',
+        'devices.col_last_seen': 'Last activity',
+        'devices.col_approval': 'Approval',
+        'devices.col_incidents': 'Open incidents',
+        'devices.badge_dns': 'DNS blocked',
+        'devices.badge_internet': 'Internet blocked',
+        'devices.incidents_none': 'None',
+        'devices.incidents_count': '{0} open',
+        'devices.random_mac_hint':
+            'Private MAC address: the device may show up again as new later.',
+        'devices.detail_title': 'Device: {0}',
+        'devices.field_custom_name': 'Name',
+        'devices.field_type': 'Type',
+        'devices.field_owner': 'Owner',
+        'devices.field_notes': 'Notes',
+        'devices.field_approval': 'Approval',
+        'devices.field_mac': 'MAC address',
+        'devices.field_addresses': 'Addresses',
+        'devices.field_first_seen': 'First seen',
+        'devices.field_sources': 'Sources',
+        'devices.type_none': 'Not set',
+        'devices.save': 'Save changes',
+        'devices.saved': 'Changes saved.',
+        'devices.save_failed': 'The changes could not be saved.',
+        'devices.delete': 'Delete device',
+        'devices.delete_title': 'Delete this device?',
+        'devices.delete_message':
+            'The device is removed from the list. If it is seen again, it comes back as new.',
+        'devices.deleted': 'Device deleted.',
+        'devices.delete_failed': 'The device could not be deleted.',
+        'devices.delete_blocked_hint': 'Lift the active block first.',
+        'devices.blocks_title': 'Active blocks',
+        'devices.blocks_empty': 'No active blocks.',
+        'devices.open_device': 'Open device',
+        'devices.unblock': 'Lift',
+        'devices.unblocked': 'Block lifted.',
+        'devices.unblock_failed': 'The block could not be lifted.',
+        'devices.address_last_seen': 'Last seen {0}',
+        'devices.address_never': 'Never seen',
+        'devices.sources_none': 'None',
+        'devices.source.adguard': 'AdGuard',
+        'devices.source.technitium': 'Technitium',
+        'devices.source.opnsense': 'OPNsense',
+        'devices.source.arp': 'ARP',
+        'devices.source.dns': 'DNS',
+        'devices.type.computer': 'Computer',
+        'devices.type.phone': 'Phone',
+        'devices.type.tablet': 'Tablet',
+        'devices.type.tv': 'TV',
+        'devices.type.iot': 'Smart home',
+        'devices.type.camera': 'Camera',
+        'devices.type.printer': 'Printer',
+        'devices.type.server': 'Server',
+        'devices.type.network': 'Network',
+        'devices.type.console': 'Console',
+        'devices.type.other': 'Other',
+        'devices.error_unknown_device':
+            'This device is no longer in the list. Reload the page.',
+        'devices.error_invalid_custom_name': 'The name is too long (max. 64 characters).',
+        'devices.error_invalid_owner': 'The owner is too long (max. 64 characters).',
+        'devices.error_invalid_notes': 'The notes are too long (max. 500 characters).',
+        'devices.error_invalid_type': 'This device type is not known.',
+        'devices.error_invalid_approval': 'This approval state is not known.',
+        'devices.error_generic': 'The action failed. Nothing was changed.',
+        'blocks.create_domain': 'Block domain',
+        'blocks.create_dns': 'Block DNS',
+        'blocks.create_internet': 'Block internet',
+        'blocks.explain_domain':
+            'The domain and all its subdomains are blocked for every device.',
+        'blocks.explain_dns':
+            'The device stops getting answers from the DNS server. Connections straight to IP addresses still work.',
+        'blocks.explain_internet':
+            'The firewall blocks the device. For this, a block rule for the alias must be set up on the OPNsense.',
+        'blocks.target': 'Applies to',
+        'blocks.duration': 'Duration',
+        'blocks.duration_1h': '1 hour',
+        'blocks.duration_8h': '8 hours',
+        'blocks.duration_24h': '24 hours',
+        'blocks.duration_until_lifted': 'Until you lift it',
+        'blocks.created': '{0}: done.',
+        'blocks.internet_off':
+            'Internet blocks are off. Set up the block alias in the OPNsense settings first.',
+        'blocks.internet_off_link': 'Open settings',
+        'blocks.kind_domain': 'Domain',
+        'blocks.kind_deviceDns': 'DNS',
+        'blocks.kind_deviceInternet': 'Internet',
+        'blocks.state_active': 'Active',
+        'blocks.state_applying': 'Being applied',
+        'blocks.state_remove_failed': 'Lifting failed, will retry',
+        'blocks.state_awaiting_address': 'Waiting for a new address',
+        'blocks.state_expired': 'Expired',
+        'blocks.remaining_forever': 'Until you lift it',
+        'blocks.remaining_minutes': '{0} min left',
+        'blocks.remaining_hours': '{0} h left',
+        'blocks.remaining_days': '{0} d left',
+        'blocks.empty': 'No active blocks. Nothing is blocked automatically.',
+        'blocks.load_failed': 'The blocks could not be loaded.',
+        'blocks.count': 'Active blocks: {0}',
+        'blocks.col_kind': 'Kind',
+        'blocks.col_target': 'Target',
+        'blocks.col_created_by': 'Created by',
+        'blocks.col_since': 'Since',
+        'blocks.col_remaining': 'Remaining',
+        'blocks.col_state': 'State',
+        'blocks.unblock': 'Lift',
+        'blocks.unblock_title': 'Lift this block?',
+        'blocks.unblock_message': '{0} is allowed again right away. Nothing else changes.',
+        'blocks.unblocked': 'Block lifted.',
+        'blocks.unblock_failed': 'The block could not be lifted.',
+        'blocks.error_invalid_kind': 'This kind of block is not known. Nothing was changed.',
+        'blocks.error_invalid_target':
+            'This target cannot be blocked. Check the name and try again.',
+        'blocks.error_invalid_duration':
+            'This duration is not allowed. Pick one of the choices.',
+        'blocks.error_unknown_device':
+            'This device is no longer in the list. Reload the page.',
+        'blocks.error_no_addresses':
+            'The device has no current address right now. Try again once it has been seen.',
+        'blocks.error_not_configured':
+            'Internet blocks need the block alias in the OPNsense settings. Set it up first.',
+        'blocks.error_allowlist_mode':
+            'An allowlist is active in AdGuard. AdGuard ignores blocked clients while it is on, so turn the allowlist off first.',
+        'blocks.error_already_blocked': 'This block already exists. Nothing was changed.',
+        'blocks.error_already_blocked_elsewhere':
+            'The block already exists in the backend and was not created here. It was left untouched.',
+        'blocks.error_protected_device':
+            'This device must not be blocked. It is your own device, the DNS server, the firewall or marked as protected.',
+        'blocks.error_requester_unknown':
+            'The address of this request is unknown. Reload the page and try again.',
+        'blocks.error_backend_failed':
+            'The backend did not answer. The block was not set. Check the connection and try again.',
+        'blocks.error_block_file_invalid':
+            'The block list is damaged and could not be read. Nothing was changed.',
+        'blocks.error_unknown_block': 'This block no longer exists. Reload the page.',
+        'blocks.error_unknown': 'The action failed. Nothing was changed.',
         'security.audit.note':
             'Changes made directly in the AdGuard or Technitium interface do not appear here.',
         'security.audit.col_time': 'Time',
@@ -2258,6 +2975,235 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.detector.opnsenseFirewall': 'OPNsense firewall log',
         'security.detector.opnsenseFirewall_desc':
             'Direct DNS access past the DNS server.',
+        'nav.wazuh': 'Device protection (Wazuh)',
+        'wazuh.title': 'Device protection (Wazuh)',
+        'wazuh.subtitle': 'See at a glance whether your computers are safe.',
+        'wazuh.docs_link': 'Setup guide (GitHub)',
+        'wazuh.intro_title': 'What is Wazuh?',
+        'wazuh.intro_text': 'Wazuh watches your computers: it checks files, programs and settings, and reports problems. This page turns those reports into plain language. Wazuh never blocks anything.',
+        'wazuh.requirements': 'You need a Wazuh 5 server on its own machine or VM: at least 8 GB RAM, 2 cores and 50 GB disk.',
+        'wazuh.requirements_hint': 'The setup guide explains how to install it.',
+        'wazuh.not_configured': 'Not connected yet',
+        'wazuh.tab_overview': 'Overview',
+        'wazuh.tab_add': 'Add device',
+        'wazuh.tab_monitoring': 'Monitoring',
+        'wazuh.tab_connection': 'Connection',
+        'wazuh.load_failed': 'Could not load Wazuh.',
+        'wazuh.save_failed': 'Could not save.',
+        'wazuh.save': 'Save',
+        'wazuh.saving': 'Saving…',
+        'wazuh.saved': 'Saved.',
+        'wazuh.test': 'Test',
+        'wazuh.testing': 'Testing…',
+        'wazuh.test_ok': 'Works.',
+        'wazuh.test_failed': 'Did not work.',
+        'wazuh.refresh': 'Refresh',
+        'wazuh.setup.step1_title': 'Step 1: connect to the Wazuh manager',
+        'wazuh.setup.step1_desc': 'The manager is the control centre. Use the API on port 55000.',
+        'wazuh.setup.step2_title': 'Step 2: connect to the indexer (optional, but recommended)',
+        'wazuh.setup.step2_desc': 'The indexer stores findings and vulnerabilities, usually on port 9200. Without it every device stays grey and shows no findings.',
+        'wazuh.setup.step3_title': 'Step 3: address for the devices',
+        'wazuh.setup.step3_desc': 'This is the address the agents use to reach the manager. It must be in the manager certificate.',
+        'wazuh.setup.connection_title': 'Connection',
+        'wazuh.setup.indexer_skip': 'Leave empty to skip the indexer.',
+        'wazuh.setup.indexer_skipped': 'Skipped. Without the indexer there are no findings and no vulnerabilities, and every light stays grey.',
+        'wazuh.setup.ca_explained': 'The CA certificate is the manager ID card; with it the dashboard can check that it really talks to your server.',
+        'wazuh.setup.ca_vs_skip': 'Choose the CA certificate. Only tick “do not verify” when you have no certificate at hand, for example during a first test.',
+        'wazuh.setup.skip_tls_warning': 'Warning: without verification anyone in the network could pretend to be your Wazuh server. Use it only for a short test.',
+        'wazuh.setup.required': 'Please fill this in.',
+        'wazuh.setup.finish': 'Save connection',
+        'wazuh.field.api_url': 'Manager address',
+        'wazuh.field.api_url_hint': 'For example https://192.168.1.20:55000',
+        'wazuh.field.api_user': 'Manager user',
+        'wazuh.field.api_password': 'Manager password',
+        'wazuh.field.secret_saved': 'Saved. Leave empty to keep it.',
+        'wazuh.field.indexer_url': 'Indexer address',
+        'wazuh.field.indexer_url_hint': 'For example https://192.168.1.20:9200',
+        'wazuh.field.indexer_user': 'Indexer user',
+        'wazuh.field.indexer_password': 'Indexer password',
+        'wazuh.field.ca_pem': 'CA certificate (PEM)',
+        'wazuh.field.ca_pem_hint': 'Paste the contents of root-ca.pem. Several certificates are allowed.',
+        'wazuh.field.ca_pem_saved': 'A certificate is stored. Leave empty to keep it.',
+        'wazuh.field.skip_tls': 'Do not verify the certificate',
+        'wazuh.field.agent_address': 'Address for the agents',
+        'wazuh.field.agent_address_hint': 'IP address or host name, for example 192.168.1.20',
+        'wazuh.error.not_configured': 'Wazuh is not set up yet.',
+        'wazuh.error.unreachable': 'The server cannot be reached. Check the address and the network.',
+        'wazuh.error.tls_untrusted': 'The certificate is not trusted. Paste the CA certificate.',
+        'wazuh.error.tls_wrong_host': 'The certificate belongs to another name. Use the address that is written in the certificate.',
+        'wazuh.error.bad_credentials': 'User name or password is wrong.',
+        'wazuh.error.missing_permission': 'This user may not do that. Use a user with more rights.',
+        'wazuh.error.unsupported_version': 'This is not a Wazuh 5 server. Only Wazuh 5.x is supported.',
+        'wazuh.error.address_not_in_certificate': 'The address for the devices is not in the manager certificate. Add it and create the certificates again.',
+        'wazuh.error.rate_limited': 'The server is busy. Wait a moment and try again.',
+        'wazuh.error.invalid_response': 'The server answered in an unexpected way.',
+        'wazuh.error.invalid_api_url': 'The manager address must start with https://.',
+        'wazuh.error.invalid_indexer_url': 'The indexer address must start with https://.',
+        'wazuh.error.invalid_api_user': 'Please enter a manager user.',
+        'wazuh.error.invalid_indexer_user': 'The indexer user is too long.',
+        'wazuh.error.invalid_indexer_credentials': 'The indexer needs a user and a password.',
+        'wazuh.error.invalid_agent_address': 'Enter an IP address or a host name, nothing else.',
+        'wazuh.error.invalid_ca': 'This is not a valid PEM certificate.',
+        'wazuh.error.invalid_settings': 'The switches could not be read.',
+        'wazuh.error.foreign_config': 'The Wazuh configuration was edited by hand. The dashboard will not overwrite it.',
+        'wazuh.error.unknown_agent': 'This device is not known to Wazuh.',
+        'wazuh.error.invalid_id': 'Invalid device number.',
+        'wazuh.light.red': 'Critical',
+        'wazuh.light.yellow': 'Check',
+        'wazuh.light.green': 'Good',
+        'wazuh.light.grey': 'No data',
+        'wazuh.sentence.never_connected': 'Has not connected yet. Start the agent on the device.',
+        'wazuh.sentence.no_indexer_data': 'No data yet, because the indexer is off or not reachable. This is not a good sign.',
+        'wazuh.sentence.no_data': 'Wazuh has not delivered any data for this device yet.',
+        'wazuh.sentence.critical_findings': '{0} critical findings in the last 7 days. Look at them now.',
+        'wazuh.sentence.critical_findings_one': '1 critical finding in the last 7 days. Look at it now.',
+        'wazuh.sentence.critical_vulnerabilities': '{0} programs have a critical security hole. Please update.',
+        'wazuh.sentence.critical_vulnerabilities_one': '1 program has a critical security hole. Please update.',
+        'wazuh.sentence.high_findings': '{0} serious findings in the last 7 days. Please check.',
+        'wazuh.sentence.high_findings_one': '1 serious finding in the last 7 days. Please check.',
+        'wazuh.sentence.high_vulnerabilities': '{0} programs have a known security hole. Please update.',
+        'wazuh.sentence.high_vulnerabilities_one': '1 program has a known security hole. Please update.',
+        'wazuh.sentence.disconnected': 'The agent has been offline for more than {0} days.',
+        'wazuh.sentence.disconnected_one': 'The agent has been offline for more than 1 day.',
+        'wazuh.sentence.not_active': 'The agent is enrolled but not connected right now.',
+        'wazuh.sentence.green': 'Everything is fine: the agent is active and reported no problems.',
+        'wazuh.status.active': 'active',
+        'wazuh.status.disconnected': 'offline',
+        'wazuh.status.pending': 'waiting',
+        'wazuh.status.never_connected': 'never connected',
+        'wazuh.level.critical': 'critical',
+        'wazuh.level.high': 'high',
+        'wazuh.level.medium': 'medium',
+        'wazuh.level.low': 'low',
+        'wazuh.level.info': 'info',
+        'wazuh.overview.all_good': 'Everything is fine. All devices are green.',
+        'wazuh.overview.summary': 'Not everything is fine: {0} red, {1} yellow, {2} grey.',
+        'wazuh.overview.counts': '{0} devices with an agent, {1} of them active.',
+        'wazuh.overview.manager': 'Manager',
+        'wazuh.overview.indexer': 'Indexer',
+        'wazuh.overview.ok': 'ok',
+        'wazuh.overview.indexer_off': 'not set up',
+        'wazuh.overview.devices': 'Devices',
+        'wazuh.overview.no_devices': 'No device has an agent yet. Add one under “Add device”.',
+        'wazuh.overview.details': 'Show details',
+        'wazuh.overview.hide_details': 'Hide details',
+        'wazuh.overview.loading_details': 'Loading details…',
+        'wazuh.overview.technical': 'Technical details',
+        'wazuh.overview.rule': 'Rule',
+        'wazuh.overview.cve': 'CVE',
+        'wazuh.overview.original_title': 'Original title (English)',
+        'wazuh.overview.category': 'Category',
+        'wazuh.overview.technique': 'Attack technique',
+        'wazuh.overview.what_to_do': 'What to do',
+        'wazuh.overview.findings': 'Findings (last 7 days)',
+        'wazuh.overview.vulnerable_packages': 'Vulnerable programs',
+        'wazuh.overview.failed_checks': 'Failed security checks',
+        'wazuh.overview.no_findings': 'No findings in the last 7 days.',
+        'wazuh.overview.no_vulnerabilities': 'No known vulnerable programs.',
+        'wazuh.overview.no_checks': 'No failed checks.',
+        'wazuh.overview.package': 'Program',
+        'wazuh.overview.version': 'Version',
+        'wazuh.overview.count': 'Count',
+        'wazuh.overview.level': 'Level',
+        'wazuh.overview.agent': 'Device',
+        'wazuh.overview.last_seen': 'Last seen',
+        'wazuh.overview.unknown_rule': 'Unknown rule',
+        'wazuh.overview.never': 'never',
+        'wazuh.overview.disconnected_note': 'The agent is not connected. Findings can be out of date.',
+        'wazuh.overview.block_note': 'Wazuh only watches. It never blocks a device or a program.',
+        'wazuh.overview.error_part': 'This part has a problem: {0}',
+        'wazuh.add.title': 'Add a device',
+        'wazuh.add.desc': 'Choose the system, give the device a name and run the command once on that device.',
+        'wazuh.add.platform': 'System',
+        'wazuh.add.platform_windows': 'Windows',
+        'wazuh.add.platform_debian': 'Linux: Debian, Ubuntu',
+        'wazuh.add.platform_fedora': 'Linux: Fedora, RHEL',
+        'wazuh.add.platform_macos': 'macOS (Apple silicon only)',
+        'wazuh.add.name': 'Name of the device',
+        'wazuh.add.name_hint': '2 to 64 characters: letters, digits, dot, dash, underscore.',
+        'wazuh.add.generate': 'Create command',
+        'wazuh.add.generating': 'Creating…',
+        'wazuh.add.command_title': 'Run this on the device',
+        'wazuh.add.admin_shell': 'Open PowerShell as administrator first.',
+        'wazuh.add.copy': 'Copy',
+        'wazuh.add.copied': 'Copied.',
+        'wazuh.add.token_note': 'The command is valid for 24 hours and for one device only.',
+        'wazuh.add.token_once': 'It is shown once. If you lose it, create a new one.',
+        'wazuh.add.waiting': 'Waiting for the device to appear…',
+        'wazuh.add.found': 'The device is connected.',
+        'wazuh.add.not_found': 'Not there yet. Check that the command ran without an error.',
+        'wazuh.add.timeout': 'Gave up waiting. You can reload the page later.',
+        'wazuh.add.unsupported': 'Cameras, TVs and phones cannot run the agent. Only computers are supported.',
+        'wazuh.add.version_unknown': 'The manager version is unknown, so no command can be built. Test the manager connection first.',
+        'wazuh.add.error': 'The command could not be created.',
+        'wazuh.features.title': 'What Wazuh should watch',
+        'wazuh.features.desc': 'These switches apply to all devices in the default group. Nothing is written until you save.',
+        'wazuh.features.fileIntegrity': 'Watch files',
+        'wazuh.features.fileIntegrity_desc': 'Wazuh notices when important files change.',
+        'wazuh.features.watchDownloads': 'Watch download folders',
+        'wazuh.features.watchDownloads_desc': 'New files in the download folders are checked right away. Needs the file watch.',
+        'wazuh.features.rootkit': 'Look for rootkits',
+        'wazuh.features.rootkit_desc': 'Looks for hidden attackers on the system.',
+        'wazuh.features.configCheck': 'Check security settings',
+        'wazuh.features.configCheck_desc': 'Compares the settings with a known-good checklist.',
+        'wazuh.features.inventory': 'Record installed programs',
+        'wazuh.features.inventory_desc': 'Needed to find known security holes in programs.',
+        'wazuh.features.docker': 'Watch Docker (Linux only)',
+        'wazuh.features.docker_desc': 'Reports changes to containers. Off by default.',
+        'wazuh.features.save': 'Save monitoring',
+        'wazuh.features.saved': 'Monitoring saved. Devices apply it within a few minutes.',
+        'wazuh.features.foreign_title': 'This file was edited by hand',
+        'wazuh.features.foreign_text': 'The dashboard does not overwrite hand-edited Wazuh configurations. Edit the file in Wazuh, or reset it to the empty template, to use these switches.',
+        'wazuh.features.read_only': 'Read only',
+        'wazuh.features.never_written': 'Not saved yet.',
+        'wazuh.connection.title': 'Connection to Wazuh',
+        'wazuh.connection.desc': 'Change the addresses, users or certificates. A new address drops the saved password for the old address.',
+        'wazuh.connection.saved': 'Connection saved.',
+        'wazuh.technique.T1110.title': 'Many wrong passwords in a short time. This could be someone guessing passwords.',
+        'wazuh.technique.T1110.action': 'Check the account and the source, then set a strong password and turn on lockout.',
+        'wazuh.technique.T1078.title': 'Someone logged in with a normal account. This could be the owner, or an attacker with stolen passwords.',
+        'wazuh.technique.T1078.action': 'Check with the person whether the login was intended. Change the password if not.',
+        'wazuh.technique.T1059.title': 'A program ran commands in a shell. This could be normal software or an attacker.',
+        'wazuh.technique.T1059.action': 'Check which program started it and whether you installed it.',
+        'wazuh.technique.T1053.title': 'A scheduled task was created or changed. This could be an update job or malware that restarts itself.',
+        'wazuh.technique.T1053.action': 'Check the task and its command. Remove it if you do not know it.',
+        'wazuh.technique.T1543.title': 'A new service or system process was set up. This could be a normal program or something that starts secretly.',
+        'wazuh.technique.T1543.action': 'Check the service, its program file and who created it.',
+        'wazuh.technique.T1136.title': 'A new user account was created. This could be an administrator or an attacker building a back door.',
+        'wazuh.technique.T1136.action': 'Check whether the account is needed. Disable it if not.',
+        'wazuh.technique.T1098.title': 'An account was changed, for example a new key or a new group. This could be normal administration.',
+        'wazuh.technique.T1098.action': 'Check who changed it and whether the change was announced.',
+        'wazuh.technique.T1548.title': 'A program tried to get more rights than usual. This could be an installer or an attacker.',
+        'wazuh.technique.T1548.action': 'Check the program and stop it if you do not know it.',
+        'wazuh.technique.T1562.title': 'Security protection may have been weakened or turned off. This could be an attacker covering their tracks.',
+        'wazuh.technique.T1562.action': 'Check the security settings and turn the protection back on.',
+        'wazuh.technique.T1070.title': 'Log files or other traces were removed. This could be clean-up, or an attacker hiding something.',
+        'wazuh.technique.T1070.action': 'Check who deleted them and look at the remaining logs.',
+        'wazuh.technique.T1486.title': 'Files were encrypted. This could be ransomware.',
+        'wazuh.technique.T1486.action': 'Disconnect the device from the network, do not pay, and restore from a backup.',
+        'wazuh.technique.T1190.title': 'Someone tried to attack a program that is reachable from the network. This could be an automated scan.',
+        'wazuh.technique.T1190.action': 'Check the program version, install updates and close unused ports.',
+        'wazuh.technique.T1105.title': 'A program was downloaded from the internet. This could be an update or an attacker tool.',
+        'wazuh.technique.T1105.action': 'Check where it came from and what it does.',
+        'wazuh.technique.T1021.title': 'A remote login to another computer happened. This could be administration or lateral movement.',
+        'wazuh.technique.T1021.action': 'Check who logged in and from which device.',
+        'wazuh.technique.T1204.title': 'A user opened or started something. This could be a normal program or a trap.',
+        'wazuh.technique.T1204.action': 'Ask the person what they opened and check the file.',
+        'wazuh.technique.T1566.title': 'A suspicious message may have arrived, for example a phishing mail. This could be a trap.',
+        'wazuh.technique.T1566.action': 'Do not click the link. Check the sender and report the message.',
+        'wazuh.generic.critical.title': 'This is a critical finding. It could be an attack, but it can also be a serious mistake.',
+        'wazuh.generic.critical.action': 'Check the device and the original message now. If you are unsure, disconnect it from the network.',
+        'wazuh.generic.high.title': 'This is a serious finding. Check whether it is expected.',
+        'wazuh.generic.high.action': 'Look at the device and the original message. Ask the person who uses it.',
+        'wazuh.generic.medium.title': 'This is a medium finding. It is worth a look.',
+        'wazuh.generic.medium.action': 'Check whether the program or the change is known to you.',
+        'wazuh.generic.low.title': 'This is a low finding. It is often harmless.',
+        'wazuh.generic.low.action': 'No rush. Look at it when you have time.',
+        'wazuh.generic.info.title': 'This is information only.',
+        'wazuh.generic.info.action': 'Nothing to do.',
+        'devices.col_wazuh': 'Protection',
+        'devices.private_mac': 'Private MAC',
+        'devices.wazuh_display_only': 'Display only. Wazuh never blocks anything.',
     },
     de: {
         'app.title': 'UnifiedDNS',
@@ -2300,6 +3246,36 @@ export const translations: Record<Language, Record<string, string>> = {
         'settings.import_desc': 'Stellen Sie die Konfiguration aus einer vorherigen Backup-Datei wieder her.',
         'settings.warning': 'Warnung: Dies überschreibt die aktuellen Einstellungen und startet die Dienste neu.',
         'settings.select_file': 'Backup-Datei auswählen',
+        'settings.opnsense_title': 'OPNsense DHCP-Erkennung',
+        'settings.opnsense_hint': 'Liest Leases und die ARP-Tabelle direkt aus OPNsense. Die Zugangsdaten bleiben auf dem Server.',
+        'settings.opnsense_url': 'OPNsense-URL',
+        'settings.opnsense_url_placeholder': 'https://192.168.1.1',
+        'settings.opnsense_backend': 'DHCP-Backend',
+        'settings.opnsense_backend_kea': 'Kea DHCP (modern)',
+        'settings.opnsense_backend_dnsmasq': 'Dnsmasq (Legacy/klein)',
+        'settings.opnsense_skip_ssl': 'SSL-Prüfung überspringen (selbstsignierte Zertifikate)',
+        'settings.opnsense_api_key': 'API-Schlüssel',
+        'settings.opnsense_api_secret': 'API-Geheimnis',
+        'settings.opnsense_secret_saved': 'gespeichert',
+        'settings.opnsense_alias': 'Block-Alias',
+        'settings.opnsense_alias_placeholder': 'z. B. DASHBOARD_BLOCKED',
+        'settings.opnsense_alias_hint': 'Optional: Name eines OPNsense-Alias, in den Gerätesperren Adressen eintragen dürfen. Das Dashboard legt weder den Alias noch eine Firewall-Regel an – beides vorher von Hand erstellen. Leer lassen, um Internetsperren abzuschalten.',
+        'settings.opnsense_test': 'Verbindung testen',
+        'settings.opnsense_testing': 'Wird getestet...',
+        'settings.opnsense_test_success': 'Erfolg! {0} Leases gefunden.',
+        'settings.opnsense_test_failed': 'Test fehlgeschlagen: {0}',
+        'settings.opnsense_save': 'OPNsense-Konfiguration speichern',
+        'settings.opnsense_saving': 'Wird gespeichert...',
+        'settings.opnsense_saved': 'OPNsense-Konfiguration auf dem Server gespeichert.',
+        'settings.opnsense_save_failed': 'Die OPNsense-Konfiguration konnte nicht gespeichert werden.',
+        'settings.opnsense_loading': 'OPNsense-Einstellungen werden geladen...',
+        'settings.opnsense_load_failed': 'Die OPNsense-Einstellungen konnten nicht geladen werden.',
+        'settings.opnsense_note': 'Die Zugangsdaten liegen auf dem Server (/app/config_mount/opnsense.json) und werden nie an den Browser gesendet.',
+        'settings.opnsense_error.invalid_url': 'Die URL muss eine gültige http(s)-URL ohne Zugangsdaten sein.',
+        'settings.opnsense_error.invalid_backend': 'Wähle Kea oder Dnsmasq als DHCP-Backend.',
+        'settings.opnsense_error.invalid_alias': 'Der Alias muss mit einem Buchstaben beginnen und darf nur Buchstaben, Ziffern und _ enthalten (max. 32 Zeichen).',
+        'settings.opnsense_error.opnsense_not_configured': 'OPNsense ist noch nicht eingerichtet, oder die gespeicherten Zugangsdaten gehören nicht zu dieser URL.',
+        'settings.opnsense_error.opnsense_unreachable': 'OPNsense war nicht erreichbar oder hat die Anfrage abgelehnt.',
         // Dashboard
         'dashboard.title': 'Netzwerk-Übersicht',
         'dashboard.subtitle': 'Echtzeit-Status Ihrer DNS-Infrastruktur.',
@@ -3269,11 +4245,67 @@ export const translations: Record<Language, Record<string, string>> = {
         'notifications.event_security_incident_desc':
             'Malware, DNS-Umgehung, Tunnel und weitere Funde des Sicherheitsmonitors.',
         'nav.security': 'Sicherheit',
+        'nav.devices': 'Geräte',
+        'nav.exposure': 'Netzprüfung',
+        'nav.sensors': 'Fallen & Protokolle',
+        'exposure.port.21': 'FTP (Dateiübertragung)',
+        'exposure.port.22': 'SSH (Fernwartung)',
+        'exposure.port.23': 'Telnet (unverschlüsselte Fernwartung)',
+        'exposure.port.25': 'SMTP (E-Mail-Versand)',
+        'exposure.port.53': 'DNS (Namensauflösung)',
+        'exposure.port.80': 'HTTP (unverschlüsselte Webseite)',
+        'exposure.port.81': 'HTTP (Webserver oder Proxy)',
+        'exposure.port.110': 'POP3 (E-Mail-Abruf)',
+        'exposure.port.111': 'RPC (Netzdienst)',
+        'exposure.port.135': 'Windows RPC',
+        'exposure.port.139': 'Windows-Dateifreigabe (alt)',
+        'exposure.port.143': 'IMAP (E-Mail)',
+        'exposure.port.389': 'LDAP (Verzeichnisdienst)',
+        'exposure.port.443': 'HTTPS (Webseite)',
+        'exposure.port.445': 'Windows-Dateifreigabe (SMB)',
+        'exposure.port.515': 'LPD (Drucken)',
+        'exposure.port.548': 'AFP (Dateifreigabe von Apple)',
+        'exposure.port.554': 'RTSP (Kamera-Stream)',
+        'exposure.port.587': 'SMTP (E-Mail-Versand mit Anmeldung)',
+        'exposure.port.631': 'IPP (Drucken)',
+        'exposure.port.993': 'IMAP über TLS (E-Mail)',
+        'exposure.port.995': 'POP3 über TLS (E-Mail)',
+        'exposure.port.1433': 'Microsoft SQL Server',
+        'exposure.port.1521': 'Oracle-Datenbank',
+        'exposure.port.1723': 'PPTP (altes VPN)',
+        'exposure.port.1883': 'MQTT (Geräte-Kommunikation)',
+        'exposure.port.2049': 'NFS (Dateifreigabe)',
+        'exposure.port.2375': 'Docker (unverschlüsselt)',
+        'exposure.port.2376': 'Docker (verschlüsselt)',
+        'exposure.port.3000': 'Entwicklungs-Server',
+        'exposure.port.3306': 'MySQL-Datenbank',
+        'exposure.port.3389': 'Remote-Desktop (Windows)',
+        'exposure.port.5000': 'Entwicklungs-Server',
+        'exposure.port.5432': 'PostgreSQL-Datenbank',
+        'exposure.port.5555': 'Android-Debugging',
+        'exposure.port.5900': 'VNC (Bildschirmfreigabe)',
+        'exposure.port.5985': 'Windows-Fernverwaltung (HTTP)',
+        'exposure.port.6379': 'Redis-Datenbank',
+        'exposure.port.8000': 'Entwicklungs-Server',
+        'exposure.port.8006': 'Proxmox-Weboberfläche',
+        'exposure.port.8080': 'HTTP (Proxy oder Webseite)',
+        'exposure.port.8123': 'Home Assistant',
+        'exposure.port.8443': 'HTTPS (alternative Webseite)',
+        'exposure.port.8883': 'MQTT über TLS',
+        'exposure.port.9000': 'Verwaltungsoberfläche',
+        'exposure.port.9090': 'Prometheus (Überwachung)',
+        'exposure.port.9100': 'Drucken (Rohdaten)',
+        'exposure.port.9200': 'Elasticsearch',
+        'exposure.port.10000': 'Webmin (Verwaltung)',
+        'exposure.port.11211': 'Memcached',
+        'exposure.port.27017': 'MongoDB',
+        'exposure.port.32400': 'Plex (Medienserver)',
         'security.title': 'Sicherheit',
         'security.subtitle': 'Überwachung auf Angriffe und auffälligen DNS-Verkehr.',
         'security.load_failed': 'Der Sicherheitsmonitor konnte nicht geladen werden.',
         'security.tab_incidents': 'Vorfälle',
         'security.tab_new_domains': 'Neue Domains',
+        'security.tab_blocks': 'Sperren',
         'security.tab_audit': 'Änderungsprotokoll',
         'security.tab_posture': 'Prüfung',
         'security.tab_settings': 'Einstellungen',
@@ -3372,6 +4404,30 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.incident_type.loginAttack': 'Login-Angriff',
         'security.incident_type.loginAttack_hint':
             'Mehrere fehlgeschlagene Anmeldungen am Dashboard von einer Adresse. Die Adresse ist eine Weile gesperrt; nutze ein starkes Passwort.',
+        'security.incident_type.newOpenPort': 'Neuer offener Port',
+        'security.incident_type.newOpenPort_hint':
+            'Ein Dienst auf einem deiner Geräte hat einen Port geöffnet, den es vorher nicht hatte. Prüfe, ob du den Dienst brauchst, und schließe ihn sonst.',
+        'security.incident_type.certificateExpiring': 'Zertifikat läuft ab',
+        'security.incident_type.certificateExpiring_hint':
+            'Ein beobachtetes Zertifikat läuft bald ab. Verlängere es beim Anbieter, bevor es ungültig wird.',
+        'security.incident_type.newPortForward': 'Neue Portweiterleitung',
+        'security.incident_type.newPortForward_hint':
+            'Auf OPNsense ist eine neue oder geänderte Portweiterleitung aufgetaucht. Prüfe, ob sie von dir stammt und wirklich aus dem Internet erreichbar sein soll.',
+        'security.incident_type.danglingDns': 'Verwaister DNS-Eintrag',
+        'security.incident_type.danglingDns_hint':
+            'Ein CNAME-Ziel gibt es nicht mehr. Jemand anderes könnte den Namen übernehmen; entferne oder korrigiere den Eintrag.',
+        'security.incident_type.newCertificate': 'Neues Zertifikat für deine Domain',
+        'security.incident_type.newCertificate_hint':
+            'Ein Zertifikats-Transparenz-Log meldet ein neues Zertifikat von einem Anbieter, den du für diese Domain noch nicht gesehen hast. Prüfe, ob du es bestellt hast.',
+        'security.incident_type.honeypotHit': 'Kontakt auf einer Falle',
+        'security.incident_type.honeypotHit_hint':
+            'Jemand hat einen Köder-Port des Dashboards angesprochen. Das Dashboard hat nichts gesendet und nichts gespeichert. Prüfe, ob die Quelle zu deinem Netz gehört.',
+        'security.incident_type.syslogLogin': 'Anmeldeangriff laut Protokoll',
+        'security.incident_type.syslogLogin_hint':
+            'Ein Gerät meldet viele fehlgeschlagene Anmeldungen oder eine erfolgreiche Anmeldung nach mehreren Fehlern. Prüfe das Gerät und ändere bei Bedarf das Passwort.',
+        'security.incident_type.uploadSpike': 'Ungewöhnlich viele gesendete Daten',
+        'security.incident_type.uploadSpike_hint':
+            'Ein Gerät hat viel mehr Daten über die Firewall gesendet als sonst. Prüfe, ob ein Backup, eine Cloud-Synchronisierung oder ein kompromittiertes Gerät die Ursache ist.',
         'security.detail.source': 'Quelle',
         'security.detail.category': 'Kategorie',
         'security.detail.blocked': 'Blockiert',
@@ -3385,7 +4441,22 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.detail.action': 'Aktion',
         'security.detail.remote': 'Gegenstelle',
         'security.detail.port': 'Port',
+        'security.detail.issuer': 'Aussteller',
+        'security.detail.daysLeft': 'Tage bis zum Ablauf',
+        'security.detail.selfSigned': 'Selbst ausgestellt',
+        'security.detail.nameMatches': 'Name passt',
+        'security.detail.target': 'Ziel',
+        'security.detail.protocol': 'Protokoll',
+        'security.detail.destinationPort': 'Externer Port',
+        'security.detail.localPort': 'Interner Port',
+        'security.detail.commonName': 'Name im Zertifikat',
         'security.detail.failures': 'Fehlversuche',
+        'security.detail.sourceMasked': 'Quelle nicht erkennbar',
+        'security.detail.sender': 'Meldendes Gerät',
+        'security.detail.service': 'Dienst',
+        'security.detail.bytes': 'Datenmenge',
+        'security.detail.median': 'Übliche Menge',
+        'security.detail.day': 'Tag',
         'security.domains.learning':
             'Lernphase bis {0}: Der Monitor lernt die üblichen Domains kennen.',
         'security.domains.off_title': 'Die Erkennung neuer Domains ist aus',
@@ -3398,9 +4469,169 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.domains.col_domain': 'Domain',
         'security.domains.col_device': 'Gerät',
         'security.domains.col_first_seen': 'Zuerst gesehen',
+        'security.domains.col_actions': 'Aktionen',
         'security.domains.empty': 'Keine neuen Domains',
         'security.domains.empty_filtered': 'Keine Domains passen zur Suche.',
         'security.domains.load_failed': 'Die neuen Domains konnten nicht geladen werden.',
+        // Devices & manual blocks
+        'devices.title': 'Geräte',
+        'devices.subtitle': 'Freigeben ist nur eine Markierung und ändert den Netzwerkzugriff nicht.',
+        'devices.load_failed': 'Die Geräte konnten nicht geladen werden.',
+        'devices.search': 'Suche',
+        'devices.search_placeholder': 'Name, IP, MAC, Hersteller oder Besitzer',
+        'devices.filter_approval': 'Freigabe',
+        'devices.approval_new': 'Neu',
+        'devices.approval_approved': 'Freigegeben',
+        'devices.approval_rejected': 'Abgelehnt',
+        'devices.filter_type': 'Typ',
+        'devices.count': 'Geräte: {0} von {1}',
+        'devices.empty': 'Noch keine Geräte. Die Liste füllt sich, sobald Geräte gesehen werden.',
+        'devices.empty_filtered': 'Keine Geräte passen zu den Filtern.',
+        'devices.approve_all': 'Alle freigeben',
+        'devices.approve_all_title': 'Alle neuen Geräte freigeben?',
+        'devices.approve_all_message':
+            'Neue Geräte freigeben? Betroffen sind {0}. Freigeben ist nur eine Markierung und ändert den Netzwerkzugriff nicht.',
+        'devices.approve_all_toast': 'Neue Geräte freigegeben.',
+        'devices.approve_failed': 'Die Geräte konnten nicht freigegeben werden.',
+        'devices.col_name': 'Gerät',
+        'devices.col_type': 'Typ',
+        'devices.col_vendor': 'Hersteller',
+        'devices.col_ip': 'IP',
+        'devices.col_last_seen': 'Letzte Aktivität',
+        'devices.col_approval': 'Freigabe',
+        'devices.col_incidents': 'Offene Vorfälle',
+        'devices.badge_dns': 'DNS gesperrt',
+        'devices.badge_internet': 'Internet gesperrt',
+        'devices.incidents_none': 'Keine',
+        'devices.incidents_count': '{0} offen',
+        'devices.random_mac_hint':
+            'Private MAC-Adresse: Das Gerät kann später erneut als neu erscheinen.',
+        'devices.detail_title': 'Gerät: {0}',
+        'devices.field_custom_name': 'Name',
+        'devices.field_type': 'Typ',
+        'devices.field_owner': 'Besitzer',
+        'devices.field_notes': 'Notizen',
+        'devices.field_approval': 'Freigabe',
+        'devices.field_mac': 'MAC-Adresse',
+        'devices.field_addresses': 'Adressen',
+        'devices.field_first_seen': 'Zuerst gesehen',
+        'devices.field_sources': 'Quellen',
+        'devices.type_none': 'Nicht gesetzt',
+        'devices.save': 'Änderungen speichern',
+        'devices.saved': 'Änderungen gespeichert.',
+        'devices.save_failed': 'Die Änderungen konnten nicht gespeichert werden.',
+        'devices.delete': 'Gerät löschen',
+        'devices.delete_title': 'Dieses Gerät löschen?',
+        'devices.delete_message':
+            'Das Gerät wird aus der Liste entfernt. Wird es wieder gesehen, erscheint es erneut als neu.',
+        'devices.deleted': 'Gerät gelöscht.',
+        'devices.delete_failed': 'Das Gerät konnte nicht gelöscht werden.',
+        'devices.delete_blocked_hint': 'Hebe zuerst die aktive Sperre auf.',
+        'devices.blocks_title': 'Aktive Sperren',
+        'devices.blocks_empty': 'Keine aktiven Sperren.',
+        'devices.open_device': 'Gerät öffnen',
+        'devices.unblock': 'Aufheben',
+        'devices.unblocked': 'Sperre aufgehoben.',
+        'devices.unblock_failed': 'Die Sperre konnte nicht aufgehoben werden.',
+        'devices.address_last_seen': 'Zuletzt gesehen {0}',
+        'devices.address_never': 'Nie gesehen',
+        'devices.sources_none': 'Keine',
+        'devices.source.adguard': 'AdGuard',
+        'devices.source.technitium': 'Technitium',
+        'devices.source.opnsense': 'OPNsense',
+        'devices.source.arp': 'ARP',
+        'devices.source.dns': 'DNS',
+        'devices.type.computer': 'Computer',
+        'devices.type.phone': 'Handy',
+        'devices.type.tablet': 'Tablet',
+        'devices.type.tv': 'Fernseher',
+        'devices.type.iot': 'Smart Home',
+        'devices.type.camera': 'Kamera',
+        'devices.type.printer': 'Drucker',
+        'devices.type.server': 'Server',
+        'devices.type.network': 'Netzwerk',
+        'devices.type.console': 'Konsole',
+        'devices.type.other': 'Sonstiges',
+        'devices.error_unknown_device':
+            'Dieses Gerät ist nicht mehr in der Liste. Lade die Seite neu.',
+        'devices.error_invalid_custom_name': 'Der Name ist zu lang (max. 64 Zeichen).',
+        'devices.error_invalid_owner': 'Der Besitzer ist zu lang (max. 64 Zeichen).',
+        'devices.error_invalid_notes': 'Die Notizen sind zu lang (max. 500 Zeichen).',
+        'devices.error_invalid_type': 'Dieser Gerätetyp ist unbekannt.',
+        'devices.error_invalid_approval': 'Dieser Freigabe-Status ist unbekannt.',
+        'devices.error_generic': 'Die Aktion ist fehlgeschlagen. Es wurde nichts geändert.',
+        'blocks.create_domain': 'Domain sperren',
+        'blocks.create_dns': 'DNS sperren',
+        'blocks.create_internet': 'Internet sperren',
+        'blocks.explain_domain':
+            'Die Domain und alle Subdomains werden für alle Geräte gesperrt.',
+        'blocks.explain_dns':
+            'Das Gerät bekommt keine Antworten mehr vom DNS-Server. Verbindungen direkt zu IP-Adressen bleiben möglich.',
+        'blocks.explain_internet':
+            'Die Firewall sperrt das Gerät. Dafür muss auf der OPNsense eine Sperrregel für den Alias eingerichtet sein.',
+        'blocks.target': 'Gilt für',
+        'blocks.duration': 'Dauer',
+        'blocks.duration_1h': '1 Stunde',
+        'blocks.duration_8h': '8 Stunden',
+        'blocks.duration_24h': '24 Stunden',
+        'blocks.duration_until_lifted': 'Bis du sie aufhebst',
+        'blocks.created': '{0}: erledigt.',
+        'blocks.internet_off':
+            'Internetsperren sind aus. Richte zuerst den Sperr-Alias in den OPNsense-Einstellungen ein.',
+        'blocks.internet_off_link': 'Einstellungen öffnen',
+        'blocks.kind_domain': 'Domain',
+        'blocks.kind_deviceDns': 'DNS',
+        'blocks.kind_deviceInternet': 'Internet',
+        'blocks.state_active': 'Aktiv',
+        'blocks.state_applying': 'Wird angewendet',
+        'blocks.state_remove_failed': 'Aufheben fehlgeschlagen, wird wiederholt',
+        'blocks.state_awaiting_address': 'Wartet auf neue Adresse',
+        'blocks.state_expired': 'Abgelaufen',
+        'blocks.remaining_forever': 'Bis du sie aufhebst',
+        'blocks.remaining_minutes': 'Noch {0} Min.',
+        'blocks.remaining_hours': 'Noch {0} Std.',
+        'blocks.remaining_days': 'Noch {0} Tage',
+        'blocks.empty': 'Keine aktiven Sperren. Es wird nichts automatisch gesperrt.',
+        'blocks.load_failed': 'Die Sperren konnten nicht geladen werden.',
+        'blocks.count': 'Aktive Sperren: {0}',
+        'blocks.col_kind': 'Art',
+        'blocks.col_target': 'Ziel',
+        'blocks.col_created_by': 'Angelegt von',
+        'blocks.col_since': 'Seit',
+        'blocks.col_remaining': 'Restzeit',
+        'blocks.col_state': 'Status',
+        'blocks.unblock': 'Aufheben',
+        'blocks.unblock_title': 'Diese Sperre aufheben?',
+        'blocks.unblock_message': '{0} ist sofort wieder erlaubt. Sonst ändert sich nichts.',
+        'blocks.unblocked': 'Sperre aufgehoben.',
+        'blocks.unblock_failed': 'Die Sperre konnte nicht aufgehoben werden.',
+        'blocks.error_invalid_kind':
+            'Diese Art von Sperre ist unbekannt. Es wurde nichts geändert.',
+        'blocks.error_invalid_target':
+            'Dieses Ziel lässt sich nicht sperren. Prüfe den Namen und versuche es erneut.',
+        'blocks.error_invalid_duration':
+            'Diese Dauer ist nicht erlaubt. Wähle eine der Möglichkeiten.',
+        'blocks.error_unknown_device':
+            'Dieses Gerät ist nicht mehr in der Liste. Lade die Seite neu.',
+        'blocks.error_no_addresses':
+            'Das Gerät hat gerade keine aktuelle Adresse. Versuche es erneut, sobald es wieder gesehen wurde.',
+        'blocks.error_not_configured':
+            'Für Internetsperren fehlt der Sperr-Alias in den OPNsense-Einstellungen. Richte ihn zuerst ein.',
+        'blocks.error_allowlist_mode':
+            'In AdGuard ist eine Allowlist aktiv. Solange sie an ist, ignoriert AdGuard gesperrte Clients. Schalte die Allowlist zuerst aus.',
+        'blocks.error_already_blocked': 'Diese Sperre gibt es schon. Es wurde nichts geändert.',
+        'blocks.error_already_blocked_elsewhere':
+            'Die Sperre ist im Backend schon vorhanden und wurde nicht hier angelegt. Sie bleibt unberührt.',
+        'blocks.error_protected_device':
+            'Dieses Gerät darf nicht gesperrt werden. Es ist dein eigenes Gerät, der DNS-Server, die Firewall oder als geschützt markiert.',
+        'blocks.error_requester_unknown':
+            'Die Adresse dieser Anfrage ist unbekannt. Lade die Seite neu und versuche es erneut.',
+        'blocks.error_backend_failed':
+            'Das Backend hat nicht geantwortet. Die Sperre wurde nicht gesetzt. Prüfe die Verbindung und versuche es erneut.',
+        'blocks.error_block_file_invalid':
+            'Die Sperrliste ist beschädigt und konnte nicht gelesen werden. Es wurde nichts geändert.',
+        'blocks.error_unknown_block': 'Diese Sperre gibt es nicht mehr. Lade die Seite neu.',
+        'blocks.error_unknown': 'Die Aktion ist fehlgeschlagen. Es wurde nichts geändert.',
         'security.audit.note':
             'Änderungen direkt in der AdGuard- oder Technitium-Oberfläche erscheinen hier nicht.',
         'security.audit.col_time': 'Zeit',
@@ -3586,5 +4817,234 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.detector.opnsenseFirewall': 'OPNsense-Firewall-Protokoll',
         'security.detector.opnsenseFirewall_desc':
             'Direkter DNS-Zugriff am DNS-Server vorbei.',
+        'nav.wazuh': 'Geräteschutz (Wazuh)',
+        'wazuh.title': 'Geräteschutz (Wazuh)',
+        'wazuh.subtitle': 'Sieh auf einen Blick, ob deine Computer sicher sind.',
+        'wazuh.docs_link': 'Einrichtungsanleitung (GitHub)',
+        'wazuh.intro_title': 'Was ist Wazuh?',
+        'wazuh.intro_text': 'Wazuh beobachtet deine Computer: Es prüft Dateien, Programme und Einstellungen und meldet Probleme. Diese Seite übersetzt die Meldungen in einfache Sprache. Wazuh blockiert nichts.',
+        'wazuh.requirements': 'Du brauchst einen Wazuh-5-Server auf einem eigenen Rechner oder einer VM: mindestens 8 GB RAM, 2 Kerne und 50 GB Speicher.',
+        'wazuh.requirements_hint': 'Die Einrichtungsanleitung erklärt die Installation.',
+        'wazuh.not_configured': 'Noch nicht verbunden',
+        'wazuh.tab_overview': 'Übersicht',
+        'wazuh.tab_add': 'Gerät hinzufügen',
+        'wazuh.tab_monitoring': 'Überwachung',
+        'wazuh.tab_connection': 'Verbindung',
+        'wazuh.load_failed': 'Wazuh konnte nicht geladen werden.',
+        'wazuh.save_failed': 'Speichern hat nicht geklappt.',
+        'wazuh.save': 'Speichern',
+        'wazuh.saving': 'Speichere…',
+        'wazuh.saved': 'Gespeichert.',
+        'wazuh.test': 'Testen',
+        'wazuh.testing': 'Teste…',
+        'wazuh.test_ok': 'Klappt.',
+        'wazuh.test_failed': 'Hat nicht geklappt.',
+        'wazuh.refresh': 'Aktualisieren',
+        'wazuh.setup.step1_title': 'Schritt 1: Mit dem Wazuh-Manager verbinden',
+        'wazuh.setup.step1_desc': 'Der Manager ist die Zentrale. Nimm die API auf Port 55000.',
+        'wazuh.setup.step2_title': 'Schritt 2: Mit dem Indexer verbinden (optional, aber empfohlen)',
+        'wazuh.setup.step2_desc': 'Der Indexer speichert Meldungen und Sicherheitslücken, meist auf Port 9200. Ohne ihn bleiben alle Geräte grau und zeigen keine Meldungen.',
+        'wazuh.setup.step3_title': 'Schritt 3: Adresse für die Geräte',
+        'wazuh.setup.step3_desc': 'Das ist die Adresse, über die die Agenten den Manager erreichen. Sie muss im Zertifikat des Managers stehen.',
+        'wazuh.setup.connection_title': 'Verbindung',
+        'wazuh.setup.indexer_skip': 'Leer lassen, um den Indexer zu überspringen.',
+        'wazuh.setup.indexer_skipped': 'Übersprungen. Ohne Indexer gibt es keine Meldungen und keine Sicherheitslücken, und jedes Licht bleibt grau.',
+        'wazuh.setup.ca_explained': 'Das CA-Zertifikat ist der Ausweis deines Managers; damit prüft das Dashboard, ob es wirklich mit deinem Server spricht.',
+        'wazuh.setup.ca_vs_skip': 'Nimm das CA-Zertifikat. Setze „Zertifikat nicht prüfen“ nur, wenn du gerade kein Zertifikat hast, zum Beispiel beim ersten Test.',
+        'wazuh.setup.skip_tls_warning': 'Warnung: Ohne Prüfung könnte sich jeder im Netz als dein Wazuh-Server ausgeben. Nutze das nur für einen kurzen Test.',
+        'wazuh.setup.required': 'Bitte ausfüllen.',
+        'wazuh.setup.finish': 'Verbindung speichern',
+        'wazuh.field.api_url': 'Adresse des Managers',
+        'wazuh.field.api_url_hint': 'Zum Beispiel https://192.168.1.20:55000',
+        'wazuh.field.api_user': 'Benutzer am Manager',
+        'wazuh.field.api_password': 'Passwort am Manager',
+        'wazuh.field.secret_saved': 'Gespeichert. Leer lassen, um es zu behalten.',
+        'wazuh.field.indexer_url': 'Adresse des Indexers',
+        'wazuh.field.indexer_url_hint': 'Zum Beispiel https://192.168.1.20:9200',
+        'wazuh.field.indexer_user': 'Benutzer am Indexer',
+        'wazuh.field.indexer_password': 'Passwort am Indexer',
+        'wazuh.field.ca_pem': 'CA-Zertifikat (PEM)',
+        'wazuh.field.ca_pem_hint': 'Füge den Inhalt von root-ca.pem ein. Mehrere Zertifikate sind erlaubt.',
+        'wazuh.field.ca_pem_saved': 'Ein Zertifikat ist gespeichert. Leer lassen, um es zu behalten.',
+        'wazuh.field.skip_tls': 'Zertifikat nicht prüfen',
+        'wazuh.field.agent_address': 'Adresse für die Geräte',
+        'wazuh.field.agent_address_hint': 'IP-Adresse oder Hostname, zum Beispiel 192.168.1.20',
+        'wazuh.error.not_configured': 'Wazuh ist noch nicht eingerichtet.',
+        'wazuh.error.unreachable': 'Der Server ist nicht erreichbar. Prüfe Adresse und Netzwerk.',
+        'wazuh.error.tls_untrusted': 'Das Zertifikat ist nicht vertrauenswürdig. Füge das CA-Zertifikat ein.',
+        'wazuh.error.tls_wrong_host': 'Das Zertifikat gehört zu einem anderen Namen. Nutze die Adresse, die im Zertifikat steht.',
+        'wazuh.error.bad_credentials': 'Benutzername oder Passwort ist falsch.',
+        'wazuh.error.missing_permission': 'Dieser Benutzer darf das nicht. Nutze einen Benutzer mit mehr Rechten.',
+        'wazuh.error.unsupported_version': 'Das ist kein Wazuh-5-Server. Nur Wazuh 5.x wird unterstützt.',
+        'wazuh.error.address_not_in_certificate': 'Die Adresse für die Geräte steht nicht im Zertifikat des Managers. Ergänze sie und erstelle die Zertifikate neu.',
+        'wazuh.error.rate_limited': 'Der Server ist beschäftigt. Warte kurz und versuche es erneut.',
+        'wazuh.error.invalid_response': 'Der Server hat unerwartet geantwortet.',
+        'wazuh.error.invalid_api_url': 'Die Manager-Adresse muss mit https:// beginnen.',
+        'wazuh.error.invalid_indexer_url': 'Die Indexer-Adresse muss mit https:// beginnen.',
+        'wazuh.error.invalid_api_user': 'Bitte gib einen Benutzer für den Manager an.',
+        'wazuh.error.invalid_indexer_user': 'Der Indexer-Benutzer ist zu lang.',
+        'wazuh.error.invalid_indexer_credentials': 'Der Indexer braucht Benutzer und Passwort.',
+        'wazuh.error.invalid_agent_address': 'Gib eine IP-Adresse oder einen Hostnamen ein, sonst nichts.',
+        'wazuh.error.invalid_ca': 'Das ist kein gültiges PEM-Zertifikat.',
+        'wazuh.error.invalid_settings': 'Die Schalter konnten nicht gelesen werden.',
+        'wazuh.error.foreign_config': 'Die Wazuh-Konfiguration wurde von Hand bearbeitet. Das Dashboard überschreibt sie nicht.',
+        'wazuh.error.unknown_agent': 'Dieses Gerät kennt Wazuh nicht.',
+        'wazuh.error.invalid_id': 'Ungültige Gerätenummer.',
+        'wazuh.light.red': 'Kritisch',
+        'wazuh.light.yellow': 'Prüfen',
+        'wazuh.light.green': 'Gut',
+        'wazuh.light.grey': 'Keine Daten',
+        'wazuh.sentence.never_connected': 'Hat sich noch nicht verbunden. Starte den Agenten auf dem Gerät.',
+        'wazuh.sentence.no_indexer_data': 'Noch keine Daten, weil der Indexer aus oder nicht erreichbar ist. Das ist kein gutes Zeichen.',
+        'wazuh.sentence.no_data': 'Wazuh hat für dieses Gerät noch keine Daten geliefert.',
+        'wazuh.sentence.critical_findings': '{0} kritische Meldungen in den letzten 7 Tagen. Sieh sie dir jetzt an.',
+        'wazuh.sentence.critical_findings_one': '1 kritische Meldung in den letzten 7 Tagen. Sieh sie dir jetzt an.',
+        'wazuh.sentence.critical_vulnerabilities': '{0} Programme haben eine kritische Sicherheitslücke. Bitte aktualisiere.',
+        'wazuh.sentence.critical_vulnerabilities_one': '1 Programm hat eine kritische Sicherheitslücke. Bitte aktualisiere.',
+        'wazuh.sentence.high_findings': '{0} ernste Meldungen in den letzten 7 Tagen. Bitte prüfe sie.',
+        'wazuh.sentence.high_findings_one': '1 ernste Meldung in den letzten 7 Tagen. Bitte prüfe sie.',
+        'wazuh.sentence.high_vulnerabilities': '{0} Programme haben bekannte Sicherheitslücken. Bitte aktualisiere.',
+        'wazuh.sentence.high_vulnerabilities_one': '1 Programm hat eine bekannte Sicherheitslücke. Bitte aktualisiere.',
+        'wazuh.sentence.disconnected': 'Der Agent ist seit mehr als {0} Tagen offline.',
+        'wazuh.sentence.disconnected_one': 'Der Agent ist seit mehr als 1 Tag offline.',
+        'wazuh.sentence.not_active': 'Der Agent ist angemeldet, aber gerade nicht verbunden.',
+        'wazuh.sentence.green': 'Alles gut: Der Agent ist aktiv und meldet keine Probleme.',
+        'wazuh.status.active': 'aktiv',
+        'wazuh.status.disconnected': 'offline',
+        'wazuh.status.pending': 'wartet',
+        'wazuh.status.never_connected': 'nie verbunden',
+        'wazuh.level.critical': 'kritisch',
+        'wazuh.level.high': 'hoch',
+        'wazuh.level.medium': 'mittel',
+        'wazuh.level.low': 'niedrig',
+        'wazuh.level.info': 'Info',
+        'wazuh.overview.all_good': 'Alles in Ordnung. Alle Geräte sind grün.',
+        'wazuh.overview.summary': 'Noch nicht alles in Ordnung: {0} rot, {1} gelb, {2} grau.',
+        'wazuh.overview.counts': '{0} Geräte mit Agent, davon {1} aktiv.',
+        'wazuh.overview.manager': 'Manager',
+        'wazuh.overview.indexer': 'Indexer',
+        'wazuh.overview.ok': 'ok',
+        'wazuh.overview.indexer_off': 'nicht eingerichtet',
+        'wazuh.overview.devices': 'Geräte',
+        'wazuh.overview.no_devices': 'Noch kein Gerät hat einen Agenten. Füge eins unter „Gerät hinzufügen“ hinzu.',
+        'wazuh.overview.details': 'Details anzeigen',
+        'wazuh.overview.hide_details': 'Details ausblenden',
+        'wazuh.overview.loading_details': 'Lade Details…',
+        'wazuh.overview.technical': 'Technische Details',
+        'wazuh.overview.rule': 'Regel',
+        'wazuh.overview.cve': 'CVE',
+        'wazuh.overview.original_title': 'Originaltitel (Englisch)',
+        'wazuh.overview.category': 'Kategorie',
+        'wazuh.overview.technique': 'Angriffstechnik',
+        'wazuh.overview.what_to_do': 'Was tun',
+        'wazuh.overview.findings': 'Meldungen (letzte 7 Tage)',
+        'wazuh.overview.vulnerable_packages': 'Verwundbare Programme',
+        'wazuh.overview.failed_checks': 'Fehlgeschlagene Sicherheitsprüfungen',
+        'wazuh.overview.no_findings': 'Keine Meldungen in den letzten 7 Tagen.',
+        'wazuh.overview.no_vulnerabilities': 'Keine bekannten verwundbaren Programme.',
+        'wazuh.overview.no_checks': 'Keine fehlgeschlagenen Prüfungen.',
+        'wazuh.overview.package': 'Programm',
+        'wazuh.overview.version': 'Version',
+        'wazuh.overview.count': 'Anzahl',
+        'wazuh.overview.level': 'Stufe',
+        'wazuh.overview.agent': 'Gerät',
+        'wazuh.overview.last_seen': 'Zuletzt gesehen',
+        'wazuh.overview.unknown_rule': 'Unbekannte Regel',
+        'wazuh.overview.never': 'nie',
+        'wazuh.overview.disconnected_note': 'Der Agent ist nicht verbunden. Meldungen können veraltet sein.',
+        'wazuh.overview.block_note': 'Wazuh beobachtet nur. Es blockiert weder Geräte noch Programme.',
+        'wazuh.overview.error_part': 'Dieser Teil hat ein Problem: {0}',
+        'wazuh.add.title': 'Gerät hinzufügen',
+        'wazuh.add.desc': 'Wähle das System, gib dem Gerät einen Namen und führe den Befehl einmal auf dem Gerät aus.',
+        'wazuh.add.platform': 'System',
+        'wazuh.add.platform_windows': 'Windows',
+        'wazuh.add.platform_debian': 'Linux: Debian, Ubuntu',
+        'wazuh.add.platform_fedora': 'Linux: Fedora, RHEL',
+        'wazuh.add.platform_macos': 'macOS (nur Apple Silicon)',
+        'wazuh.add.name': 'Name des Geräts',
+        'wazuh.add.name_hint': '2 bis 64 Zeichen: Buchstaben, Ziffern, Punkt, Strich, Unterstrich.',
+        'wazuh.add.generate': 'Befehl erzeugen',
+        'wazuh.add.generating': 'Erzeuge…',
+        'wazuh.add.command_title': 'Führe das auf dem Gerät aus',
+        'wazuh.add.admin_shell': 'Öffne zuerst PowerShell als Administrator.',
+        'wazuh.add.copy': 'Kopieren',
+        'wazuh.add.copied': 'Kopiert.',
+        'wazuh.add.token_note': 'Der Befehl gilt 24 Stunden und nur für ein Gerät.',
+        'wazuh.add.token_once': 'Er wird nur einmal angezeigt. Wenn du ihn verlierst, erzeuge einen neuen.',
+        'wazuh.add.waiting': 'Warte, bis das Gerät erscheint…',
+        'wazuh.add.found': 'Das Gerät ist verbunden.',
+        'wazuh.add.not_found': 'Noch nicht da. Prüfe, ob der Befehl ohne Fehler lief.',
+        'wazuh.add.timeout': 'Warten aufgegeben. Du kannst die Seite später neu laden.',
+        'wazuh.add.unsupported': 'Kameras, Fernseher und Handys können den Agenten nicht ausführen. Nur Computer werden unterstützt.',
+        'wazuh.add.version_unknown': 'Die Manager-Version ist unbekannt, deshalb kann kein Befehl gebaut werden. Teste zuerst die Verbindung.',
+        'wazuh.add.error': 'Der Befehl konnte nicht erzeugt werden.',
+        'wazuh.features.title': 'Was Wazuh beobachten soll',
+        'wazuh.features.desc': 'Diese Schalter gelten für alle Geräte in der Gruppe „default“. Erst beim Speichern wird etwas geschrieben.',
+        'wazuh.features.fileIntegrity': 'Dateien beobachten',
+        'wazuh.features.fileIntegrity_desc': 'Wazuh merkt, wenn sich wichtige Dateien ändern.',
+        'wazuh.features.watchDownloads': 'Download-Ordner beobachten',
+        'wazuh.features.watchDownloads_desc': 'Neue Dateien in den Download-Ordnern werden sofort geprüft. Braucht die Dateibeobachtung.',
+        'wazuh.features.rootkit': 'Nach Rootkits suchen',
+        'wazuh.features.rootkit_desc': 'Sucht nach versteckten Angreifern im System.',
+        'wazuh.features.configCheck': 'Sicherheitseinstellungen prüfen',
+        'wazuh.features.configCheck_desc': 'Vergleicht die Einstellungen mit einer sicheren Checkliste.',
+        'wazuh.features.inventory': 'Installierte Programme erfassen',
+        'wazuh.features.inventory_desc': 'Nötig, um bekannte Sicherheitslücken in Programmen zu finden.',
+        'wazuh.features.docker': 'Docker beobachten (nur Linux)',
+        'wazuh.features.docker_desc': 'Meldet Änderungen an Containern. Standardmäßig aus.',
+        'wazuh.features.save': 'Überwachung speichern',
+        'wazuh.features.saved': 'Überwachung gespeichert. Geräte übernehmen sie in wenigen Minuten.',
+        'wazuh.features.foreign_title': 'Diese Datei wurde von Hand bearbeitet',
+        'wazuh.features.foreign_text': 'Das Dashboard überschreibt von Hand bearbeitete Wazuh-Konfigurationen nicht. Bearbeite die Datei in Wazuh oder setze sie auf die leere Vorlage zurück, um diese Schalter zu nutzen.',
+        'wazuh.features.read_only': 'Nur lesen',
+        'wazuh.features.never_written': 'Noch nicht gespeichert.',
+        'wazuh.connection.title': 'Verbindung zu Wazuh',
+        'wazuh.connection.desc': 'Ändere Adressen, Benutzer oder Zertifikate. Eine neue Adresse verwirft das gespeicherte Passwort der alten Adresse.',
+        'wazuh.connection.saved': 'Verbindung gespeichert.',
+        'wazuh.technique.T1110.title': 'Viele falsche Passwörter in kurzer Zeit. Das könnte jemand sein, der Passwörter errät.',
+        'wazuh.technique.T1110.action': 'Prüfe Konto und Quelle, setze dann ein starkes Passwort und aktiviere eine Sperre nach Fehlversuchen.',
+        'wazuh.technique.T1078.title': 'Jemand hat sich mit einem normalen Konto angemeldet. Das könnte der Besitzer sein, oder ein Angreifer mit gestohlenen Passwörtern.',
+        'wazuh.technique.T1078.action': 'Prüfe mit der Person, ob die Anmeldung gewollt war. Ändere sonst das Passwort.',
+        'wazuh.technique.T1059.title': 'Ein Programm hat Befehle in einer Shell ausgeführt. Das könnte normale Software sein oder ein Angreifer.',
+        'wazuh.technique.T1059.action': 'Prüfe, welches Programm das gestartet hat und ob du es installiert hast.',
+        'wazuh.technique.T1053.title': 'Eine geplante Aufgabe wurde angelegt oder geändert. Das könnte ein Update-Job sein oder Schadsoftware, die sich neu startet.',
+        'wazuh.technique.T1053.action': 'Prüfe die Aufgabe und ihren Befehl. Entferne sie, wenn du sie nicht kennst.',
+        'wazuh.technique.T1543.title': 'Ein neuer Dienst oder Systemprozess wurde eingerichtet. Das könnte ein normales Programm sein oder etwas, das heimlich startet.',
+        'wazuh.technique.T1543.action': 'Prüfe den Dienst, seine Programmdatei und wer ihn angelegt hat.',
+        'wazuh.technique.T1136.title': 'Ein neues Benutzerkonto wurde angelegt. Das könnte ein Administrator sein oder ein Angreifer, der sich einen Zugang baut.',
+        'wazuh.technique.T1136.action': 'Prüfe, ob das Konto gebraucht wird. Deaktiviere es sonst.',
+        'wazuh.technique.T1098.title': 'Ein Konto wurde geändert, zum Beispiel ein neuer Schlüssel oder eine neue Gruppe. Das könnte normale Verwaltung sein.',
+        'wazuh.technique.T1098.action': 'Prüfe, wer es geändert hat und ob die Änderung angekündigt war.',
+        'wazuh.technique.T1548.title': 'Ein Programm hat versucht, mehr Rechte zu bekommen als üblich. Das könnte ein Installer sein oder ein Angreifer.',
+        'wazuh.technique.T1548.action': 'Prüfe das Programm und stoppe es, wenn du es nicht kennst.',
+        'wazuh.technique.T1562.title': 'Der Schutz könnte abgeschwächt oder abgeschaltet worden sein. Das könnte ein Angreifer sein, der Spuren verdeckt.',
+        'wazuh.technique.T1562.action': 'Prüfe die Sicherheitseinstellungen und schalte den Schutz wieder ein.',
+        'wazuh.technique.T1070.title': 'Protokolle oder andere Spuren wurden entfernt. Das könnte Aufräumen sein oder ein Angreifer, der etwas versteckt.',
+        'wazuh.technique.T1070.action': 'Prüfe, wer sie gelöscht hat und sieh dir die restlichen Protokolle an.',
+        'wazuh.technique.T1486.title': 'Dateien wurden verschlüsselt. Das könnte Erpressungssoftware sein.',
+        'wazuh.technique.T1486.action': 'Trenne das Gerät vom Netz, zahle nicht und stelle aus einer Sicherung wieder her.',
+        'wazuh.technique.T1190.title': 'Jemand hat versucht, ein aus dem Netz erreichbares Programm anzugreifen. Das könnte ein automatischer Scan sein.',
+        'wazuh.technique.T1190.action': 'Prüfe die Programmversion, installiere Updates und schließe ungenutzte Ports.',
+        'wazuh.technique.T1105.title': 'Ein Programm wurde aus dem Internet geladen. Das könnte ein Update sein oder ein Werkzeug eines Angreifers.',
+        'wazuh.technique.T1105.action': 'Prüfe, woher es kommt und was es tut.',
+        'wazuh.technique.T1021.title': 'Eine entfernte Anmeldung an einem anderen Computer fand statt. Das könnte Verwaltung sein oder eine Ausbreitung im Netz.',
+        'wazuh.technique.T1021.action': 'Prüfe, wer sich von welchem Gerät angemeldet hat.',
+        'wazuh.technique.T1204.title': 'Ein Benutzer hat etwas geöffnet oder gestartet. Das könnte ein normales Programm sein oder eine Falle.',
+        'wazuh.technique.T1204.action': 'Frage die Person, was sie geöffnet hat und prüfe die Datei.',
+        'wazuh.technique.T1566.title': 'Eine verdächtige Nachricht könnte angekommen sein, zum Beispiel eine Phishing-Mail. Das könnte eine Falle sein.',
+        'wazuh.technique.T1566.action': 'Klicke nicht auf den Link. Prüfe den Absender und melde die Nachricht.',
+        'wazuh.generic.critical.title': 'Das ist eine kritische Meldung. Es könnte ein Angriff sein, aber auch ein ernster Fehler.',
+        'wazuh.generic.critical.action': 'Prüfe das Gerät und die Originalmeldung jetzt. Wenn du unsicher bist, trenne es vom Netz.',
+        'wazuh.generic.high.title': 'Das ist eine ernste Meldung. Prüfe, ob sie erwartet war.',
+        'wazuh.generic.high.action': 'Sieh dir Gerät und Originalmeldung an. Frage die Person, die es nutzt.',
+        'wazuh.generic.medium.title': 'Das ist eine mittlere Meldung. Ein Blick lohnt sich.',
+        'wazuh.generic.medium.action': 'Prüfe, ob dir das Programm oder die Änderung bekannt ist.',
+        'wazuh.generic.low.title': 'Das ist eine niedrige Meldung. Sie ist oft harmlos.',
+        'wazuh.generic.low.action': 'Keine Eile. Sieh es dir an, wenn du Zeit hast.',
+        'wazuh.generic.info.title': 'Das ist nur eine Information.',
+        'wazuh.generic.info.action': 'Nichts zu tun.',
+        'devices.col_wazuh': 'Schutz',
+        'devices.private_mac': 'Private MAC',
+        'devices.wazuh_display_only': 'Nur Anzeige. Wazuh blockiert nichts.',
     },
 };

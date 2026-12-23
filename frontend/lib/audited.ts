@@ -70,7 +70,8 @@ async function summarizeRequest(request: Request | undefined): Promise<AuditSumm
     }
 }
 
-async function auditUser(): Promise<string> {
+/** Session user of the current request, for routes that need to record it. */
+export async function sessionUser(): Promise<string> {
     if (process.env.AUTH_DISABLED === 'true') return 'auth-disabled';
     try {
         const session = await getServerSession();
@@ -101,7 +102,7 @@ async function writeEntry(params: {
         const entry: AuditEntry = {
             id: randomUUID(),
             time: Date.now(),
-            user: await auditUser(),
+            user: await sessionUser(),
             ip: clientIpFromHeaders(requestHeaders(params.request)),
             action: params.action,
             method: params.request?.method ?? 'GET',

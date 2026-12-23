@@ -1,26 +1,10 @@
 import { NextResponse } from 'next/server';
 import * as adguard from '@/lib/adguard';
 import * as technitium from '@/lib/technitium';
-import { getDHCPLeases, OPNsenseConfig } from '@/lib/opnsense';
-import fs from 'fs/promises';
-import path from 'path';
+import { getDHCPLeases } from '@/lib/opnsense';
+import { loadOpnsenseConfig } from '@/lib/opnsense-config';
 
 export const dynamic = 'force-dynamic';
-
-const OPNsense_CONFIG_FILE = '/app/config_mount/opnsense.json';
-
-async function getOPNsenseConfig(): Promise<OPNsenseConfig | null> {
-    try {
-        const data = await fs.readFile(OPNsense_CONFIG_FILE, 'utf-8');
-        const config = JSON.parse(data);
-        if (config.url && config.key && config.secret && config.backend) {
-            return config as OPNsenseConfig;
-        }
-        return null;
-    } catch {
-        return null;
-    }
-}
 
 // GET /api/topology
 // Aggregates DHCP leases and client data from all backends including OPNsense
@@ -147,7 +131,7 @@ export async function GET() {
         }
 
         // OPNsense DHCP leases (if configured)
-        const opnsenseConfig = await getOPNsenseConfig();
+        const opnsenseConfig = await loadOpnsenseConfig();
         if (opnsenseConfig) {
             try {
                 const opnsenseLeases = await getDHCPLeases(opnsenseConfig);

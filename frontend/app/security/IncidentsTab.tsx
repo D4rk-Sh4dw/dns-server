@@ -8,6 +8,7 @@ import {
     Check,
     ChevronDown,
     EyeOff,
+    MonitorSmartphone,
     RotateCcw,
     ShieldCheck,
     Stethoscope,
@@ -17,8 +18,10 @@ import {
 import { Badge, Button, Card, EmptyState, Input, Select, Skeleton } from '../components/ui';
 import { useConfirm } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/Toast';
+import BlockDialog from '../../components/BlockDialog';
 import { useTranslation } from '@/lib/i18n-context';
 import type { Incident, SecurityOverview, Severity } from './types';
+import { blockableIncidentDomain } from '../devices/helpers';
 import {
     absoluteTime,
     deleteJson,
@@ -40,6 +43,8 @@ interface IncidentsTabProps {
     overview: SecurityOverview | null;
     loading: boolean;
     error: string | null;
+    /** Keys that exist in the inventory; only those get an open button. */
+    deviceKeys: ReadonlySet<string> | null;
     onReload: () => Promise<void>;
     onOpenSettings: () => void;
 }
@@ -50,6 +55,7 @@ export default function IncidentsTab({
     overview,
     loading,
     error,
+    deviceKeys,
     onReload,
     onOpenSettings,
 }: IncidentsTabProps) {
@@ -63,6 +69,7 @@ export default function IncidentsTab({
     const [busy, setBusy] = useState<Record<string, boolean>>({});
     const [ackAllBusy, setAckAllBusy] = useState(false);
     const [muteBusy, setMuteBusy] = useState<Record<string, boolean>>({});
+    const [blockDomain, setBlockDomain] = useState<string | null>(null);
 
     const incidents = useMemo(() => overview?.incidents ?? [], [overview]);
 
@@ -359,6 +366,7 @@ export default function IncidentsTab({
                     {filtered.map(incident => {
                         const isBusy = !!busy[incident.id];
                         const details = Object.entries(incident.details);
+                        const domain = blockableIncidentDomain(incident);
                         return (
                             <li
                                 key={incident.id}
@@ -459,6 +467,26 @@ export default function IncidentsTab({
                                         <Stethoscope size={14} />
                                         {t('security.incidents.diagnose')}
                                     </Link>
+                                    {domain && (
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            icon={<Ban size={14} />}
+                                            disabled={isBusy}
+                                            onClick={() => setBlockDomain(domain)}
+                                        >
+                                            {t('blocks.create_domain')}
+                                        </Button>
+                                    )}
+                                    {deviceKeys?.has(incident.deviceKey) && (
+                                        <Link
+                                            href={`/devices?device=${encodeURIComponent(incident.deviceKey)}`}
+                                            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-blue-300 transition-colors hover:bg-blue-900/30"
+                                        >
+                                            <MonitorSmartphone size={14} />
+                                            {t('devices.open_device')}
+                                        </Link>
+                                    )}
                                 </div>
 
                                 {details.length > 0 && (
@@ -539,6 +567,18 @@ export default function IncidentsTab({
                         ))}
                     </ul>
                 </details>
+            )}
+
+            {blockDomain && (
+                <BlockDialog
+                    open
+                    kind="domain"
+                    target={blockDomain}
+                    label={blockDomain}
+                    internetAvailable
+                    onClose={() => setBlockDomain(null)}
+                    onCreated={onReload}
+                />
             )}
         </div>
     );

@@ -42,6 +42,14 @@ const INCIDENT_TYPE_NAMES = [
     'newDomainBurst',
     'ids',
     'loginAttack',
+    'newOpenPort',
+    'certificateExpiring',
+    'newPortForward',
+    'danglingDns',
+    'newCertificate',
+    'honeypotHit',
+    'syslogLogin',
+    'uploadSpike',
 ] as const satisfies readonly IncidentType[];
 
 const SEVERITIES: readonly Severity[] = ['low', 'medium', 'high'];

@@ -241,6 +241,12 @@ function renderSecurityIncidents(
 
         const who = ip ? `${device} (${ip})` : device;
         let description = wording.label[lang];
+        // A high syslogLogin is always a success after several failures.
+        if (incident.type === 'syslogLogin' && incident.severity === 'high') {
+            description = de
+                ? 'erfolgreiche Anmeldung nach vielen Fehlversuchen von'
+                : 'successful login after many failures from';
+        }
         if (subject) description += ` ${subject}`;
         if (incident.count > 1) description += ` (${incident.count}×)`;
 
@@ -336,6 +342,41 @@ const INCIDENT_WORDINGS: Record<IncidentType, IncidentWording> = {
         },
         label: { de: 'fehlgeschlagene Anmeldungen', en: 'failed logins' },
     },
+    newOpenPort: {
+        title: { de: 'Neuer offener Port', en: 'New open port' },
+        label: { de: 'offener Port', en: 'open port' },
+    },
+    certificateExpiring: {
+        title: { de: 'Zertifikat läuft ab', en: 'Certificate expiring' },
+        label: { de: 'ablaufendes Zertifikat', en: 'expiring certificate' },
+    },
+    newPortForward: {
+        title: { de: 'Neue Portweiterleitung', en: 'New port forward' },
+        label: { de: 'Portweiterleitung', en: 'port forward' },
+    },
+    danglingDns: {
+        title: { de: 'Verwaister DNS-Eintrag', en: 'Dangling DNS record' },
+        label: { de: 'verwaister DNS-Eintrag', en: 'dangling DNS record' },
+    },
+    newCertificate: {
+        title: {
+            de: 'Neues Zertifikat für deine Domain',
+            en: 'New certificate for your domain',
+        },
+        label: { de: 'neues Zertifikat', en: 'new certificate' },
+    },
+    honeypotHit: {
+        title: { de: 'Angriff auf eine Falle', en: 'Honeypot contact' },
+        label: { de: 'Kontakt auf einer Falle', en: 'honeypot contact' },
+    },
+    syslogLogin: {
+        title: { de: 'Anmeldeangriff laut Protokoll', en: 'Login attack in the logs' },
+        label: { de: 'Anmeldeversuche', en: 'login attempts' },
+    },
+    uploadSpike: {
+        title: { de: 'Ungewöhnlich viele gesendete Daten', en: 'Unusually high upload' },
+        label: { de: 'gesendete Daten', en: 'uploaded data' },
+    },
 };
 
 const FALLBACK_WORDING: IncidentWording = {
@@ -356,6 +397,24 @@ export function renderMessage(
     }
     if (event.kind === 'securityIncident') {
         return renderSecurityIncidents(event.incidents, lang);
+    }
+    if (event.kind === 'weeklyReport') {
+        // The report is built by the sensors module; only control characters
+        // are stripped here. Line breaks are part of the plain-text layout.
+        const title = event.report.title
+            .replace(/[\u0000-\u001F\u007F-\u009F]/g, ' ')
+            .trim()
+            .slice(0, 120);
+        const message = event.report.message
+            .replace(/\r\n?/g, '\n')
+            .replace(/[\u0000-\u0009\u000B-\u001F\u007F-\u009F]/g, ' ')
+            .slice(0, 4000);
+        return {
+            title: title || (lang === 'de' ? 'Wochenbericht' : 'Weekly report'),
+            message,
+            priority: 'default',
+            tags: ['calendar'],
+        };
     }
     return renderConditionEvent(event, lang);
 }

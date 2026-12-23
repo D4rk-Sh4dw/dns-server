@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
     AlertTriangle,
+    Ban,
     Globe,
     History,
     RefreshCw,
@@ -18,6 +19,7 @@ import { Button, Skeleton } from '../components/ui';
 import { useTranslation } from '@/lib/i18n-context';
 import IncidentsTab from './IncidentsTab';
 import NewDomainsTab from './NewDomainsTab';
+import BlocksTab from './BlocksTab';
 import AuditTab from './AuditTab';
 import PostureTab from './PostureTab';
 import SecuritySettingsTab from './SecuritySettingsTab';
@@ -27,6 +29,7 @@ import { errorMessage, getJson } from './helpers';
 const TABS = [
     { id: 'incidents', labelKey: 'security.tab_incidents', icon: ShieldAlert },
     { id: 'domains', labelKey: 'security.tab_new_domains', icon: Globe },
+    { id: 'blocks', labelKey: 'security.tab_blocks', icon: Ban },
     { id: 'audit', labelKey: 'security.tab_audit', icon: History },
     { id: 'posture', labelKey: 'security.tab_posture', icon: ShieldCheck },
     { id: 'settings', labelKey: 'security.tab_settings', icon: Settings },
@@ -77,6 +80,7 @@ function SecurityPageContent() {
 
     const [overview, setOverview] = useState<SecurityOverview | null>(null);
     const [config, setConfig] = useState<SecurityConfig | null>(null);
+    const [deviceKeys, setDeviceKeys] = useState<ReadonlySet<string> | null>(null);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -106,22 +110,41 @@ function SecurityPageContent() {
         }
     }, []);
 
+    // Only used to offer "open device" when the key really exists.
+    const loadDevices = useCallback(async () => {
+        try {
+            const data = (await getJson('/api/devices')) as { devices?: unknown };
+            if (!Array.isArray(data?.devices)) return;
+            const keys = new Set<string>();
+            for (const entry of data.devices) {
+                if (!entry || typeof entry !== 'object') continue;
+                const key = (entry as { key?: unknown }).key;
+                if (typeof key === 'string' && key) keys.add(key);
+            }
+            setDeviceKeys(keys);
+        } catch {
+            // Keep the last known keys; the buttons simply stay as they were.
+        }
+    }, []);
+
     useEffect(() => {
         let cancelled = false;
         void (async () => {
-            await Promise.all([loadOverview(false), loadConfig()]);
+            await Promise.all([loadOverview(false), loadConfig(), loadDevices()]);
             if (!cancelled) setLoading(false);
         })();
         return () => {
             cancelled = true;
         };
-    }, [loadOverview, loadConfig]);
+    }, [loadOverview, loadConfig, loadDevices]);
 
     // Silent refresh every 30 s. Pauses while the tab is hidden and never
     // shows a loading state, so filters and expanded rows keep their place.
     useEffect(() => {
         const tick = () => {
-            if (!document.hidden) void loadOverview(true);
+            if (document.hidden) return;
+            void loadOverview(true);
+            void loadDevices();
         };
         const timer = window.setInterval(tick, POLL_MS);
         const onVisibility = () => {
@@ -132,16 +155,16 @@ function SecurityPageContent() {
             window.clearInterval(timer);
             document.removeEventListener('visibilitychange', onVisibility);
         };
-    }, [loadOverview]);
+    }, [loadOverview, loadDevices]);
 
     const reloadAll = useCallback(async () => {
-        await Promise.all([loadOverview(true), loadConfig()]);
-    }, [loadOverview, loadConfig]);
+        await Promise.all([loadOverview(true), loadConfig(), loadDevices()]);
+    }, [loadOverview, loadConfig, loadDevices]);
 
     const refresh = async () => {
         setRefreshing(true);
         try {
-            await Promise.all([loadOverview(false), loadConfig()]);
+            await Promise.all([loadOverview(false), loadConfig(), loadDevices()]);
             setRefreshToken(value => value + 1);
         } finally {
             setRefreshing(false);
@@ -153,6 +176,13 @@ function SecurityPageContent() {
         params.set('tab', tab);
         router.replace(`${pathname}?${params.toString()}`, { scroll: false });
     };
+
+    // Keep the active tab visible inside the horizontally scrollable strip.
+    useEffect(() => {
+        document
+            .getElementById(`security-tab-${activeTab}`)
+            ?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    }, [activeTab]);
 
     const onTabKeyDown = (
         event: React.KeyboardEvent<HTMLButtonElement>,
@@ -175,6 +205,7 @@ function SecurityPageContent() {
                     icon={<ShieldAlert size={22} />}
                     title={t('security.title')}
                     subtitle={t('security.subtitle')}
+                    wrapSubtitle
                     actions={
                         <Button
                             variant="secondary"
@@ -194,7 +225,7 @@ function SecurityPageContent() {
             }
         >
             <div className="mx-auto max-w-5xl space-y-5">
-                <div className="-mx-1 overflow-x-auto px-1 pb-1">
+                <div className="no-scrollbar -mx-1 overflow-x-auto px-1 pb-1">
                     <div
                         role="tablist"
                         aria-label={t('security.title')}
@@ -255,6 +286,7 @@ function SecurityPageContent() {
                             overview={overview}
                             loading={loading}
                             error={error}
+                            deviceKeys={deviceKeys}
                             onReload={reloadAll}
                             onOpenSettings={() => selectTab('settings')}
                         />
@@ -265,9 +297,12 @@ function SecurityPageContent() {
                             config={config}
                             loading={loading}
                             error={error}
+                            deviceKeys={deviceKeys}
+                            onReload={reloadAll}
                             onOpenSettings={() => selectTab('settings')}
                         />
                     )}
+                    {activeTab === 'blocks' && <BlocksTab refreshToken={refreshToken} />}
                     {activeTab === 'audit' && <AuditTab refreshToken={refreshToken} />}
                     {activeTab === 'posture' && <PostureTab refreshToken={refreshToken} />}
                     {activeTab === 'settings' && (

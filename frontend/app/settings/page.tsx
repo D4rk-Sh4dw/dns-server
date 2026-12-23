@@ -647,125 +647,187 @@ function AdGuardImport() {
     );
 }
 
+interface OpnsensePublicConfig {
+    url: string;
+    backend: 'kea' | 'dnsmasq';
+    skip_ssl_verify: boolean;
+    blockAlias: string;
+    hasKey: boolean;
+    hasSecret: boolean;
+}
+
+function opnsenseErrorText(
+    code: string,
+    t: (key: string, args?: (string | number)[]) => string
+): string | null {
+    const known = [
+        'invalid_url',
+        'invalid_backend',
+        'invalid_alias',
+        'opnsense_not_configured',
+        'opnsense_unreachable',
+    ];
+    return known.includes(code) ? t(`settings.opnsense_error.${code}`) : null;
+}
+
 function OpnsenseSettings() {
+    const { t } = useTranslation();
     const toast = useToast();
-    const [config, setConfig] = useState<any>({
-        url: '',
-        key: '',
-        secret: '',
-        backend: 'kea',
-        skip_ssl_verify: false // Add default
-    });
-    const [loading, setLoading] = useState(true); // Initial loading state
+    const [config, setConfig] = useState<OpnsensePublicConfig | null>(null);
+    const [apiKey, setApiKey] = useState('');
+    const [apiSecret, setApiSecret] = useState('');
+    const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [testing, setTesting] = useState(false);
 
     useEffect(() => {
-        // Fetch from backend on load
+        // Older versions kept the API secret in localStorage: remove it once.
+        try {
+            localStorage.removeItem('opnsense_config');
+        } catch {
+            // Storage may be unavailable; there is nothing to clean up then.
+        }
+
         fetch('/api/opnsense/config', { cache: 'no-store' })
-            .then(res => res.json())
-            .then(data => {
-                // If API returned empty URL but we have local storage, try to merge (migration)
-                if (!data.url) {
-                    const local = localStorage.getItem('opnsense_config');
-                    if (local) {
-                        try {
-                            const parsed = JSON.parse(local);
-                            if (parsed.url) {
-                                setConfig({ ...data, ...parsed });
-                                return;
-                            }
-                        } catch (e) { }
-                    }
-                }
-                setConfig(data);
-                setLoading(false);
+            .then(async res => {
+                const data = await res.json();
+                if (!res.ok) throw new Error('load failed');
+                return data as OpnsensePublicConfig;
             })
-            .catch(err => {
-                console.error('Failed to load OPNsense config', err);
-                // Fallback to localStorage if API fails completely
-                const local = localStorage.getItem('opnsense_config');
-                if (local) {
-                    try {
-                        const parsed = JSON.parse(local);
-                        setConfig(parsed);
-                    } catch (e) { }
-                }
-                setLoading(false);
-            });
+            .then(data => setConfig(data))
+            .catch(error => {
+                console.error('Failed to load OPNsense config', error);
+                setConfig(null);
+            })
+            .finally(() => setLoading(false));
     }, []);
 
+    // Secrets start empty: an empty field means "keep what the server has".
+    const input = config
+        ? {
+              url: config.url,
+              backend: config.backend,
+              skip_ssl_verify: config.skip_ssl_verify,
+              blockAlias: config.blockAlias,
+              ...(apiKey.trim() ? { key: apiKey.trim() } : {}),
+              ...(apiSecret.trim() ? { secret: apiSecret.trim() } : {}),
+          }
+        : null;
+
     const handleSave = async () => {
+        if (!input) return;
         setSaving(true);
         try {
             const res = await fetch('/api/opnsense/config', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(config)
+                body: JSON.stringify(input),
             });
-            if (!res.ok) throw new Error('Failed to save');
+            const data = await res.json();
+            if (!res.ok) {
+                const code = String(data.error ?? '');
+                throw new Error(
+                    opnsenseErrorText(code, t) ?? t('settings.opnsense_save_failed')
+                );
+            }
 
-            // Also update localStorage for redundancy/legacy until cleared? 
-            // Better to remove it to avoid confusion later.
-            localStorage.removeItem('opnsense_config');
-
-            toast.success('OPNsense configuration saved to server!');
-        } catch (err) {
-            toast.error('Failed to save OPNsense config: ' + (err instanceof Error ? err.message : 'Unknown error'));
+            setConfig(data as OpnsensePublicConfig);
+            setApiKey('');
+            setApiSecret('');
+            toast.success(t('settings.opnsense_saved'));
+        } catch (error) {
+            toast.error(
+                error instanceof Error ? error.message : t('settings.opnsense_save_failed')
+            );
+        } finally {
+            setSaving(false);
         }
-        setSaving(false);
     };
 
     const handleTest = async () => {
+        if (!input) return;
         setTesting(true);
         try {
             const res = await fetch('/api/opnsense/leases', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(config)
+                body: JSON.stringify(input),
             });
             const data = await res.json();
-            if (res.ok) {
-                toast.success(`Success! Found ${data.leases?.length || 0} leases.`);
-            } else {
-                throw new Error(data.error);
+            if (!res.ok) {
+                const code = String(data.error ?? '');
+                throw new Error(
+                    opnsenseErrorText(code, t) ?? t('settings.opnsense_test_failed', [code || '?'])
+                );
             }
-        } catch (err) {
-            toast.error('Test failed: ' + (err instanceof Error ? err.message : 'Unknown error'));
+
+            const count = Array.isArray(data.leases) ? data.leases.length : 0;
+            toast.success(t('settings.opnsense_test_success', [count]));
+        } catch (error) {
+            toast.error(
+                error instanceof Error
+                    ? error.message
+                    : t('settings.opnsense_test_failed', ['?'])
+            );
+        } finally {
+            setTesting(false);
         }
-        setTesting(false);
     };
 
-    if (loading) return <div className="text-white p-6">Loading OPNsense settings...</div>;
+    if (loading) {
+        return (
+            <div className="bg-gray-900 border border-gray-800 rounded-xl p-6 text-sm text-gray-400">
+                {t('settings.opnsense_loading')}
+            </div>
+        );
+    }
+
+    if (!config || !input) {
+        return (
+            <div className="bg-gray-900 border border-gray-800 rounded-xl p-6 text-sm text-red-400">
+                {t('settings.opnsense_load_failed')}
+            </div>
+        );
+    }
 
     return (
         <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
-            <h2 className="text-xl font-semibold text-white mb-6 flex items-center gap-2">
+            <h2 className="text-xl font-semibold text-white mb-2 flex items-center gap-2">
                 <Wifi className="text-red-500" size={24} />
-                OPNsense DHCP Discovery Integration
+                {t('settings.opnsense_title')}
             </h2>
+            <p className="text-xs text-gray-500 mb-6">{t('settings.opnsense_hint')}</p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-4">
                     <div>
-                        <label className="block text-sm font-medium text-gray-400 mb-1">OPNsense URL</label>
+                        <label className="block text-sm font-medium text-gray-400 mb-1">
+                            {t('settings.opnsense_url')}
+                        </label>
                         <input
                             type="text"
                             value={config.url}
                             onChange={e => setConfig({ ...config, url: e.target.value })}
-                            placeholder="https://192.168.1.1"
+                            placeholder={t('settings.opnsense_url_placeholder')}
                             className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white"
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-gray-400 mb-1">DHCP Backend</label>
+                        <label className="block text-sm font-medium text-gray-400 mb-1">
+                            {t('settings.opnsense_backend')}
+                        </label>
                         <select
                             value={config.backend}
-                            onChange={e => setConfig({ ...config, backend: e.target.value })}
+                            onChange={e =>
+                                setConfig({
+                                    ...config,
+                                    backend: e.target.value === 'dnsmasq' ? 'dnsmasq' : 'kea',
+                                })
+                            }
                             className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white"
                         >
-                            <option value="kea">Kea DHCP (Modern)</option>
-                            <option value="dnsmasq">Dnsmasq (Legacy/Small)</option>
+                            <option value="kea">{t('settings.opnsense_backend_kea')}</option>
+                            <option value="dnsmasq">{t('settings.opnsense_backend_dnsmasq')}</option>
                         </select>
                     </div>
                     <div className="flex items-center gap-3">
@@ -777,29 +839,52 @@ function OpnsenseSettings() {
                             className="w-4 h-4 bg-gray-800 border-gray-700 rounded text-red-600 focus:ring-red-500"
                         />
                         <label htmlFor="skip_ssl_verify" className="text-sm font-medium text-gray-400 cursor-pointer">
-                            Skip SSL Verification (for self-signed certs)
+                            {t('settings.opnsense_skip_ssl')}
                         </label>
                     </div>
                 </div>
 
                 <div className="space-y-4">
                     <div>
-                        <label className="block text-sm font-medium text-gray-400 mb-1">API Key</label>
+                        <label className="block text-sm font-medium text-gray-400 mb-1">
+                            {t('settings.opnsense_api_key')}
+                        </label>
                         <input
                             type="password"
-                            value={config.key}
-                            onChange={e => setConfig({ ...config, key: e.target.value })}
+                            value={apiKey}
+                            onChange={e => setApiKey(e.target.value)}
+                            placeholder={config.hasKey ? t('settings.opnsense_secret_saved') : ''}
+                            autoComplete="new-password"
                             className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white"
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-gray-400 mb-1">API Secret</label>
+                        <label className="block text-sm font-medium text-gray-400 mb-1">
+                            {t('settings.opnsense_api_secret')}
+                        </label>
                         <input
                             type="password"
-                            value={config.secret}
-                            onChange={e => setConfig({ ...config, secret: e.target.value })}
+                            value={apiSecret}
+                            onChange={e => setApiSecret(e.target.value)}
+                            placeholder={config.hasSecret ? t('settings.opnsense_secret_saved') : ''}
+                            autoComplete="new-password"
                             className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white"
                         />
+                    </div>
+                    <div>
+                        <label className="block text-sm font-medium text-gray-400 mb-1">
+                            {t('settings.opnsense_alias')}
+                        </label>
+                        <input
+                            type="text"
+                            value={config.blockAlias}
+                            onChange={e => setConfig({ ...config, blockAlias: e.target.value })}
+                            placeholder={t('settings.opnsense_alias_placeholder')}
+                            className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white"
+                        />
+                        <p className="text-xs text-gray-500 mt-2">
+                            {t('settings.opnsense_alias_hint')}
+                        </p>
                     </div>
                 </div>
             </div>
@@ -811,7 +896,7 @@ function OpnsenseSettings() {
                     className="flex items-center gap-2 bg-gray-800 hover:bg-gray-700 text-white px-4 py-2 rounded-lg font-medium transition-colors disabled:opacity-50"
                 >
                     <RefreshCw size={18} className={testing ? 'animate-spin' : ''} />
-                    {testing ? 'Testing...' : 'Test Connection'}
+                    {testing ? t('settings.opnsense_testing') : t('settings.opnsense_test')}
                 </button>
                 <button
                     onClick={handleSave}
@@ -819,12 +904,10 @@ function OpnsenseSettings() {
                     className="flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white px-4 py-2 rounded-lg font-medium transition-colors disabled:opacity-50"
                 >
                     <Save size={18} />
-                    {saving ? 'Saving...' : 'Save OPNsense Config'}
+                    {saving ? t('settings.opnsense_saving') : t('settings.opnsense_save')}
                 </button>
             </div>
-            <p className="text-xs text-gray-500 mt-4">
-                Note: Credentials are now saved on the server ({'/app/config_mount/opnsense.json'}) to persist across sessions.
-            </p>
+            <p className="text-xs text-gray-500 mt-4">{t('settings.opnsense_note')}</p>
         </div>
     );
 }

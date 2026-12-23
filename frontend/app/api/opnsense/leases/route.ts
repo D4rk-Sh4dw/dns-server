@@ -1,49 +1,38 @@
 import { NextResponse } from 'next/server';
-import { getDHCPLeases, OPNsenseConfig } from '@/lib/opnsense';
-import fs from 'fs/promises';
-import path from 'path';
 
-const CONFIG_FILE = '/app/config_mount/opnsense.json';
+import { getDHCPLeases } from '@/lib/opnsense';
+import { loadOpnsenseConfig, mergeOpnsenseConfig } from '@/lib/opnsense-config';
 
+export const dynamic = 'force-dynamic';
+
+/**
+ * Tests a connection without ever sending a stored secret to a foreign host:
+ * the body is merged with the stored config by the same function the settings
+ * route uses. A blank secret therefore only works for the same origin, and an
+ * empty body simply means "the stored config".
+ *
+ * The error text of OPNsense is never part of the response.
+ */
 export async function POST(request: Request) {
     try {
-        let config: OPNsenseConfig;
+        const body = await request.json().catch(() => ({}));
+        const stored = await loadOpnsenseConfig();
+        const merged = mergeOpnsenseConfig(stored, body);
 
-        // Try to parse body, but handle empty body gracefully
-        try {
-            config = await request.json();
-        } catch {
-            config = {} as any;
+        if ('error' in merged) {
+            return NextResponse.json({ error: merged.error }, { status: 400 });
         }
 
-        // If body config is missing URL, try to load from server file
-        if (!config.url || !config.key || !config.secret) {
-            try {
-                const data = await fs.readFile(CONFIG_FILE, 'utf-8');
-                const serverConfig = JSON.parse(data);
-
-                // If the user provided some overrides, merge them? 
-                // For now, let's just prefer server config if body is incomplete.
-                if (serverConfig.url) {
-                    config = serverConfig;
-                }
-            } catch (e) {
-                // Ignore file read errors, just proceed to check validation
-            }
-        }
-
-        if (!config.url || !config.key || !config.secret || !config.backend) {
-            return NextResponse.json({
-                error: 'OPNsense not configured. Please go to Settings to configure it.'
-            }, { status: 400 });
+        const config = merged.config;
+        if (!config.key || !config.secret) {
+            return NextResponse.json({ error: 'opnsense_not_configured' }, { status: 400 });
         }
 
         const leases = await getDHCPLeases(config);
         return NextResponse.json({ leases });
-    } catch (error) {
-        console.error('OPNsense API route error:', error);
-        return NextResponse.json({
-            error: error instanceof Error ? error.message : 'Unknown error'
-        }, { status: 500 });
+    } catch {
+        // Never return the OPNsense response text (it may contain the URL).
+        console.error('[API] OPNsense lease test failed');
+        return NextResponse.json({ error: 'opnsense_unreachable' }, { status: 502 });
     }
 }

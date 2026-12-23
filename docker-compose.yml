@@ -16,12 +16,29 @@ services:
       - AUTH_SECRET=${AUTH_SECRET}
       - ADMIN_USER=${ADMIN_USER}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD}
+      # Used by the weekly report schedule (and the container's local time).
+      - TZ=${TZ:-Europe/Berlin}
       # Disable built-in authentication when using forward auth (e.g., Authentik)
       # - AUTH_DISABLED=true
       # Cloudflare DNS Integration (optional)
       # - CLOUDFLARE_EMAIL=${CLOUDFLARE_EMAIL}
       # - CLOUDFLARE_API_TOKEN=${CLOUDFLARE_API_TOKEN}
       # - CLOUDFLARE_API_KEY=${CLOUDFLARE_API_KEY}
+    # Honeypot und Syslog sind in der Oberfläche standardmäßig AUS.
+    # Diese Ports sind nur nötig, wenn du die Teile dort einschaltest.
+    # Nutze die LAN-IP des Hosts (hier 192.168.1.10) und NIEMALS eine
+    # Weiterleitung aus dem Internet. Einen Port, der auf dem Host schon
+    # belegt ist (22 für SSH!), darfst du nicht mappen.
+    # ports:
+    #   - "192.168.1.10:21:12021/tcp"    # Honeypot FTP
+    #   - "192.168.1.10:23:12023/tcp"    # Honeypot Telnet
+    #   - "192.168.1.10:445:12445/tcp"   # Honeypot Windows-Dateifreigabe
+    #   - "192.168.1.10:3389:13389/tcp"  # Honeypot RDP
+    #   - "192.168.1.10:5900:15900/tcp"  # Honeypot VNC
+    #   - "192.168.1.10:514:5514/udp"    # Syslog-Empfänger
+    # Honeypot SSH (Container 12022) ist absichtlich auskommentiert: Port 22
+    # ist auf dem Host fast immer schon belegt.
+    #   - "192.168.1.10:22:12022/tcp"    # Honeypot SSH (nur wenn 22 frei ist)
     volumes:
       - ./config:/app/config_mount
       - ./data:/app/data_mount

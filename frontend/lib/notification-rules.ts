@@ -89,7 +89,8 @@ export type NotificationEvent =
           detail?: string;
           durationMs: number;
       }
-    | { kind: 'securityIncident'; incidents: SecurityIncidentNotice[] };
+    | { kind: 'securityIncident'; incidents: SecurityIncidentNotice[] }
+    | { kind: 'weeklyReport'; report: { title: string; message: string } };
 
 export const CONDITION_EVENT_KINDS: ConditionEventKind[] = [
     'backendDown',
