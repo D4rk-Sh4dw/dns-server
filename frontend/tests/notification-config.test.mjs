@@ -36,6 +36,7 @@ test('defaults are off except all events and English', () => {
         upstreamDown: true,
         dyndnsError: true,
         protectionPaused: true,
+        securityIncident: true,
     });
     assert.equal(config.ntfy.serverUrl, 'https://ntfy.sh');
     assert.equal(config.ntfy.enabled, false);
@@ -214,6 +215,18 @@ test('accepts an enabled channel and merges events and language', () => {
     assert.equal(config.events.newDevice, true);
     assert.equal(config.ntfy.enabled, true);
     assert.equal(config.ntfy.topic, 'my-topic');
+});
+
+test('a stored config without securityIncident defaults it to on', () => {
+    const base = stored();
+    delete base.events.securityIncident;
+
+    const merged = mergeOk(base, { language: 'de' });
+    assert.equal(merged.events.securityIncident, true);
+
+    // An explicit choice still wins.
+    const disabled = mergeOk(stored(), { events: { securityIncident: false } });
+    assert.equal(disabled.events.securityIncident, false);
 });
 
 test('the public view never contains a secret value', () => {

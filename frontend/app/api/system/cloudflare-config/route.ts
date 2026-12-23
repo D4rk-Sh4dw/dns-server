@@ -5,6 +5,7 @@ import {
     saveCloudflareConfig,
     type CloudflareCredentials,
 } from '@/lib/cloudflare-config';
+import { audited } from '@/lib/audited';
 
 export async function GET() {
     try {
@@ -22,7 +23,7 @@ export async function GET() {
     }
 }
 
-export async function POST(request: Request) {
+export const POST = audited('system.cloudflare_config', async function (request: Request) {
     try {
         const body = (await request.json()) as {
             authType?: string;
@@ -57,4 +58,4 @@ export async function POST(request: Request) {
         console.error('Failed to save Cloudflare config:', err);
         return NextResponse.json({ error: 'Failed to save config' }, { status: 500 });
     }
-}
+});

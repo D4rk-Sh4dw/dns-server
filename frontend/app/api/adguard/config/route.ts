@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import * as adguard from '@/lib/adguard';
+import { audited } from '@/lib/audited';
 
 export async function GET() {
     try {
@@ -10,7 +11,7 @@ export async function GET() {
     }
 }
 
-export async function POST(request: Request) {
+export const POST = audited('adguard.config', async function (request: Request) {
     try {
         const body = await request.json();
         // Body should contain the partial config updates
@@ -20,4 +21,4 @@ export async function POST(request: Request) {
     } catch (error) {
         return NextResponse.json({ error: 'Failed to update config' }, { status: 500 });
     }
-}
+});

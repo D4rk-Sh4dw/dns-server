@@ -5,13 +5,14 @@ import fs from 'fs/promises';
 import { existsSync } from 'fs';
 import path from 'path';
 import os from 'os';
+import { audited } from '@/lib/audited';
 
 const execAsync = util.promisify(exec);
 
 // Increase body size limit for large backup files
 export const maxDuration = 300;
 
-export async function POST(request: Request) {
+export const POST = audited('system.restore', async function (request: Request) {
     try {
         const formData = await request.formData();
         const file = formData.get('backup') as File;
@@ -55,4 +56,4 @@ export async function POST(request: Request) {
             details: error.stack
         }, { status: 500 });
     }
-}
+});

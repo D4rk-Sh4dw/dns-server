@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import * as adguard from '@/lib/adguard';
 import * as technitium from '@/lib/technitium';
+import { audited } from '@/lib/audited';
 
 export const dynamic = 'force-dynamic';
 
@@ -106,7 +107,7 @@ export async function GET(request: Request) {
 }
 
 // POST /api/cache - Update AdGuard cache config or clear cache
-export async function POST(request: Request) {
+export const POST = audited('cache.update', async function (request: Request) {
     try {
         const body = await request.json();
         const { action } = body;
@@ -138,7 +139,7 @@ export async function POST(request: Request) {
             { status: 500 }
         );
     }
-}
+});
 
 function analyzeTtlDistribution(entries: any[]) {
     const buckets = {

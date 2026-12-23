@@ -3,7 +3,7 @@
 import { Inter } from 'next/font/google'
 import './globals.css'
 import Link from 'next/link'
-import { LayoutDashboard, Shield, Globe, Settings, Menu, FileText, X, Users, Wifi, Network, Layers, LogOut, Cloud, Activity, Database, Stethoscope } from 'lucide-react'
+import { LayoutDashboard, Shield, ShieldAlert, Globe, Settings, Menu, FileText, X, Users, Wifi, Network, Layers, LogOut, Cloud, Activity, Database, Stethoscope } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import { useTranslation } from '@/lib/i18n-context'
@@ -84,7 +84,7 @@ export default function RootLayout({
   )
 }
 
-function NavItem({ href, icon: Icon, label, active }: any) {
+function NavItem({ href, icon: Icon, label, active, badge }: any) {
   return (
     <Link
       href={href}
@@ -95,7 +95,54 @@ function NavItem({ href, icon: Icon, label, active }: any) {
     >
       <Icon size={18} />
       <span className="text-sm font-medium">{label}</span>
+      {typeof badge === 'number' && badge > 0 && (
+        <span className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+          {badge > 99 ? '99+' : badge}
+        </span>
+      )}
     </Link>
+  )
+}
+
+/**
+ * Security entry with the number of open high incidents. Polls the overview
+ * every 60 s, pauses while the tab is hidden and stays silent on errors.
+ */
+function SecurityNavItem({ active }: { active: boolean }) {
+  const { t } = useTranslation();
+  const [openHigh, setOpenHigh] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await fetch('/api/security', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const value = data?.counts?.openHigh;
+        if (!cancelled) setOpenHigh(typeof value === 'number' ? value : 0);
+      } catch {
+        // The badge is decoration; failures stay silent.
+      }
+    };
+    void load();
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void load();
+    }, 60_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  return (
+    <NavItem
+      href="/security"
+      icon={ShieldAlert}
+      label={t('nav.security')}
+      active={active}
+      badge={openHigh}
+    />
   )
 }
 
@@ -131,6 +178,7 @@ function SidebarContent({ pathname }: { pathname: string }) {
       </div>
       <NavItem href="/dhcp" icon={Wifi} label={t('nav.dhcp')} active={pathname === '/dhcp'} />
       <NavItem href="/advanced" icon={Layers} label={t('nav.advanced')} active={pathname === '/advanced'} />
+      <SecurityNavItem active={pathname.startsWith('/security')} />
       <NavItem href="/settings" icon={Settings} label={t('nav.settings')} active={pathname === '/settings'} />
     </nav>
   )

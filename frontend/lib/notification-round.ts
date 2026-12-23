@@ -13,6 +13,7 @@ import type {
     RuleState,
 } from './notification-rules';
 import type { NotificationStateFile } from './notification-store';
+import type { Incident } from './security-types';
 
 export interface RoundConfig extends RuleConfig {
     language: NotificationLanguage;
@@ -50,6 +51,10 @@ export interface RoundDeps {
     collectSnapshot: (now: number) => Promise<NotificationSnapshot>;
     send: (channel: NotificationChannel, payload: NotificationPayload) => Promise<void>;
     render: (event: NotificationEvent, language: NotificationLanguage) => RenderedNotification;
+    /** Pending security incidents of this round (optional, fault-isolated). */
+    collectSecurityIncidents?: (now: number) => Promise<Incident[]>;
+    /** Marks incidents as handed to the outbox after the state was saved. */
+    markSecurityNotified?: (ids: string[], now: number) => Promise<void>;
     config: RoundConfig;
     now: number;
     firstRun: boolean;
@@ -76,18 +81,50 @@ export async function runRound(deps: RoundDeps): Promise<{ restored: boolean }> 
         now: deps.now,
     });
 
+    const events = [...evaluated.events];
+    let notifiedIncidentIds: string[] = [];
+
+    // Security incidents are all pending incidents of this round, bundled into
+    // one event. A broken security store must never break the notification
+    // round, so collection failures are only logged.
+    if (deps.config.events.securityIncident && deps.collectSecurityIncidents) {
+        try {
+            const incidents = await deps.collectSecurityIncidents(deps.now);
+            if (incidents.length > 0) {
+                notifiedIncidentIds = incidents.map(incident => incident.id);
+                events.push({
+                    kind: 'securityIncident',
+                    incidents: incidents.map(incident => ({
+                        type: incident.type,
+                        severity: incident.severity,
+                        deviceName: incident.deviceName,
+                        ip: incident.ip,
+                        subject: incident.subject,
+                        count: incident.count,
+                    })),
+                });
+            }
+        } catch (error) {
+            console.warn(
+                '[Notifications] Could not collect security incidents:',
+                error instanceof Error ? error.message : error
+            );
+        }
+    }
+
     let sequence = 0;
     const outbox = deps.enqueue({
         outbox: state.outbox,
-        events: evaluated.events,
+        events,
         channels: deps.config.channels,
         now: deps.now,
         render: event => {
             const rendered = deps.render(event, deps.config.language);
+            const alerting = event.kind === 'newDevice' || event.kind === 'securityIncident';
             return {
                 id: `${deps.now}-${sequence++}`,
                 kind: event.kind,
-                status: event.kind === 'newDevice' ? 'alert' : event.status,
+                status: alerting ? 'alert' : event.status,
                 title: rendered.title,
                 message: rendered.message,
                 priority: rendered.priority,
@@ -104,6 +141,19 @@ export async function runRound(deps: RoundDeps): Promise<{ restored: boolean }> 
         delivery: state.delivery,
     });
     const restored = deps.firstRun;
+
+    // Save first, then mark, then deliver: a delivery failure must not make the
+    // next round enqueue the same incidents again.
+    if (notifiedIncidentIds.length > 0 && deps.markSecurityNotified) {
+        try {
+            await deps.markSecurityNotified(notifiedIncidentIds, deps.now);
+        } catch (error) {
+            console.warn(
+                '[Notifications] Could not mark security incidents:',
+                error instanceof Error ? error.message : error
+            );
+        }
+    }
 
     const delivered = await deps.deliverOutbox({
         outbox,

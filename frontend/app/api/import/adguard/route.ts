@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import YAML from 'yaml';
 import * as technitium from '@/lib/technitium';
 import * as adguard from '@/lib/adguard';
+import { audited } from '@/lib/audited';
 
 
 interface AdGuardRewrite {
@@ -99,7 +100,7 @@ function groupRewritesByZone(rewrites: AdGuardRewrite[]): Map<string, ZoneRecord
     return zones;
 }
 
-export async function POST(request: NextRequest) {
+export const POST = audited('import.adguard', async function (request: NextRequest) {
     try {
         const formData = await request.formData();
         const file = formData.get('file') as File;
@@ -283,4 +284,4 @@ export async function POST(request: NextRequest) {
         console.error('Import error:', error);
         return NextResponse.json({ error: 'Failed to parse config' }, { status: 500 });
     }
-}
+});

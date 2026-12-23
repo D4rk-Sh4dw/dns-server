@@ -7,7 +7,12 @@
 // Durations are always relative ("for 12 minutes"); clock times are never
 // rendered because the container timezone is UTC.
 
-import type { NewDeviceInfo, NotificationEvent } from './notification-rules';
+import type {
+    NewDeviceInfo,
+    NotificationEvent,
+    SecurityIncidentNotice,
+} from './notification-rules';
+import type { IncidentType } from './security-types';
 
 export type NotificationLanguage = 'en' | 'de';
 
@@ -21,6 +26,7 @@ export interface RenderedNotification {
 const MAX_TEXT = 64;
 const MAX_DETAIL = 200;
 const MAX_DEVICES = 10;
+const MAX_INCIDENTS = 10;
 
 function clean(value: unknown, max: number): string {
     if (typeof value !== 'string') return '';
@@ -212,12 +218,144 @@ function renderConditionEvent(
     };
 }
 
+function renderSecurityIncidents(
+    incidents: SecurityIncidentNotice[],
+    lang: NotificationLanguage
+): RenderedNotification {
+    const count = incidents.length;
+    const de = lang === 'de';
+
+    let title: string;
+    if (count === 1) {
+        title = wordingFor(incidents[0].type).title[lang];
+    } else {
+        title = de ? `${count} Sicherheitsvorfälle` : `${count} security incidents`;
+    }
+
+    const lines = incidents.slice(0, MAX_INCIDENTS).map(incident => {
+        const wording = wordingFor(incident.type);
+        const device =
+            clean(incident.deviceName, MAX_TEXT) || (de ? 'unbekannt' : 'unknown');
+        const ip = clean(incident.ip, MAX_TEXT);
+        const subject = clean(incident.subject, MAX_DETAIL);
+
+        const who = ip ? `${device} (${ip})` : device;
+        let description = wording.label[lang];
+        if (subject) description += ` ${subject}`;
+        if (incident.count > 1) description += ` (${incident.count}×)`;
+
+        return `- ${who}: ${description}`;
+    });
+
+    const remaining = count - MAX_INCIDENTS;
+    if (remaining > 0) {
+        lines.push(de ? `- und ${remaining} weitere` : `- and ${remaining} more`);
+    }
+
+    const priority: 'high' | 'default' = incidents.some(
+        incident => incident.severity === 'high'
+    )
+        ? 'high'
+        : 'default';
+
+    return {
+        title,
+        message: lines.join('\n'),
+        priority,
+        tags: ['rotating_light'],
+    };
+}
+
+interface IncidentWording {
+    title: { de: string; en: string };
+    label: { de: string; en: string };
+}
+
+const INCIDENT_WORDINGS: Record<IncidentType, IncidentWording> = {
+    malware: {
+        title: { de: 'Malware-Domain angefragt', en: 'Malware domain requested' },
+        label: { de: 'Malware-Domain', en: 'malware domain' },
+    },
+    dnsBypass: {
+        title: { de: 'DNS-Umgehung erkannt', en: 'DNS bypass detected' },
+        label: { de: 'DNS-Umgehung', en: 'DNS bypass' },
+    },
+    dnsDirect: {
+        title: {
+            de: 'Direkter DNS-Zugriff nach außen',
+            en: 'Direct DNS access to the internet',
+        },
+        label: { de: 'direkter DNS-Zugriff', en: 'direct DNS access' },
+    },
+    tunneling: {
+        title: {
+            de: 'Verdacht auf DNS-Tunneling',
+            en: 'Suspected DNS tunneling',
+        },
+        label: { de: 'DNS-Tunneling', en: 'DNS tunneling' },
+    },
+    queryAnomaly: {
+        title: {
+            de: 'Ungewöhnlich viele Anfragen',
+            en: 'Unusually many queries',
+        },
+        label: { de: 'ungewöhnlich viele Anfragen', en: 'unusually many queries' },
+    },
+    nxdomainAnomaly: {
+        title: {
+            de: 'Ungewöhnlich viele fehlgeschlagene Anfragen',
+            en: 'Unusually many failed queries',
+        },
+        label: {
+            de: 'viele fehlgeschlagene Anfragen',
+            en: 'many failed queries',
+        },
+    },
+    quietDeviceNewDomain: {
+        title: {
+            de: 'Neue Domain bei ruhigem Gerät',
+            en: 'New domain on a quiet device',
+        },
+        label: { de: 'neue Domain', en: 'new domain' },
+    },
+    newDomainBurst: {
+        title: {
+            de: 'Viele neue Domains auf einmal',
+            en: 'Many new domains at once',
+        },
+        label: { de: 'viele neue Domains', en: 'many new domains' },
+    },
+    ids: {
+        title: { de: 'IDS-Alarm', en: 'IDS alert' },
+        label: { de: 'IDS-Alarm', en: 'IDS alert' },
+    },
+    loginAttack: {
+        title: {
+            de: 'Fehlgeschlagene Anmeldungen am Dashboard',
+            en: 'Failed dashboard logins',
+        },
+        label: { de: 'fehlgeschlagene Anmeldungen', en: 'failed logins' },
+    },
+};
+
+const FALLBACK_WORDING: IncidentWording = {
+    title: { de: 'Sicherheitsvorfall', en: 'Security incident' },
+    label: { de: 'Sicherheitsvorfall', en: 'security incident' },
+};
+
+function wordingFor(type: IncidentType): IncidentWording {
+    return INCIDENT_WORDINGS[type] ?? FALLBACK_WORDING;
+}
+
 export function renderMessage(
     event: NotificationEvent,
     lang: NotificationLanguage
 ): RenderedNotification {
     if (event.kind === 'newDevice') {
         return renderNewDevices(event.devices, lang);
+    }
+    if (event.kind === 'securityIncident') {
+        return renderSecurityIncidents(event.incidents, lang);
     }
     return renderConditionEvent(event, lang);
 }

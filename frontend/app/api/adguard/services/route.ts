@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import * as adguard from '@/lib/adguard';
+import { audited } from '@/lib/audited';
 
 export async function GET() {
     try {
@@ -52,7 +53,7 @@ export async function GET() {
     }
 }
 
-export async function PUT(request: Request) {
+export const PUT = audited('adguard.services', async function (request: Request) {
     try {
         const body = await request.json();
         const { ids } = body;
@@ -63,4 +64,4 @@ export async function PUT(request: Request) {
         console.error('AdGuard set services error:', error);
         return NextResponse.json({ error: 'Failed to update blocked services' }, { status: 500 });
     }
-}
+});

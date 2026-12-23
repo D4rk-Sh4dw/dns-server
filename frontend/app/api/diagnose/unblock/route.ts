@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { buildUnblockRule, isValidClient, normalizeDomain } from '@/lib/dns-diagnosis';
 import { resolvePersistentClient } from '@/lib/diagnose';
 import { listUnblocks, revokeUnblock, unblockDomain } from '@/lib/temporary-unblocks';
+import { audited } from '@/lib/audited';
 
 export async function GET() {
     try {
@@ -16,7 +17,7 @@ export async function GET() {
     }
 }
 
-export async function POST(request: Request) {
+export const POST = audited('diagnose.unblock', async function (request: Request) {
     let body: unknown;
     try {
         body = await request.json();
@@ -80,9 +81,9 @@ export async function POST(request: Request) {
             { status: 502 }
         );
     }
-}
+});
 
-export async function DELETE(request: Request) {
+export const DELETE = audited('diagnose.unblock', async function (request: Request) {
     const id = new URL(request.url).searchParams.get('id');
     if (!id) {
         return NextResponse.json({ error: 'missing_id' }, { status: 400 });
@@ -106,4 +107,4 @@ export async function DELETE(request: Request) {
             { status: 502 }
         );
     }
-}
+});

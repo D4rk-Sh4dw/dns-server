@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import * as technitium from '@/lib/technitium';
 import * as adguard from '@/lib/adguard';
+import { audited } from '@/lib/audited';
 
 // Unified Zone Management - orchestrates both AdGuard and Technitium
 
@@ -57,7 +58,7 @@ export async function GET() {
     }
 }
 
-export async function POST(request: Request) {
+export const POST = audited('zones.zone', async function (request: Request) {
     try {
         const body = await request.json();
         const { action, zone, type, isActiveDirectory, dcServers } = body;
@@ -135,4 +136,4 @@ export async function POST(request: Request) {
             error: error instanceof Error ? error.message : 'Action failed'
         }, { status: 500 });
     }
-}
+});

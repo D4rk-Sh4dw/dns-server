@@ -39,7 +39,7 @@ export default function LoginPage() {
             })
 
             if (res?.error) {
-                setError(t('login.invalid_credentials'))
+                setError(res.error === 'LOCKED' ? t('login.locked') : t('login.invalid_credentials'))
                 setLoading(false)
             } else {
                 router.push('/')

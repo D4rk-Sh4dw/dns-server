@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import * as adguard from '@/lib/adguard';
+import { audited } from '@/lib/audited';
 import '@/lib/background-jobs'; // Initialize background jobs
 
 export async function GET() {
@@ -21,7 +22,7 @@ export async function GET() {
     }
 }
 
-export async function POST(request: Request) {
+export const POST = audited('adguard.protection', async function (request: Request) {
     try {
         const body = await request.json();
         const { setting, enabled } = body;
@@ -75,4 +76,4 @@ export async function POST(request: Request) {
             { status: 500 }
         );
     }
-}
+});

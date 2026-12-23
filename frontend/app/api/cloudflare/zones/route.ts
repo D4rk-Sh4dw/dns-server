@@ -5,6 +5,7 @@ import {
     readStoredCloudflareConfig,
     type CloudflareCredentials,
 } from '@/lib/cloudflare-config';
+import { audited } from '@/lib/audited';
 
 function errorMessage(error: unknown, fallback = 'Cloudflare request failed'): string {
     if (error instanceof Error && error.message) return error.message;
@@ -33,7 +34,7 @@ export async function GET() {
     }
 }
 
-export async function POST(request: Request) {
+export const POST = audited('cloudflare.zone', async function (request: Request) {
     let body: Record<string, unknown>;
     try {
         body = (await request.json()) as Record<string, unknown>;
@@ -98,4 +99,4 @@ export async function POST(request: Request) {
         console.error('Cloudflare zone action error:', error);
         return NextResponse.json({ error: errorMessage(error) }, { status: 502 });
     }
-}
+});

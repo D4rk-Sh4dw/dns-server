@@ -2,10 +2,11 @@ import { NextResponse } from 'next/server';
 import { exec } from 'child_process';
 import util from 'util';
 import fs from 'fs';
+import { audited } from '@/lib/audited';
 
 const execAsync = util.promisify(exec);
 
-export async function GET() {
+export const GET = audited('system.backup', async function () {
     try {
         let baseDir = '/app';
         let includeDirs: string[] = [];
@@ -62,4 +63,4 @@ export async function GET() {
         console.error('Backup generation failed:', error);
         return NextResponse.json({ error: 'Backup generation failed', details: String(error) }, { status: 500 });
     }
-}
+});
