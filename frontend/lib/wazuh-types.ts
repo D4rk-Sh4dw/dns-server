@@ -76,6 +76,79 @@ export interface WazuhFailedCheck {
     remediation: string;
 }
 
+/** Known noise families; the order is the order the dashboard counts them. */
+export const WAZUH_NOISE_KINDS = [
+    'docker_firewall',
+    'docker_network',
+    'docker_files',
+    'database_files',
+    'efi_rootcheck',
+] as const;
+export type WazuhNoiseKind = (typeof WAZUH_NOISE_KINDS)[number];
+
+/** Noise documents per agent and kind (a document counts once). */
+export interface WazuhNoiseCount {
+    agentId: string;
+    kind: WazuhNoiseKind;
+    count: number;
+}
+
+/**
+ * A finding group the user marked as normal. `folder: null` covers the whole
+ * rule for that agent; a folder narrows it to files below one directory.
+ */
+export interface WazuhMute {
+    id: string;
+    agentId: string;
+    ruleId: string;
+    folder: string | null;
+    title: string;
+    createdAt: number;
+}
+
+/** One rule (or one folder of a rule) per agent, over the last seven days. */
+export interface WazuhFindingGroup {
+    key: string;
+    agentId: string;
+    agentName: string;
+    ruleId: string;
+    /** English rule title, without the " - /path" suffix of file findings. */
+    title: string;
+    level: WazuhLevel;
+    techniques: string[];
+    integration: string;
+    folder: string | null;
+    examplePaths: string[];
+    count: number;
+    firstSeen: number;
+    lastSeen: number;
+    /** False for critical groups and for leftover buckets that stood for a whole rule. */
+    mutable: boolean;
+    /** True when the folder group also contains files below subfolders. */
+    coversSubfolders: boolean;
+}
+
+export const WAZUH_TODO_KINDS = [
+    'update_kernel',
+    'update_packages',
+    'check_finding',
+    'agent_offline',
+    'config_checks',
+    'update_agent',
+] as const;
+export type WazuhTodoKind = (typeof WAZUH_TODO_KINDS)[number];
+
+export interface WazuhTodo {
+    id: string;
+    kind: WazuhTodoKind;
+    agentId: string;
+    agentName: string;
+    level: WazuhLevel;
+    count: number;
+    names: string[];
+    groupKey?: string;
+}
+
 /** The switches of the setup page. They map to one generated agent.conf. */
 export const WAZUH_FEATURES = [
     'fileIntegrity', // <syscheck>

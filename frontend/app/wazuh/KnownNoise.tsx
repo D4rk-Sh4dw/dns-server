@@ -1,0 +1,157 @@
+'use client';
+
+import { useState } from 'react';
+import { ChevronDown, Eye } from 'lucide-react';
+
+import { Button, useToast } from '../components/ui';
+import { useTranslation } from '@/lib/i18n-context';
+import { noiseKindKey } from '@/lib/wazuh-explain';
+import type { WazuhMute, WazuhNoiseCount } from '@/lib/wazuh-types';
+import type { WazuhOverview } from './types';
+
+interface KnownNoiseProps {
+    overview: WazuhOverview;
+    onReload: () => Promise<void>;
+}
+
+function deviceName(overview: WazuhOverview, agentId: string): string {
+    return overview.agents.find(agent => agent.id === agentId)?.name || `#${agentId}`;
+}
+
+function isFileNoise(kind: WazuhNoiseCount['kind']): boolean {
+    return kind === 'docker_files' || kind === 'database_files';
+}
+
+/** Known side effects (collapsed) and the mutes the user created. */
+export default function KnownNoise({ overview, onReload }: KnownNoiseProps) {
+    const { t } = useTranslation();
+    const toast = useToast();
+    const [busyMute, setBusyMute] = useState<string | null>(null);
+
+    const total = overview.noise.reduce((sum, entry) => sum + entry.count, 0);
+    const byAgent = new Map<string, WazuhNoiseCount[]>();
+    for (const entry of overview.noise) {
+        const list = byAgent.get(entry.agentId);
+        if (list) list.push(entry);
+        else byAgent.set(entry.agentId, [entry]);
+    }
+
+    const unmute = async (mute: WazuhMute) => {
+        setBusyMute(mute.id);
+        try {
+            const res = await fetch(`/api/wazuh/mutes?id=${encodeURIComponent(mute.id)}`, {
+                method: 'DELETE',
+            });
+            if (!res.ok) {
+                toast.error(t('wazuh.mutes.failed'));
+                return;
+            }
+            toast.success(t('wazuh.mutes.removed'));
+            await onReload();
+        } catch {
+            toast.error(t('wazuh.mutes.failed'));
+        } finally {
+            setBusyMute(null);
+        }
+    };
+
+    return (
+        <div className="space-y-3">
+            {total > 0 && (
+                <details className="group rounded-xl border border-gray-900 bg-gray-950">
+                    <summary className="flex cursor-pointer select-none items-center gap-2 px-4 py-3 text-sm font-medium text-gray-300 hover:text-white">
+                        <ChevronDown
+                            size={14}
+                            className="flex-shrink-0 transition-transform group-open:rotate-180"
+                        />
+                        <span className="min-w-0 break-words">
+                            {t('wazuh.noise.title', [total])}
+                        </span>
+                    </summary>
+                    <div className="space-y-4 border-t border-gray-900 px-4 py-3">
+                        <p className="break-words text-xs text-gray-500">
+                            {t('wazuh.noise.intro')}
+                        </p>
+                        {[...byAgent.entries()].map(([agentId, entries]) => (
+                            <div key={agentId} className="min-w-0 space-y-1.5">
+                                <p className="break-words text-sm text-gray-200">
+                                    {deviceName(overview, agentId)}
+                                </p>
+                                <ul className="space-y-1.5">
+                                    {entries.map(entry => (
+                                        <li
+                                            key={`${agentId}:${entry.kind}`}
+                                            className="break-words text-xs text-gray-400"
+                                        >
+                                            <span className="text-gray-300">
+                                                {t(noiseKindKey(entry.kind))}
+                                            </span>{' '}
+                                            <span className="text-gray-500">
+                                                ({t('wazuh.noise.count', [entry.count])})
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                                {entries.some(entry => isFileNoise(entry.kind)) && (
+                                    <p className="break-words text-xs text-gray-500">
+                                        {t('wazuh.noise.file_tip')}
+                                    </p>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                </details>
+            )}
+
+            {overview.mutes.length > 0 && (
+                <details className="group rounded-xl border border-gray-900 bg-gray-950">
+                    <summary className="flex cursor-pointer select-none items-center gap-2 px-4 py-3 text-sm font-medium text-gray-300 hover:text-white">
+                        <ChevronDown
+                            size={14}
+                            className="flex-shrink-0 transition-transform group-open:rotate-180"
+                        />
+                        <span className="min-w-0 break-words">
+                            {t('wazuh.mutes.title', [overview.mutes.length])}
+                        </span>
+                    </summary>
+                    <ul className="space-y-3 border-t border-gray-900 px-4 py-3">
+                        {overview.mutes.map(mute => (
+                            <li
+                                key={mute.id}
+                                className="flex flex-wrap items-start justify-between gap-2"
+                            >
+                                <div className="min-w-0 flex-1 space-y-0.5">
+                                    <p className="break-words text-sm text-gray-200">
+                                        <span className="text-gray-300">
+                                            {deviceName(overview, mute.agentId)}
+                                        </span>
+                                        {' · '}
+                                        {mute.title || mute.ruleId}
+                                    </p>
+                                    <p className="break-all font-mono text-xs text-gray-500">
+                                        {mute.folder ?? t('wazuh.mutes.whole_rule')}
+                                    </p>
+                                    <p className="text-xs text-gray-500">
+                                        {t('wazuh.mutes.since', [
+                                            new Date(mute.createdAt).toLocaleDateString(),
+                                        ])}
+                                    </p>
+                                </div>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    icon={<Eye size={14} />}
+                                    loading={busyMute === mute.id}
+                                    disabled={busyMute !== null}
+                                    onClick={() => void unmute(mute)}
+                                >
+                                    {t('wazuh.mutes.show_again')}
+                                </Button>
+                            </li>
+                        ))}
+                    </ul>
+                </details>
+            )}
+        </div>
+    );
+}

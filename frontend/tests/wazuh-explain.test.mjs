@@ -7,11 +7,16 @@ import {
     WAZUH_LIGHTS,
     explainTechnique,
     findingExplanationKeys,
+    isOldAgentVersion,
+    noiseKindKey,
     parentTechnique,
+    todoHowKey,
+    todoTitleKey,
     wazuhAgentSentence,
     wazuhErrorKey,
     wazuhLight,
 } from '../lib/wazuh-explain.ts';
+import { WAZUH_NOISE_KINDS, WAZUH_TODO_KINDS } from '../lib/wazuh-types.ts';
 import { translations } from '../lib/translations.ts';
 
 const NOW = Date.parse('2026-01-10T12:00:00Z');
@@ -193,6 +198,25 @@ test('a subtechnique uses its parent, an unknown one a generic text', () => {
     assert.equal(missing.title, 'wazuh.generic.medium.title');
 });
 
+test('the new technique ids have their own text, never a generic one', () => {
+    for (const technique of [
+        'T1686',
+        'T1565',
+        'T1036',
+        'T1485',
+        'T1040',
+        'T1222',
+        'T1014',
+    ]) {
+        const explanation = explainTechnique(technique, 'high');
+        assert.equal(explanation.known, true, technique);
+        assert.equal(explanation.technique, technique);
+        assert.equal(explanation.title, `wazuh.technique.${technique}.title`);
+        assert.equal(explanation.action, `wazuh.technique.${technique}.action`);
+        assert.ok(MITRE_TECHNIQUES.includes(technique), technique);
+    }
+});
+
 test('each finding gets at least one explanation', () => {
     assert.equal(findingExplanationKeys([], 'high').length, 1);
     const two = findingExplanationKeys(['T1110', 'T1110.001', 'T1486'], 'high');
@@ -241,6 +265,7 @@ test('every light, level and generic text has both translations', () => {
         'wazuh.sentence.never_connected',
         'wazuh.sentence.no_indexer_data',
         'wazuh.sentence.no_data',
+        'wazuh.sentence.old_agent',
         'wazuh.sentence.critical_findings',
         'wazuh.sentence.critical_vulnerabilities',
         'wazuh.sentence.high_findings',
@@ -252,4 +277,147 @@ test('every light, level and generic text has both translations', () => {
         assert.equal(typeof translations.en[key], 'string', key);
         assert.equal(typeof translations.de[key], 'string', key);
     }
+});
+
+
+test('an old 4.x agent gets its own sentence, the light stays grey', () => {
+    const sentence = wazuhAgentSentence({
+        status: 'active',
+        lastSeen: NOW,
+        now: NOW,
+        hasIndexerData: false,
+        indexerConfigured: true,
+        version: 'v4.9.2',
+        criticalFindings: 0,
+        highFindings: 0,
+        criticalVulnerabilities: 0,
+        highVulnerabilities: 0,
+    });
+    assert.equal(sentence.key, 'wazuh.sentence.old_agent');
+    assert.equal(
+        translations.de['wazuh.sentence.old_agent'],
+        'Meldungen kommen an, aber kein Inventar: Der Agent ist noch Version 4.'
+    );
+    assert.ok(translations.en['wazuh.sentence.old_agent'].length > 0);
+
+    // A 5.x agent still gets the generic missing-data sentence.
+    assert.equal(
+        wazuhAgentSentence({
+            status: 'active',
+            lastSeen: NOW,
+            now: NOW,
+            hasIndexerData: false,
+            indexerConfigured: true,
+            version: '5.0.0',
+            criticalFindings: 0,
+            highFindings: 0,
+            criticalVulnerabilities: 0,
+            highVulnerabilities: 0,
+        }).key,
+        'wazuh.sentence.no_data'
+    );
+
+    // Without a configured indexer the old-agent hint would be wrong.
+    assert.equal(
+        wazuhAgentSentence({
+            status: 'active',
+            lastSeen: NOW,
+            now: NOW,
+            hasIndexerData: false,
+            indexerConfigured: false,
+            version: 'v4.9.2',
+            criticalFindings: 0,
+            highFindings: 0,
+            criticalVulnerabilities: 0,
+            highVulnerabilities: 0,
+        }).key,
+        'wazuh.sentence.no_indexer_data'
+    );
+
+    assert.equal(isOldAgentVersion('v4.9.2'), true);
+    assert.equal(isOldAgentVersion('4.9.2'), true);
+    assert.equal(isOldAgentVersion('5.0.0'), false);
+    assert.equal(isOldAgentVersion(undefined), false);
+
+    assert.equal(
+        wazuhLight({
+            status: 'active',
+            lastSeen: NOW,
+            now: NOW,
+            hasIndexerData: false,
+            indexerConfigured: true,
+            version: 'v4.9.2',
+            criticalFindings: 0,
+            highFindings: 0,
+            criticalVulnerabilities: 0,
+            highVulnerabilities: 0,
+        }),
+        'grey'
+    );
+});
+
+test('every to-do kind and noise kind has its plain texts in both languages', () => {
+    assert.deepEqual([...WAZUH_TODO_KINDS].sort(), [
+        'agent_offline',
+        'check_finding',
+        'config_checks',
+        'update_agent',
+        'update_kernel',
+        'update_packages',
+    ]);
+
+    for (const kind of WAZUH_TODO_KINDS) {
+        const title = todoTitleKey(kind);
+        assert.equal(typeof translations.en[title], 'string', `en ${title}`);
+        assert.equal(typeof translations.de[title], 'string', `de ${title}`);
+        assert.notEqual(translations.en[title], translations.de[title], title);
+
+        const how = todoHowKey(kind);
+        if (how) {
+            assert.equal(typeof translations.en[how], 'string', `en ${how}`);
+            assert.equal(typeof translations.de[how], 'string', `de ${how}`);
+        }
+    }
+    // Only the kinds with a "how" line have one.
+    assert.equal(todoHowKey('update_kernel'), 'wazuh.todo.update_kernel_how');
+    assert.equal(todoHowKey('config_checks'), 'wazuh.todo.config_checks_how');
+    assert.equal(todoHowKey('update_agent'), 'wazuh.todo.update_agent_how');
+    assert.equal(todoHowKey('update_packages'), null);
+    assert.equal(todoHowKey('agent_offline'), null);
+    assert.equal(todoHowKey('check_finding'), null);
+
+    for (const kind of WAZUH_NOISE_KINDS) {
+        const key = noiseKindKey(kind);
+        assert.equal(typeof translations.en[key], 'string', `en ${key}`);
+        assert.equal(typeof translations.de[key], 'string', `de ${key}`);
+        assert.notEqual(translations.en[key], translations.de[key], key);
+    }
+
+    for (const key of [
+        'wazuh.todos.title',
+        'wazuh.todos.empty_ok',
+        'wazuh.todos.empty_missing',
+        'wazuh.todo.agent_offline_one',
+        'wazuh.todo.at_least',
+        'wazuh.groups.title',
+        'wazuh.groups.is_normal',
+        'wazuh.groups.truncated',
+        'wazuh.mute.title',
+        'wazuh.mute.critical_note',
+        'wazuh.mute.scope_folder',
+        'wazuh.mute.scope_below',
+        'wazuh.noise.intro',
+        'wazuh.noise.file_tip',
+        'wazuh.mutes.title',
+        'wazuh.mutes.show_again',
+    ]) {
+        assert.equal(typeof translations.en[key], 'string', `en ${key}`);
+        assert.equal(typeof translations.de[key], 'string', `de ${key}`);
+    }
+});
+
+test('a deleted file is explained as deleted before the log-removal text', () => {
+    const keys = findingExplanationKeys(['T1070', 'T1485'], 'medium');
+    assert.equal(keys[0].technique, 'T1485');
+    assert.equal(keys[1].technique, 'T1070');
 });

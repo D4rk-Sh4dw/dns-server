@@ -7,9 +7,15 @@ import type {
     WazuhFailedCheck,
     WazuhFeatureSettings,
     WazuhFinding,
+    WazuhFindingGroup,
+    WazuhMute,
+    WazuhNoiseCount,
+    WazuhTodo,
     WazuhVulnerablePackage,
 } from '@/lib/wazuh-types';
 import type { WazuhLight } from '@/lib/wazuh-explain';
+
+export type { WazuhFindingGroup, WazuhMute, WazuhNoiseCount, WazuhTodo };
 
 export interface WazuhPart {
     ok: boolean;
@@ -47,6 +53,12 @@ export interface WazuhOverview {
     topFindings: WazuhFinding[];
     vulnerablePackages: WazuhVulnerablePackage[];
     failedChecks: WazuhFailedCheck[];
+    groups: WazuhFindingGroup[];
+    groupsTruncated: boolean;
+    noise: WazuhNoiseCount[];
+    mutedCount: number;
+    mutes: WazuhMute[];
+    todos: WazuhTodo[];
 }
 
 export interface OverviewResponse extends Partial<WazuhOverview> {
@@ -70,6 +82,8 @@ export interface AgentDetailResponse {
     findingsCode: WazuhErrorCode | null;
     vulnerabilitiesCode: WazuhErrorCode | null;
     scaCode: WazuhErrorCode | null;
+    groups: WazuhFindingGroup[];
+    noise: WazuhNoiseCount[];
 }
 
 export interface PublicConfig {

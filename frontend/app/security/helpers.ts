@@ -52,6 +52,14 @@ const DETAIL_KEYS: ReadonlySet<string> = new Set([
     'bytes',
     'median',
     'day',
+    'agent',
+    'agentId',
+    'level',
+    'ruleId',
+    'folder',
+    'example',
+    'lastSeen',
+    'hours',
 ]);
 
 export function errorMessage(err: unknown, fallback: string): string {
@@ -175,8 +183,30 @@ export function detailLabel(key: string, t: Translate): string {
     return t(`security.detail.${key}`);
 }
 
-export function detailValue(value: string | number | boolean, t: Translate): string {
+const WAZUH_LEVEL_NAMES: ReadonlySet<string> = new Set([
+    'critical',
+    'high',
+    'medium',
+    'low',
+    'info',
+]);
+
+/**
+ * Formats one incident detail value. Timestamps become relative times, a
+ * Wazuh level becomes its translated text.
+ */
+export function detailValue(
+    key: string,
+    value: string | number | boolean,
+    t: Translate
+): string {
     if (typeof value === 'boolean') return value ? t('security.value.yes') : t('security.value.no');
+    if (key === 'lastSeen' && typeof value === 'number' && value > 0) {
+        return relativeTime(value, t);
+    }
+    if (key === 'level' && typeof value === 'string' && WAZUH_LEVEL_NAMES.has(value)) {
+        return t(`wazuh.level.${value}`);
+    }
     return String(value);
 }
 

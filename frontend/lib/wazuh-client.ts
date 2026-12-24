@@ -17,11 +17,39 @@ import type {
     WazuhErrorCode,
     WazuhFailedCheck,
     WazuhFinding,
+    WazuhFindingGroup,
     WazuhLevel,
+    WazuhMute,
+    WazuhNoiseCount,
     WazuhPlatform,
+    WazuhTodo,
     WazuhVulnerablePackage,
 } from './wazuh-types';
 import { wazuhLight, wazuhAgentSentence, type WazuhLight } from './wazuh-explain.ts';
+import {
+    asLevel,
+    asRecord,
+    cleanText,
+    keyText,
+    numberOrZero,
+    readPath,
+    textArray,
+} from './wazuh-shared.ts';
+import {
+    buildDockerdPidsQuery,
+    buildEfiCandidatesQuery,
+    buildEfiVerifyQuery,
+    efiHitsAreKnownNoise,
+    emptyWazuhNoiseContext,
+    parseDockerdPids,
+    parseEfiCandidateAgents,
+    parseEfiVerification,
+    noiseExclusionQuery,
+    type WazuhNoiseContext,
+} from './wazuh-noise.ts';
+import { fetchWazuhGroups, type WazuhGroupsOptions, type WazuhGroupsResult } from './wazuh-groups.ts';
+import { buildWazuhTodos } from './wazuh-todos.ts';
+import { muteExclusionQuery } from './wazuh-insights-state.ts';
 
 const REQUEST_TIMEOUT_MS = 15000;
 const MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
@@ -40,7 +68,6 @@ const INVENTORY_PACKAGES_INDEX = 'wazuh-states-inventory-packages*';
 const AGENT_AGG_SIZE = 5000;
 const DISPLAY_AGENT_SIZE = 100;
 
-const LEVELS: readonly WazuhLevel[] = ['critical', 'high', 'medium', 'low', 'info'];
 const FINDING_LEVELS: readonly WazuhLevel[] = ['critical', 'high', 'medium'];
 const LEVEL_RANK: Record<WazuhLevel, number> = {
     critical: 0,
@@ -192,47 +219,6 @@ function httpsRequest(url: string, options: RequestOptions): Promise<HttpResult>
 }
 
 // ==================== sanitizing untrusted fields ====================
-
-function cleanText(value: unknown, max: number = MAX_TEXT): string {
-    if (typeof value !== 'string') return '';
-    return value
-        .replace(/[\u0000-\u001F\u007F-\u009F]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .slice(0, max);
-}
-
-function textArray(value: unknown, max: number): string[] {
-    const result: string[] = [];
-    const items = Array.isArray(value) ? value : [value];
-    for (const item of items) {
-        const text = cleanText(item, max);
-        if (text && !result.includes(text)) result.push(text);
-    }
-    return result;
-}
-
-function readPath(source: unknown, path: string): unknown {
-    let current: unknown = source;
-    for (const part of path.split('.')) {
-        if (current === null || typeof current !== 'object' || Array.isArray(current)) {
-            return undefined;
-        }
-        current = (current as Record<string, unknown>)[part];
-    }
-    return current;
-}
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-    return value !== null && typeof value === 'object' && !Array.isArray(value)
-        ? (value as Record<string, unknown>)
-        : null;
-}
-
-function asLevel(value: unknown): WazuhLevel | null {
-    const text = typeof value === 'string' ? value.trim().toLowerCase() : '';
-    return (LEVELS as readonly string[]).includes(text) ? (text as WazuhLevel) : null;
-}
 
 function asStatus(value: unknown): WazuhAgentStatus {
     return value === 'active' || value === 'disconnected' || value === 'pending'
@@ -769,12 +755,6 @@ function emptyInventoryData(): WazuhInventoryData {
     return { present: false, incomplete: false, agents: new Set() };
 }
 
-function numberOrZero(value: unknown): number {
-    return typeof value === 'number' && Number.isFinite(value) && value >= 0
-        ? Math.trunc(value)
-        : 0;
-}
-
 // ==================== findings ====================
 
 export interface WazuhFindingResult {
@@ -834,7 +814,7 @@ export function parseFindingsResponse(raw: unknown): WazuhFindingResult {
     const agentBuckets = Array.isArray(byAgent?.buckets) ? byAgent.buckets : [];
     for (const item of agentBuckets) {
         const bucket = asRecord(item);
-        const agentId = cleanText(bucket?.key, 8);
+        const agentId = keyText(bucket?.key, 8);
         if (!agentId) continue;
         const counts = emptyLevelCounts();
         const levelBuckets = asRecord(bucket?.level);
@@ -862,7 +842,8 @@ export function parseFindingsResponse(raw: unknown): WazuhFindingResult {
 /** Findings of the last 7 days: critical, high and medium, newest first. */
 export async function fetchWazuhFindings(
     config: WazuhConfig,
-    agentId: string | null = null
+    agentId: string | null = null,
+    exclusion: Record<string, unknown> | null = null
 ): Promise<WazuhFindingResult> {
     const query = {
         size: MAX_FINDINGS,
@@ -884,6 +865,7 @@ export async function fetchWazuhFindings(
                     anyTermInsensitive('wazuh.rule.level', FINDING_LEVELS),
                     ...agentFilter(agentId),
                 ],
+                ...(exclusion ? { must_not: [exclusion] } : {}),
             },
         },
     };
@@ -901,7 +883,7 @@ export function parseFindingsCounts(raw: unknown): WazuhCountsData {
     const byAgent = new Map<string, { critical: number; high: number }>();
     for (const item of buckets) {
         const bucket = asRecord(item);
-        const agentId = cleanText(bucket?.key, 8);
+        const agentId = keyText(bucket?.key, 8);
         if (!agentId) continue;
         byAgent.set(agentId, {
             critical: numberOrZero(asRecord(bucket?.critical)?.doc_count),
@@ -913,7 +895,8 @@ export function parseFindingsCounts(raw: unknown): WazuhCountsData {
 
 export async function fetchWazuhFindingsCounts(
     config: WazuhConfig,
-    agentId: string | null = null
+    agentId: string | null = null,
+    exclusion: Record<string, unknown> | null = null
 ): Promise<WazuhCountsData> {
     const query = {
         size: 0,
@@ -923,6 +906,9 @@ export async function fetchWazuhFindingsCounts(
                     { range: { '@timestamp': { gte: 'now-7d', lte: 'now' } } },
                     ...agentFilter(agentId),
                 ],
+                // Noise and mutes never carry a critical level, so the traffic
+                // light keeps counting critical findings.
+                ...(exclusion ? { must_not: [exclusion] } : {}),
             },
         },
         aggs: {
@@ -962,7 +948,7 @@ export function parseVulnerabilitiesResponse(raw: unknown): WazuhVulnerabilityRe
     const packages: WazuhVulnerablePackage[] = [];
     for (const item of agentBuckets) {
         const agentBucket = asRecord(item);
-        const agentId = cleanText(agentBucket?.key, 8);
+        const agentId = keyText(agentBucket?.key, 8);
         if (!agentId) continue;
 
         const packageAgg = asRecord(agentBucket?.by_package);
@@ -980,7 +966,7 @@ export function parseVulnerabilitiesResponse(raw: unknown): WazuhVulnerabilityRe
             let worst: WazuhLevel | null = null;
             for (const severity of severities) {
                 const row = asRecord(severity);
-                const level = severityLevel(row?.key);
+                const level = severityLevel(keyText(row?.key, 20));
                 if (!level) continue;
                 if (worst === null || LEVEL_RANK[level] < LEVEL_RANK[worst]) worst = level;
             }
@@ -1078,7 +1064,7 @@ export function parseVulnerabilityCounts(raw: unknown): WazuhCountsData {
     const byAgent = new Map<string, { critical: number; high: number }>();
     for (const item of buckets) {
         const bucket = asRecord(item);
-        const agentId = cleanText(bucket?.key, 8);
+        const agentId = keyText(bucket?.key, 8);
         if (!agentId) continue;
         const critical = asRecord(asRecord(bucket?.critical)?.packages);
         const high = asRecord(asRecord(bucket?.high)?.packages);
@@ -1134,7 +1120,7 @@ export function parseInventoryAgents(raw: unknown): WazuhInventoryData {
 
     const agents = new Set<string>();
     for (const item of buckets) {
-        const agentId = cleanText(asRecord(item)?.key, 8);
+        const agentId = keyText(asRecord(item)?.key, 8);
         if (agentId) agents.add(agentId);
     }
     return { ...meta, agents };
@@ -1208,6 +1194,91 @@ export async function fetchWazuhSca(
     return parseScaResponse(await indexerSearch(config, SCA_INDEX, query));
 }
 
+// ==================== insights: noise, groups, exclusions ====================
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_EFI_VERIFY_QUERIES = 10;
+
+/**
+ * Runs the preparatory queries for known noise. A failing part simply means
+ * "no such noise": the overview must never fail because of it.
+ */
+export async function fetchWazuhNoiseContext(
+    config: WazuhConfig,
+    sinceMs: number,
+    untilMs: number
+): Promise<WazuhNoiseContext> {
+    const context = emptyWazuhNoiseContext();
+
+    try {
+        const raw = await indexerSearch(config, FINDINGS_INDEX, buildDockerdPidsQuery(untilMs));
+        for (const [agentId, pids] of parseDockerdPids(raw)) {
+            if (pids.length > 0) context.dockerPids.set(agentId, pids);
+        }
+    } catch {
+        // Without known pids there is no docker_firewall noise in this answer.
+    }
+
+    try {
+        const candidates = parseEfiCandidateAgents(
+            await indexerSearch(
+                config,
+                FINDINGS_INDEX,
+                buildEfiCandidatesQuery(sinceMs, untilMs)
+            )
+        );
+        for (const agentId of candidates.slice(0, MAX_EFI_VERIFY_QUERIES)) {
+            try {
+                const verification = parseEfiVerification(
+                    await indexerSearch(
+                        config,
+                        FINDINGS_INDEX,
+                        buildEfiVerifyQuery(agentId, sinceMs, untilMs)
+                    )
+                );
+                if (
+                    efiHitsAreKnownNoise(
+                        verification.total,
+                        verification.originals,
+                        verification.partial
+                    )
+                ) {
+                    context.efiNoiseAgents.add(agentId);
+                }
+            } catch {
+                // Unverifiable hits stay important.
+            }
+        }
+    } catch {
+        // No candidates: no efi noise.
+    }
+
+    return context;
+}
+
+/** Noise and mutes in one filter, or null when neither applies. */
+export function buildWazuhExclusion(
+    noise: WazuhNoiseContext,
+    mutes: readonly WazuhMute[],
+    agentId: string | null = null
+): Record<string, unknown> | null {
+    const parts = [noiseExclusionQuery(noise, agentId), muteExclusionQuery(mutes)].filter(
+        (part): part is Record<string, unknown> => part !== null
+    );
+    if (parts.length === 0) return null;
+    if (parts.length === 1) return parts[0];
+    // One exclusion predicate: noise OR muted. The caller puts it in must_not.
+    return { bool: { should: parts, minimum_should_match: 1 } };
+}
+
+/** The group query, bound to the findings index. */
+export async function fetchWazuhFindingGroups(
+    config: WazuhConfig,
+    options: WazuhGroupsOptions
+): Promise<WazuhGroupsResult> {
+    return fetchWazuhGroups(body => indexerSearch(config, FINDINGS_INDEX, body), options);
+}
+
 // ==================== shared light calculation ====================
 
 export interface WazuhAgentLightData {
@@ -1216,6 +1287,8 @@ export interface WazuhAgentLightData {
     now: number;
     indexerConfigured: boolean;
     agentId: string;
+    /** Agent version; chooses the old-agent sentence. */
+    agentVersion?: string;
     findings: WazuhCountsData;
     vulnerabilities: WazuhCountsData;
     inventory: WazuhInventoryData;
@@ -1263,6 +1336,7 @@ export function computeWazuhAgentLight(data: WazuhAgentLightData): WazuhAgentLig
         lastSeen: data.lastSeen,
         now: data.now,
         indexerConfigured: data.indexerConfigured,
+        version: data.agentVersion,
         hasIndexerData,
         criticalFindings,
         highFindings,
@@ -1315,6 +1389,19 @@ export interface WazuhOverview {
     topFindings: WazuhFinding[];
     vulnerablePackages: WazuhVulnerablePackage[];
     failedChecks: WazuhFailedCheck[];
+    /** Rule/folder groups, noise and mutes excluded. */
+    groups: WazuhFindingGroup[];
+    groupsTruncated: boolean;
+    /** Known noise per agent and kind. */
+    noise: WazuhNoiseCount[];
+    mutedCount: number;
+    mutes: WazuhMute[];
+    todos: WazuhTodo[];
+}
+
+export interface WazuhOverviewOptions {
+    /** Groups the user marked as normal; part of the cache key. */
+    mutes?: readonly WazuhMute[];
 }
 
 interface OverviewCacheEntry {
@@ -1346,11 +1433,34 @@ function sumCounts(data: WazuhCountsData): { critical: number; high: number } {
     return { critical, high };
 }
 
+/** Cache key addition: a mute change must produce a fresh answer. */
+function mutesCacheKey(mutes: readonly WazuhMute[]): string {
+    return createHash('sha256')
+        .update(
+            mutes
+                .map(mute => `${mute.agentId}\u0000${mute.ruleId}\u0000${mute.folder ?? ''}`)
+                .sort()
+                .join('|'),
+            'utf-8'
+        )
+        .digest('hex');
+}
+
+function overviewKey(config: WazuhConfig, mutes: readonly WazuhMute[]): string {
+    return `${configKey(config)}|${mutesCacheKey(mutes)}`;
+}
+
+function emptyGroupsResult(): WazuhGroupsResult {
+    return { groups: [], truncated: false, noise: [], mutedCount: 0 };
+}
+
 /** Loads manager + indexer and builds the cached overview. Failures stay per part. */
 export async function buildWazuhOverview(
     config: WazuhConfig,
-    now: number = Date.now()
+    now: number = Date.now(),
+    options: WazuhOverviewOptions = {}
 ): Promise<WazuhOverview> {
+    const mutes = options.mutes ?? [];
     let manager = await testWazuhManager(config);
     let agents: WazuhAgent[] = [];
     if (manager.ok) {
@@ -1366,15 +1476,36 @@ export async function buildWazuhOverview(
 
     const indexerConfiguredNow = indexerConfigured(config);
     const notConfigured = () => Promise.reject(new WazuhError('not_configured'));
-    const [findingsCountsResult, vulnerabilitiesCountsResult, inventoryResult, findingsResult, vulnerabilitiesResult, scaResult] =
-        await Promise.allSettled([
-            indexerConfiguredNow ? fetchWazuhFindingsCounts(config) : notConfigured(),
-            indexerConfiguredNow ? fetchWazuhVulnerabilityCounts(config) : notConfigured(),
-            indexerConfiguredNow ? fetchWazuhInventoryAgents(config) : notConfigured(),
-            indexerConfiguredNow ? fetchWazuhFindings(config) : notConfigured(),
-            indexerConfiguredNow ? fetchWazuhVulnerabilities(config) : notConfigured(),
-            indexerConfiguredNow ? fetchWazuhSca(config) : notConfigured(),
-        ]);
+
+    // Prepared once, used by every query of this overview.
+    const noise = indexerConfiguredNow
+        ? await fetchWazuhNoiseContext(config, now - 7 * DAY_MS, now)
+        : emptyWazuhNoiseContext();
+    const exclusion = buildWazuhExclusion(noise, mutes);
+    const groupOptions: WazuhGroupsOptions = {
+        sinceMs: now - 7 * DAY_MS,
+        untilMs: now,
+        noise,
+        mutes,
+    };
+
+    const [
+        findingsCountsResult,
+        vulnerabilitiesCountsResult,
+        inventoryResult,
+        findingsResult,
+        vulnerabilitiesResult,
+        scaResult,
+        groupsResult,
+    ] = await Promise.allSettled([
+        indexerConfiguredNow ? fetchWazuhFindingsCounts(config, null, exclusion) : notConfigured(),
+        indexerConfiguredNow ? fetchWazuhVulnerabilityCounts(config) : notConfigured(),
+        indexerConfiguredNow ? fetchWazuhInventoryAgents(config) : notConfigured(),
+        indexerConfiguredNow ? fetchWazuhFindings(config, null, exclusion) : notConfigured(),
+        indexerConfiguredNow ? fetchWazuhVulnerabilities(config) : notConfigured(),
+        indexerConfiguredNow ? fetchWazuhSca(config) : notConfigured(),
+        indexerConfiguredNow ? fetchWazuhFindingGroups(config, groupOptions) : notConfigured(),
+    ]);
 
     const findingsCounts =
         findingsCountsResult.status === 'fulfilled'
@@ -1390,6 +1521,7 @@ export async function buildWazuhOverview(
     const vulnerabilities =
         vulnerabilitiesResult.status === 'fulfilled' ? vulnerabilitiesResult.value : null;
     const failedChecks = scaResult.status === 'fulfilled' ? scaResult.value : [];
+    const groupData = groupsResult.status === 'fulfilled' ? groupsResult.value : emptyGroupsResult();
     const packages = vulnerabilities?.packages ?? [];
 
     const rejected = [
@@ -1399,11 +1531,13 @@ export async function buildWazuhOverview(
         findingsResult,
         vulnerabilitiesResult,
         scaResult,
+        groupsResult,
     ].find(result => result.status === 'rejected');
     const dataQueriesOk =
         findingsCountsResult.status === 'fulfilled' &&
         vulnerabilitiesCountsResult.status === 'fulfilled' &&
-        inventoryResult.status === 'fulfilled';
+        inventoryResult.status === 'fulfilled' &&
+        groupsResult.status === 'fulfilled';
     const indexerOk = indexerConfiguredNow && dataQueriesOk;
     const indexerCode: WazuhErrorCode = !indexerConfiguredNow
         ? 'not_configured'
@@ -1419,6 +1553,7 @@ export async function buildWazuhOverview(
             now,
             indexerConfigured: indexerConfiguredNow,
             agentId: agent.id,
+            agentVersion: agent.version,
             findings: findingsCounts,
             vulnerabilities: vulnerabilityCounts,
             inventory,
@@ -1439,6 +1574,15 @@ export async function buildWazuhOverview(
     const findingTotals = sumCounts(findingsCounts);
     const vulnerabilityTotals = sumCounts(vulnerabilityCounts);
 
+    const todos = buildWazuhTodos({
+        now,
+        agents,
+        groups: groupData.groups,
+        vulnerablePackages: packages,
+        failedChecks,
+        managerVersion: apiVersion ?? null,
+    });
+
     return {
         generatedAt: now,
         manager: apiVersion ? { ok: true, apiVersion } : manager,
@@ -1458,24 +1602,32 @@ export async function buildWazuhOverview(
         topFindings,
         vulnerablePackages: packages.slice().sort(byWorst).slice(0, 50),
         failedChecks: failedChecks.slice(0, 200),
+        groups: groupData.groups,
+        groupsTruncated: groupData.truncated,
+        noise: groupData.noise,
+        mutedCount: groupData.mutedCount,
+        mutes: mutes.map(mute => ({ ...mute })),
+        todos,
     };
 }
 
 /**
  * The overview, cached for 60 s in memory. Concurrent requests share one
- * fetch; a config change starts a new entry.
+ * fetch; a config or mute change starts a new entry.
  */
 export async function loadWazuhOverview(
     config: WazuhConfig,
-    now: number = Date.now()
+    now: number = Date.now(),
+    options: WazuhOverviewOptions = {}
 ): Promise<WazuhOverview> {
-    const key = configKey(config);
+    const mutes = options.mutes ?? [];
+    const key = overviewKey(config, mutes);
     if (overviewCache && overviewCache.key === key && now - overviewCache.at < OVERVIEW_MAX_AGE_MS) {
         return overviewCache.data;
     }
     if (overviewInflight && overviewInflight.key === key) return overviewInflight.promise;
 
-    const promise = buildWazuhOverview(config, now)
+    const promise = buildWazuhOverview(config, now, { mutes })
         .then(data => {
             overviewCache = { key, at: now, data };
             return data;
@@ -1495,14 +1647,16 @@ export async function loadWazuhOverview(
  */
 export function peekWazuhOverview(
     config: WazuhConfig,
-    now: number = Date.now()
+    now: number = Date.now(),
+    options: WazuhOverviewOptions = {}
 ): WazuhOverview | null {
-    const key = configKey(config);
+    const mutes = options.mutes ?? [];
+    const key = overviewKey(config, mutes);
     if (overviewCache && overviewCache.key === key && now - overviewCache.at < OVERVIEW_MAX_AGE_MS) {
         return overviewCache.data;
     }
     if (!overviewInflight || overviewInflight.key !== key) {
-        void loadWazuhOverview(config, now).catch(() => undefined);
+        void loadWazuhOverview(config, now, { mutes }).catch(() => undefined);
     }
     return overviewCache?.key === key ? overviewCache.data : null;
 }
@@ -1524,33 +1678,63 @@ export interface WazuhAgentDetail {
     findingsCode: WazuhErrorCode | null;
     vulnerabilitiesCode: WazuhErrorCode | null;
     scaCode: WazuhErrorCode | null;
+    /** Rule/folder groups of this agent, noise and mutes excluded. */
+    groups: WazuhFindingGroup[];
+    /** Known noise of this agent per kind. */
+    noise: WazuhNoiseCount[];
 }
 
 /** One agent plus its findings, vulnerable packages and failed checks. */
 export async function loadWazuhAgentDetail(
     config: WazuhConfig,
     agentId: string,
-    now: number = Date.now()
+    now: number = Date.now(),
+    options: WazuhOverviewOptions = {}
 ): Promise<WazuhAgentDetail | null> {
     if (!/^\d{1,8}$/.test(agentId)) return null;
 
+    const mutes = options.mutes ?? [];
     const agents = await fetchWazuhAgents(config);
     const agent = agents.find(entry => entry.id === agentId);
     if (!agent) return null;
 
     const indexerConfiguredNow = indexerConfigured(config);
     const notConfigured = () => Promise.reject(new WazuhError('not_configured'));
-    const [findingsCountsResult, vulnerabilitiesCountsResult, inventoryResult, findingsResult, vulnerabilitiesResult, scaResult] =
-        await Promise.allSettled([
-            indexerConfiguredNow ? fetchWazuhFindingsCounts(config, agentId) : notConfigured(),
-            indexerConfiguredNow
-                ? fetchWazuhVulnerabilityCounts(config, agentId)
-                : notConfigured(),
-            indexerConfiguredNow ? fetchWazuhInventoryAgents(config, agentId) : notConfigured(),
-            indexerConfiguredNow ? fetchWazuhFindings(config, agentId) : notConfigured(),
-            indexerConfiguredNow ? fetchWazuhVulnerabilities(config, agentId) : notConfigured(),
-            indexerConfiguredNow ? fetchWazuhSca(config, agentId) : notConfigured(),
-        ]);
+
+    const noise = indexerConfiguredNow
+        ? await fetchWazuhNoiseContext(config, now - 7 * DAY_MS, now)
+        : emptyWazuhNoiseContext();
+    const exclusion = buildWazuhExclusion(noise, mutes, agentId);
+
+    const [
+        findingsCountsResult,
+        vulnerabilitiesCountsResult,
+        inventoryResult,
+        findingsResult,
+        vulnerabilitiesResult,
+        scaResult,
+        groupsResult,
+    ] = await Promise.allSettled([
+        indexerConfiguredNow
+            ? fetchWazuhFindingsCounts(config, agentId, exclusion)
+            : notConfigured(),
+        indexerConfiguredNow
+            ? fetchWazuhVulnerabilityCounts(config, agentId)
+            : notConfigured(),
+        indexerConfiguredNow ? fetchWazuhInventoryAgents(config, agentId) : notConfigured(),
+        indexerConfiguredNow ? fetchWazuhFindings(config, agentId, exclusion) : notConfigured(),
+        indexerConfiguredNow ? fetchWazuhVulnerabilities(config, agentId) : notConfigured(),
+        indexerConfiguredNow ? fetchWazuhSca(config, agentId) : notConfigured(),
+        indexerConfiguredNow
+            ? fetchWazuhFindingGroups(config, {
+                  sinceMs: now - 7 * DAY_MS,
+                  untilMs: now,
+                  noise,
+                  mutes,
+                  agentId,
+              })
+            : notConfigured(),
+    ]);
 
     const findingsCounts =
         findingsCountsResult.status === 'fulfilled'
@@ -1568,6 +1752,7 @@ export async function loadWazuhAgentDetail(
             ? vulnerabilitiesResult.value.packages
             : [];
     const failedChecks = scaResult.status === 'fulfilled' ? scaResult.value : [];
+    const groupData = groupsResult.status === 'fulfilled' ? groupsResult.value : emptyGroupsResult();
 
     // Same calculation and the same count source as the overview.
     const lightData = computeWazuhAgentLight({
@@ -1576,6 +1761,7 @@ export async function loadWazuhAgentDetail(
         now,
         indexerConfigured: indexerConfiguredNow,
         agentId: agent.id,
+        agentVersion: agent.version,
         findings: findingsCounts,
         vulnerabilities: vulnerabilityCounts,
         inventory,
@@ -1601,6 +1787,8 @@ export async function loadWazuhAgentDetail(
                   ? toWazuhCode(vulnerabilitiesCountsResult.reason)
                   : null,
         scaCode: scaResult.status === 'rejected' ? toWazuhCode(scaResult.reason) : null,
+        groups: groupData.groups,
+        noise: groupData.noise.filter(entry => entry.agentId === agentId),
     };
 }
 

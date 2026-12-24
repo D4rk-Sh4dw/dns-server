@@ -803,7 +803,19 @@ export type TranslationKeys =
     | 'security.incident_type.syslogLogin_hint'
     | 'security.incident_type.uploadSpike'
     | 'security.incident_type.uploadSpike_hint'
+    | 'security.incident_type.wazuhFinding'
+    | 'security.incident_type.wazuhFinding_hint'
+    | 'security.incident_type.wazuhOffline'
+    | 'security.incident_type.wazuhOffline_hint'
     | 'security.detail.sourceMasked'
+    | 'security.detail.agent'
+    | 'security.detail.agentId'
+    | 'security.detail.level'
+    | 'security.detail.ruleId'
+    | 'security.detail.folder'
+    | 'security.detail.example'
+    | 'security.detail.lastSeen'
+    | 'security.detail.hours'
     | 'security.detail.sender'
     | 'security.detail.service'
     | 'security.detail.bytes'
@@ -1219,6 +1231,7 @@ export type TranslationKeys =
     | 'wazuh.sentence.never_connected'
     | 'wazuh.sentence.no_indexer_data'
     | 'wazuh.sentence.no_data'
+    | 'wazuh.sentence.old_agent'
     | 'wazuh.sentence.critical_findings'
     | 'wazuh.sentence.critical_findings_one'
     | 'wazuh.sentence.critical_vulnerabilities'
@@ -1323,6 +1336,58 @@ export type TranslationKeys =
     | 'wazuh.connection.title'
     | 'wazuh.connection.desc'
     | 'wazuh.connection.saved'
+    | 'wazuh.todos.title'
+    | 'wazuh.todos.empty_ok'
+    | 'wazuh.todos.empty_missing'
+    | 'wazuh.todo.update_kernel'
+    | 'wazuh.todo.update_kernel_how'
+    | 'wazuh.todo.update_packages'
+    | 'wazuh.todo.check_finding'
+    | 'wazuh.todo.agent_offline'
+    | 'wazuh.todo.agent_offline_one'
+    | 'wazuh.todo.config_checks'
+    | 'wazuh.todo.config_checks_how'
+    | 'wazuh.todo.update_agent'
+    | 'wazuh.todo.update_agent_how'
+    | 'wazuh.todo.at_least'
+    | 'wazuh.todo.view'
+    | 'wazuh.groups.title'
+    | 'wazuh.groups.empty'
+    | 'wazuh.groups.show_all'
+    | 'wazuh.groups.show_less'
+    | 'wazuh.groups.count'
+    | 'wazuh.groups.truncated'
+    | 'wazuh.groups.is_normal'
+    | 'wazuh.groups.folder'
+    | 'wazuh.groups.first_seen'
+    | 'wazuh.groups.examples'
+    | 'wazuh.groups.device'
+    | 'wazuh.mute.title'
+    | 'wazuh.mute.intro'
+    | 'wazuh.mute.scope_folder'
+    | 'wazuh.mute.scope_below'
+    | 'wazuh.mute.scope_rule'
+    | 'wazuh.mute.critical_note'
+    | 'wazuh.mute.undo_note'
+    | 'wazuh.mute.confirm'
+    | 'wazuh.mute.saved'
+    | 'wazuh.mute.failed'
+    | 'wazuh.noise.title'
+    | 'wazuh.noise.intro'
+    | 'wazuh.noise.docker_firewall'
+    | 'wazuh.noise.docker_network'
+    | 'wazuh.noise.docker_files'
+    | 'wazuh.noise.database_files'
+    | 'wazuh.noise.efi_rootcheck'
+    | 'wazuh.noise.file_tip'
+    | 'wazuh.noise.count'
+    | 'wazuh.mutes.title'
+    | 'wazuh.mutes.since'
+    | 'wazuh.mutes.show_again'
+    | 'wazuh.mutes.removed'
+    | 'wazuh.mutes.failed'
+    | 'wazuh.mutes.whole_rule'
+    | 'wazuh.overview.more_checks'
     | 'wazuh.technique.T1110.title'
     | 'wazuh.technique.T1110.action'
     | 'wazuh.technique.T1078.title'
@@ -1355,6 +1420,20 @@ export type TranslationKeys =
     | 'wazuh.technique.T1204.action'
     | 'wazuh.technique.T1566.title'
     | 'wazuh.technique.T1566.action'
+    | 'wazuh.technique.T1686.title'
+    | 'wazuh.technique.T1686.action'
+    | 'wazuh.technique.T1565.title'
+    | 'wazuh.technique.T1565.action'
+    | 'wazuh.technique.T1036.title'
+    | 'wazuh.technique.T1036.action'
+    | 'wazuh.technique.T1485.title'
+    | 'wazuh.technique.T1485.action'
+    | 'wazuh.technique.T1040.title'
+    | 'wazuh.technique.T1040.action'
+    | 'wazuh.technique.T1222.title'
+    | 'wazuh.technique.T1222.action'
+    | 'wazuh.technique.T1014.title'
+    | 'wazuh.technique.T1014.action'
     | 'wazuh.generic.critical.title'
     | 'wazuh.generic.critical.action'
     | 'wazuh.generic.high.title'
@@ -2591,6 +2670,12 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.incident_type.uploadSpike': 'Unusually high upload',
         'security.incident_type.uploadSpike_hint':
             'A device sent far more data through the firewall than usual. Check whether a backup, cloud sync or a compromised device explains it.',
+        'security.incident_type.wazuhFinding': 'Wazuh: important finding',
+        'security.incident_type.wazuhFinding_hint':
+            'The Wazuh agent on a device reported a finding you have not marked as normal. Open the Wazuh page, read the rule and decide whether it is expected. It is not proof of an attack.',
+        'security.incident_type.wazuhOffline': 'Wazuh: agent silent',
+        'security.incident_type.wazuhOffline_hint':
+            'A device has not reported to Wazuh for more than a day. Check whether it is switched off or offline; if it should be running, check the agent service.',
         'security.detail.source': 'Source',
         'security.detail.category': 'Category',
         'security.detail.blocked': 'Blocked',
@@ -2615,6 +2700,14 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.detail.commonName': 'Name in certificate',
         'security.detail.failures': 'Failed attempts',
         'security.detail.sourceMasked': 'Source not identifiable',
+        'security.detail.agent': 'Agent',
+        'security.detail.agentId': 'Agent ID',
+        'security.detail.level': 'Level',
+        'security.detail.ruleId': 'Rule ID',
+        'security.detail.folder': 'Folder',
+        'security.detail.example': 'Example',
+        'security.detail.lastSeen': 'Last seen',
+        'security.detail.hours': 'Hours',
         'security.detail.sender': 'Reporting device',
         'security.detail.service': 'Service',
         'security.detail.bytes': 'Data volume',
@@ -3055,6 +3148,8 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.sentence.never_connected': 'Has not connected yet. Start the agent on the device.',
         'wazuh.sentence.no_indexer_data': 'No data yet, because the indexer is off or not reachable. This is not a good sign.',
         'wazuh.sentence.no_data': 'Wazuh has not delivered any data for this device yet.',
+        'wazuh.sentence.old_agent':
+            'Reports arrive, but no inventory: the agent is still version 4.',
         'wazuh.sentence.critical_findings': '{0} critical findings in the last 7 days. Look at them now.',
         'wazuh.sentence.critical_findings_one': '1 critical finding in the last 7 days. Look at it now.',
         'wazuh.sentence.critical_vulnerabilities': '{0} programs have a critical security hole. Please update.',
@@ -3159,6 +3254,66 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.connection.title': 'Connection to Wazuh',
         'wazuh.connection.desc': 'Change the addresses, users or certificates. A new address drops the saved password for the old address.',
         'wazuh.connection.saved': 'Connection saved.',
+        'wazuh.todos.title': 'What you should do',
+        'wazuh.todos.empty_ok': 'Nothing to do right now.',
+        'wazuh.todos.empty_missing': 'Some data is missing right now, so there is no list.',
+        'wazuh.todo.update_kernel': 'Update the kernel on {0} ({1} entries).',
+        'wazuh.todo.update_kernel_how':
+            'Install the updates, reboot, then remove old kernels. Check with “uname -r” which kernel is running and never remove that one.',
+        'wazuh.todo.update_packages': 'Update {0} programs on {1}: {2}.',
+        'wazuh.todo.check_finding': 'Check “{0}” on {1} ({2} times).',
+        'wazuh.todo.agent_offline': '{0} has not reported for {1} days.',
+        'wazuh.todo.agent_offline_one': '{0} has not reported for a day.',
+        'wazuh.todo.config_checks': '{0} security settings on {1} are not optimal.',
+        'wazuh.todo.config_checks_how': 'Not urgent. The details are shown with the device.',
+        'wazuh.todo.update_agent': 'The agent on {0} is still version {1}.',
+        'wazuh.todo.update_agent_how':
+            'Update it when possible; on OPNsense wait for the plugin update.',
+        'wazuh.todo.at_least': 'at least {0}',
+        'wazuh.todo.view': 'View',
+        'wazuh.groups.title': 'Findings of the last 7 days',
+        'wazuh.groups.empty': 'No important findings in the last 7 days.',
+        'wazuh.groups.show_all': 'Show all',
+        'wazuh.groups.show_less': 'Show less',
+        'wazuh.groups.count': '{0} times',
+        'wazuh.groups.truncated': 'Not all findings are listed.',
+        'wazuh.groups.is_normal': 'This is normal',
+        'wazuh.groups.folder': 'Folder',
+        'wazuh.groups.first_seen': 'First seen',
+        'wazuh.groups.examples': 'Examples',
+        'wazuh.groups.device': 'Device',
+        'wazuh.mute.title': 'Mark as normal?',
+        'wazuh.mute.intro': 'Hide: {0}, rule “{1}”.',
+        'wazuh.mute.scope_folder': 'Only this folder: {0}',
+        'wazuh.mute.scope_below': 'Everything below this folder: {0}',
+        'wazuh.mute.scope_rule': 'The whole rule on this device.',
+        'wazuh.mute.critical_note': 'Critical findings are always shown.',
+        'wazuh.mute.undo_note': 'You can undo this later.',
+        'wazuh.mute.confirm': 'Mark as normal',
+        'wazuh.mute.saved': 'Marked as normal.',
+        'wazuh.mute.failed': 'Could not be saved.',
+        'wazuh.noise.title': 'Known side effects ({0})',
+        'wazuh.noise.intro':
+            'Very likely harmless. Still take a look if you do not recognise something.',
+        'wazuh.noise.docker_firewall':
+            'Docker changes its own firewall rules when containers start or stop. That is expected.',
+        'wazuh.noise.docker_network':
+            'Docker creates virtual network cards (veth) for containers, which changes the network state.',
+        'wazuh.noise.docker_files':
+            'Docker constantly writes files in its own directories (overlay2, containers, network database).',
+        'wazuh.noise.database_files':
+            'Databases write log and journal files such as -wal, -shm, -journal or pg_wal.',
+        'wazuh.noise.efi_rootcheck':
+            'The rootkit check reports hidden files in the EFI directory. On this device that is verified and a known false-positive pattern.',
+        'wazuh.noise.file_tip': 'Tip: exclude the data folder from file monitoring in the agent.',
+        'wazuh.noise.count': '{0} findings',
+        'wazuh.mutes.title': 'Marked as normal by you ({0})',
+        'wazuh.mutes.since': 'since {0}',
+        'wazuh.mutes.show_again': 'Show again',
+        'wazuh.mutes.removed': 'Shown again.',
+        'wazuh.mutes.failed': 'Could not be changed.',
+        'wazuh.mutes.whole_rule': 'whole rule',
+        'wazuh.overview.more_checks': '… and {0} more',
         'wazuh.technique.T1110.title': 'Many wrong passwords in a short time. This could be someone guessing passwords.',
         'wazuh.technique.T1110.action': 'Check the account and the source, then set a strong password and turn on lockout.',
         'wazuh.technique.T1078.title': 'Someone logged in with a normal account. This could be the owner, or an attacker with stolen passwords.',
@@ -3191,6 +3346,20 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.technique.T1204.action': 'Ask the person what they opened and check the file.',
         'wazuh.technique.T1566.title': 'A suspicious message may have arrived, for example a phishing mail. This could be a trap.',
         'wazuh.technique.T1566.action': 'Do not click the link. Check the sender and report the message.',
+        'wazuh.technique.T1686.title': 'A firewall rule was changed.',
+        'wazuh.technique.T1686.action': 'Check which rule changed and whether you did it.',
+        'wazuh.technique.T1565.title': 'A file was changed.',
+        'wazuh.technique.T1565.action': 'Check whether the change came from you or from an update.',
+        'wazuh.technique.T1036.title': 'A new file hides behind an inconspicuous name.',
+        'wazuh.technique.T1036.action': 'Check the path and content of the file. Delete it if you do not know it.',
+        'wazuh.technique.T1485.title': 'A file was deleted.',
+        'wazuh.technique.T1485.action': 'Check whether you or an update deleted it. Important files can be restored from a backup.',
+        'wazuh.technique.T1040.title': 'A network card captures all traffic.',
+        'wazuh.technique.T1040.action': 'Check whether an analysis tool is running. If not, something may be capturing secretly.',
+        'wazuh.technique.T1222.title': 'File permissions were changed.',
+        'wazuh.technique.T1222.action': 'Check who changed the permissions and whether the file is too open now.',
+        'wazuh.technique.T1014.title': 'Hidden files can point to a rootkit.',
+        'wazuh.technique.T1014.action': 'Check the folder and scan the device. This is not proof of a rootkit.',
         'wazuh.generic.critical.title': 'This is a critical finding. It could be an attack, but it can also be a serious mistake.',
         'wazuh.generic.critical.action': 'Check the device and the original message now. If you are unsure, disconnect it from the network.',
         'wazuh.generic.high.title': 'This is a serious finding. Check whether it is expected.',
@@ -4428,6 +4597,12 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.incident_type.uploadSpike': 'Ungewöhnlich viele gesendete Daten',
         'security.incident_type.uploadSpike_hint':
             'Ein Gerät hat viel mehr Daten über die Firewall gesendet als sonst. Prüfe, ob ein Backup, eine Cloud-Synchronisierung oder ein kompromittiertes Gerät die Ursache ist.',
+        'security.incident_type.wazuhFinding': 'Wazuh: wichtiger Fund',
+        'security.incident_type.wazuhFinding_hint':
+            'Der Wazuh-Agent eines Geräts meldet einen Fund, den du noch nicht als normal markiert hast. Öffne die Wazuh-Seite, lies die Regel und entscheide, ob sie zu erwarten ist. Ein Angriff ist damit nicht bewiesen.',
+        'security.incident_type.wazuhOffline': 'Wazuh: Gerät meldet sich nicht mehr',
+        'security.incident_type.wazuhOffline_hint':
+            'Ein Gerät hat sich seit mehr als einem Tag nicht mehr bei Wazuh gemeldet. Prüfe, ob es ausgeschaltet oder offline ist; wenn es laufen sollte, prüfe den Agent-Dienst.',
         'security.detail.source': 'Quelle',
         'security.detail.category': 'Kategorie',
         'security.detail.blocked': 'Blockiert',
@@ -4452,6 +4627,14 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.detail.commonName': 'Name im Zertifikat',
         'security.detail.failures': 'Fehlversuche',
         'security.detail.sourceMasked': 'Quelle nicht erkennbar',
+        'security.detail.agent': 'Agent',
+        'security.detail.agentId': 'Agent-ID',
+        'security.detail.level': 'Stufe',
+        'security.detail.ruleId': 'Regel-ID',
+        'security.detail.folder': 'Ordner',
+        'security.detail.example': 'Beispiel',
+        'security.detail.lastSeen': 'Zuletzt gesehen',
+        'security.detail.hours': 'Stunden',
         'security.detail.sender': 'Meldendes Gerät',
         'security.detail.service': 'Dienst',
         'security.detail.bytes': 'Datenmenge',
@@ -4897,6 +5080,8 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.sentence.never_connected': 'Hat sich noch nicht verbunden. Starte den Agenten auf dem Gerät.',
         'wazuh.sentence.no_indexer_data': 'Noch keine Daten, weil der Indexer aus oder nicht erreichbar ist. Das ist kein gutes Zeichen.',
         'wazuh.sentence.no_data': 'Wazuh hat für dieses Gerät noch keine Daten geliefert.',
+        'wazuh.sentence.old_agent':
+            'Meldungen kommen an, aber kein Inventar: Der Agent ist noch Version 4.',
         'wazuh.sentence.critical_findings': '{0} kritische Meldungen in den letzten 7 Tagen. Sieh sie dir jetzt an.',
         'wazuh.sentence.critical_findings_one': '1 kritische Meldung in den letzten 7 Tagen. Sieh sie dir jetzt an.',
         'wazuh.sentence.critical_vulnerabilities': '{0} Programme haben eine kritische Sicherheitslücke. Bitte aktualisiere.',
@@ -5001,6 +5186,67 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.connection.title': 'Verbindung zu Wazuh',
         'wazuh.connection.desc': 'Ändere Adressen, Benutzer oder Zertifikate. Eine neue Adresse verwirft das gespeicherte Passwort der alten Adresse.',
         'wazuh.connection.saved': 'Verbindung gespeichert.',
+        'wazuh.todos.title': 'Das solltest du tun',
+        'wazuh.todos.empty_ok': 'Gerade gibt es nichts zu tun.',
+        'wazuh.todos.empty_missing': 'Daten fehlen gerade, deshalb gibt es keine Liste.',
+        'wazuh.todo.update_kernel': 'Kernel auf {0} aktualisieren ({1} Einträge).',
+        'wazuh.todo.update_kernel_how':
+            'Installiere die Updates, starte neu und entferne danach alte Kernel. Prüfe vorher mit „uname -r“, welcher Kernel läuft, und entferne den nie.',
+        'wazuh.todo.update_packages': '{0} Programme auf {1} aktualisieren: {2}.',
+        'wazuh.todo.check_finding': '„{0}“ auf {1} prüfen ({2}-mal).',
+        'wazuh.todo.agent_offline': '{0} meldet sich seit {1} Tagen nicht.',
+        'wazuh.todo.agent_offline_one': '{0} meldet sich seit einem Tag nicht.',
+        'wazuh.todo.config_checks': '{0} Sicherheitseinstellungen auf {1} sind nicht optimal.',
+        'wazuh.todo.config_checks_how': 'Nicht dringend. Die Details stehen beim Gerät.',
+        'wazuh.todo.update_agent': 'Der Agent auf {0} ist noch Version {1}.',
+        'wazuh.todo.update_agent_how':
+            'Aktualisiere ihn, wenn es möglich ist; auf OPNsense warte auf das Plugin-Update.',
+        'wazuh.todo.at_least': 'mindestens {0}',
+        'wazuh.todo.view': 'Ansehen',
+        'wazuh.groups.title': 'Meldungen der letzten 7 Tage',
+        'wazuh.groups.empty': 'Keine wichtigen Funde in den letzten 7 Tagen.',
+        'wazuh.groups.show_all': 'Alle anzeigen',
+        'wazuh.groups.show_less': 'Weniger anzeigen',
+        'wazuh.groups.count': '{0}-mal',
+        'wazuh.groups.truncated': 'Nicht alle Meldungen sind aufgeführt.',
+        'wazuh.groups.is_normal': 'Ist normal',
+        'wazuh.groups.folder': 'Ordner',
+        'wazuh.groups.first_seen': 'Zuerst gesehen',
+        'wazuh.groups.examples': 'Beispiele',
+        'wazuh.groups.device': 'Gerät',
+        'wazuh.mute.title': 'Als normal markieren?',
+        'wazuh.mute.intro': 'Ausblenden: {0}, Regel „{1}“.',
+        'wazuh.mute.scope_folder': 'Nur dieser Ordner: {0}',
+        'wazuh.mute.scope_below': 'Alles unter diesem Ordner: {0}',
+        'wazuh.mute.scope_rule': 'Die ganze Regel auf diesem Gerät.',
+        'wazuh.mute.critical_note': 'Kritische Funde werden immer weiter angezeigt.',
+        'wazuh.mute.undo_note': 'Du kannst das später wieder rückgängig machen.',
+        'wazuh.mute.confirm': 'Als normal markieren',
+        'wazuh.mute.saved': 'Als normal markiert.',
+        'wazuh.mute.failed': 'Konnte nicht gespeichert werden.',
+        'wazuh.noise.title': 'Bekannte Nebenwirkungen ({0})',
+        'wazuh.noise.intro':
+            'Sehr wahrscheinlich harmlos. Schau trotzdem hin, wenn du etwas nicht erkennst.',
+        'wazuh.noise.docker_firewall':
+            'Docker ändert eigene Firewall-Regeln, wenn Container starten oder stoppen. Das ist erwartetes Verhalten.',
+        'wazuh.noise.docker_network':
+            'Docker legt für Container virtuelle Netzwerkkarten (veth) an; dabei ändert sich der Netzwerkzustand.',
+        'wazuh.noise.docker_files':
+            'Docker schreibt laufend Dateien in seinen eigenen Verzeichnissen (overlay2, Container, Netzwerkdatenbank).',
+        'wazuh.noise.database_files':
+            'Datenbanken schreiben Protokoll- und Journaldateien wie -wal, -shm, -journal oder pg_wal.',
+        'wazuh.noise.efi_rootcheck':
+            'Die Rootkit-Prüfung meldet versteckte Dateien im EFI-Verzeichnis. Auf diesem Gerät ist das geprüft und ein bekanntes Fehlalarm-Muster.',
+        'wazuh.noise.file_tip':
+            'Tipp: Schließe den Datenordner in der Dateiüberwachung des Agenten aus.',
+        'wazuh.noise.count': '{0} Meldungen',
+        'wazuh.mutes.title': 'Von dir als normal markiert ({0})',
+        'wazuh.mutes.since': 'seit {0}',
+        'wazuh.mutes.show_again': 'Wieder anzeigen',
+        'wazuh.mutes.removed': 'Wird wieder angezeigt.',
+        'wazuh.mutes.failed': 'Konnte nicht geändert werden.',
+        'wazuh.mutes.whole_rule': 'ganze Regel',
+        'wazuh.overview.more_checks': '… und {0} weitere',
         'wazuh.technique.T1110.title': 'Viele falsche Passwörter in kurzer Zeit. Das könnte jemand sein, der Passwörter errät.',
         'wazuh.technique.T1110.action': 'Prüfe Konto und Quelle, setze dann ein starkes Passwort und aktiviere eine Sperre nach Fehlversuchen.',
         'wazuh.technique.T1078.title': 'Jemand hat sich mit einem normalen Konto angemeldet. Das könnte der Besitzer sein, oder ein Angreifer mit gestohlenen Passwörtern.',
@@ -5033,6 +5279,20 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.technique.T1204.action': 'Frage die Person, was sie geöffnet hat und prüfe die Datei.',
         'wazuh.technique.T1566.title': 'Eine verdächtige Nachricht könnte angekommen sein, zum Beispiel eine Phishing-Mail. Das könnte eine Falle sein.',
         'wazuh.technique.T1566.action': 'Klicke nicht auf den Link. Prüfe den Absender und melde die Nachricht.',
+        'wazuh.technique.T1686.title': 'Eine Firewall-Regel wurde geändert.',
+        'wazuh.technique.T1686.action': 'Prüfe, welche Regel geändert wurde und ob du das warst.',
+        'wazuh.technique.T1565.title': 'Eine Datei wurde geändert.',
+        'wazuh.technique.T1565.action': 'Prüfe, ob die Änderung von dir oder von einem Update stammt.',
+        'wazuh.technique.T1036.title': 'Eine neue Datei tarnt sich mit einem unauffälligen Namen.',
+        'wazuh.technique.T1036.action': 'Prüfe Pfad und Inhalt der Datei. Lösche sie, wenn du sie nicht kennst.',
+        'wazuh.technique.T1485.title': 'Eine Datei wurde gelöscht.',
+        'wazuh.technique.T1485.action': 'Prüfe, ob du oder ein Update die Datei gelöscht hat. Wichtige Dateien kommen aus dem Backup zurück.',
+        'wazuh.technique.T1040.title': 'Eine Netzwerkkarte nimmt allen Verkehr mit.',
+        'wazuh.technique.T1040.action': 'Prüfe, ob ein Analyseprogramm läuft. Wenn nicht, kann etwas heimlich mitschneiden.',
+        'wazuh.technique.T1222.title': 'Dateirechte wurden geändert.',
+        'wazuh.technique.T1222.action': 'Prüfe, wer die Rechte geändert hat und ob die Datei jetzt zu offen ist.',
+        'wazuh.technique.T1014.title': 'Versteckte Dateien können auf einen Rootkit hindeuten.',
+        'wazuh.technique.T1014.action': 'Prüfe den Ordner und scanne das Gerät. Ein Rootkit ist damit nicht bewiesen.',
         'wazuh.generic.critical.title': 'Das ist eine kritische Meldung. Es könnte ein Angriff sein, aber auch ein ernster Fehler.',
         'wazuh.generic.critical.action': 'Prüfe das Gerät und die Originalmeldung jetzt. Wenn du unsicher bist, trenne es vom Netz.',
         'wazuh.generic.high.title': 'Das ist eine ernste Meldung. Prüfe, ob sie erwartet war.',

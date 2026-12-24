@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { loadWazuhConfig } from '@/lib/wazuh-config';
 import { loadWazuhAgentDetail, toWazuhCode } from '@/lib/wazuh-client';
+import { loadWazuhInsightsState } from '@/lib/wazuh-insights-state';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +22,10 @@ export async function GET(request: Request) {
     if (!config) return NextResponse.json({ error: 'not_configured' }, { status: 400 });
 
     try {
-        const detail = await loadWazuhAgentDetail(config, id);
+        const mutes = await loadWazuhInsightsState()
+            .then(state => state.mutes)
+            .catch(() => []);
+        const detail = await loadWazuhAgentDetail(config, id, Date.now(), { mutes });
         if (!detail) return NextResponse.json({ error: 'unknown_agent' }, { status: 404 });
         return NextResponse.json(detail);
     } catch (error) {

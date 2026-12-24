@@ -11,7 +11,8 @@
 import { randomUUID } from 'node:crypto';
 
 import { isBuildPhase } from './build-phase.ts';
-import { addressOwner, loadDeviceInventory } from './device-inventory';
+import { loadDeviceInventory } from './device-inventory';
+import { deviceFor } from './device-for.ts';
 import type { DeviceInventoryFile } from './device-types';
 import { loadExposureConfig } from './exposure-config';
 import { loadExposureState } from './exposure-state';
@@ -49,6 +50,7 @@ import {
 } from './sensors-uploads.ts';
 import {
     buildWeeklyReport,
+    buildWazuhReportLine,
     isExpiringCertificate,
     isNewPort,
     isNewPortForward,
@@ -59,7 +61,11 @@ import {
     zonedParts,
     type RenderedWeeklyReport,
     type ReportLanguage,
+    type WazuhReportLine,
 } from './sensors-report.ts';
+import { loadWazuhConfig } from './wazuh-config';
+import { loadWazuhOverview } from './wazuh-client';
+import { loadWazuhInsightsState } from './wazuh-insights-state.ts';
 import { applyFindings, loadSecurityState, updateSecurityState } from './security-store';
 import { restoreDetectorState } from './security-rules';
 import { loadSecurityConfig } from './security-config';
@@ -70,6 +76,8 @@ const PART_STATUS_INTERVAL_MS = 60 * 1000;
 const MAX_HONEYPOT_SOURCES = 1000;
 const MAX_SYSLOG_SENDERS = 500;
 const EXPIRING_CERTIFICATE_MS = 30 * DAY_MS;
+/** A slow Wazuh must never hold the weekly report. */
+const WAZUH_REPORT_TIMEOUT_MS = 20 * 1000;
 
 type RunGuard = { running: boolean };
 
@@ -117,22 +125,6 @@ async function persistFindings(findings: Finding[], now: number): Promise<void> 
             createId: () => randomUUID(),
         })
     );
-}
-
-function deviceFor(
-    inventory: DeviceInventoryFile,
-    address: string,
-    now: number
-): { key: string; name: string; ip: string } {
-    const owner = addressOwner(inventory, address, now);
-    if (owner) {
-        return {
-            key: owner.key,
-            name: owner.customName || owner.observedName || owner.key,
-            ip: address,
-        };
-    }
-    return { key: `ip:${address}`, name: '', ip: address };
 }
 
 function honeypotFindings(
@@ -566,6 +558,42 @@ function localized(
     return lang === 'de' ? de : en;
 }
 
+/**
+ * The Wazuh counters for the report. null when Wazuh is not configured (then
+ * the report has no line), `read:false` when the answer took too long.
+ */
+async function loadWazuhReportLine(now: number): Promise<WazuhReportLine | null> {
+    const config = await loadWazuhConfig().catch(() => null);
+    if (!config) return null;
+
+    let timer: NodeJS.Timeout | null = null;
+    try {
+        const mutes = await loadWazuhInsightsState()
+            .then(state => state.mutes)
+            .catch(() => []);
+        const overview = await Promise.race([
+            loadWazuhOverview(config, now, { mutes }),
+            new Promise<never>((_, reject) => {
+                timer = setTimeout(
+                    () => reject(new Error('timeout')),
+                    WAZUH_REPORT_TIMEOUT_MS
+                );
+            }),
+        ]);
+        return buildWazuhReportLine(overview, now);
+    } catch {
+        return {
+            read: false,
+            devices: 0,
+            silent: 0,
+            importantGroups: 0,
+            vulnerablePrograms: 0,
+        };
+    } finally {
+        if (timer) clearTimeout(timer);
+    }
+}
+
 async function gatherReport(
     now: number,
     weekKey: string,
@@ -717,6 +745,8 @@ async function gatherReport(
             notificationConfig.telegram.enabled ||
             notificationConfig.webhook.enabled);
 
+    const wazuh = await loadWazuhReportLine(now);
+
     return {
         data: {
             weekKey,
@@ -733,6 +763,7 @@ async function gatherReport(
             newPortForwards,
             expiringCertificates,
             uploads,
+            wazuh,
             notChecked,
         },
         channelsActive,

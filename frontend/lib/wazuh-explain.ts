@@ -7,7 +7,10 @@ import type {
     WazuhAgentStatus,
     WazuhErrorCode,
     WazuhLevel,
+    WazuhNoiseKind,
+    WazuhTodoKind,
 } from './wazuh-types';
+import { WAZUH_NOISE_KINDS, WAZUH_TODO_KINDS } from './wazuh-types.ts';
 
 export type WazuhLight = 'red' | 'yellow' | 'green' | 'grey';
 
@@ -45,6 +48,13 @@ export const MITRE_TECHNIQUES = [
     'T1021',
     'T1204',
     'T1566',
+    'T1686',
+    'T1565',
+    'T1036',
+    'T1485',
+    'T1040',
+    'T1222',
+    'T1014',
 ] as const;
 
 const LEVELS: readonly WazuhLevel[] = ['critical', 'high', 'medium', 'low', 'info'];
@@ -106,7 +116,9 @@ export function findingExplanationKeys(
     techniques: readonly string[],
     level: WazuhLevel
 ): WazuhTechniqueExplanation[] {
-    const ids = techniques.length > 0 ? techniques : [null];
+    // A deleted file carries T1070 and T1485; the plain "file deleted" comes first.
+    const ordered = [...techniques].sort((x, y) => Number(y === 'T1485') - Number(x === 'T1485'));
+    const ids = ordered.length > 0 ? ordered : [null];
     const seen = new Set<string>();
     const result: WazuhTechniqueExplanation[] = [];
     for (const id of ids) {
@@ -119,6 +131,33 @@ export function findingExplanationKeys(
     return result;
 }
 
+/** A 4.x agent keeps reporting but delivers no inventory to a 5.x manager. */
+export function isOldAgentVersion(version: string | undefined): boolean {
+    const text = (version ?? '').trim();
+    return /^v?4\./.test(text);
+}
+
+/** Translation key of the plain sentence of one to-do kind. */
+export function todoTitleKey(kind: WazuhTodoKind): string {
+    return (WAZUH_TODO_KINDS as readonly string[]).includes(kind)
+        ? `wazuh.todo.${kind}`
+        : 'wazuh.todos.empty_missing';
+}
+
+/** Translation key of the "how" line; null for kinds without one. */
+export function todoHowKey(kind: WazuhTodoKind): string | null {
+    return kind === 'update_kernel' || kind === 'config_checks' || kind === 'update_agent'
+        ? `wazuh.todo.${kind}_how`
+        : null;
+}
+
+/** Translation key of the one-sentence explanation of a noise kind. */
+export function noiseKindKey(kind: WazuhNoiseKind): string {
+    return (WAZUH_NOISE_KINDS as readonly string[]).includes(kind)
+        ? `wazuh.noise.${kind}`
+        : 'wazuh.noise.intro';
+}
+
 const DAY = 24 * 60 * 60 * 1000;
 
 export interface WazuhLightInput {
@@ -129,6 +168,8 @@ export interface WazuhLightInput {
     hasIndexerData: boolean;
     /** True when an indexer is configured (chooses the missing-data sentence). */
     indexerConfigured?: boolean;
+    /** Agent version; a 4.x agent sends no inventory to a 5.x manager. */
+    version?: string;
     criticalFindings: number;
     highFindings: number;
     criticalVulnerabilities: number;
@@ -216,6 +257,10 @@ export function wazuhAgentSentence(input: WazuhLightInput): {
         };
     }
     if (!input.hasIndexerData) {
+        // A 4.x agent reports fine but its inventory never reaches a 5.x manager.
+        if (input.indexerConfigured === true && isOldAgentVersion(input.version)) {
+            return { key: 'wazuh.sentence.old_agent', count: 0 };
+        }
         return {
             key:
                 input.indexerConfigured === true

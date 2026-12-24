@@ -22,6 +22,8 @@ export const INCIDENT_TYPES = [
     'honeypotHit', // a connection to one of the dashboard honeypot ports
     'syslogLogin', // failed or successful logins reported by syslog
     'uploadSpike', // a device sent unusually many bytes through the firewall
+    'wazuhFinding', // an important, not-yet-normal finding group from Wazuh
+    'wazuhOffline', // a Wazuh agent has not reported for more than a day
 ] as const;
 export type IncidentType = (typeof INCIDENT_TYPES)[number];
 

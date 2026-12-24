@@ -79,3 +79,99 @@ export function text(res, status, payload, contentType = 'text/plain') {
     res.writeHead(status, { 'Content-Type': contentType });
     res.end(payload);
 }
+
+// ==================== a tiny OpenSearch query matcher ====================
+
+/** Reads a dotted field; a flat key with dots wins over nested objects. */
+export function fieldOf(document, field) {
+    if (Object.prototype.hasOwnProperty.call(document, field)) return document[field];
+    let current = document;
+    for (const part of field.split('.')) {
+        if (current === null || typeof current !== 'object' || Array.isArray(current)) {
+            return undefined;
+        }
+        current = current[part];
+    }
+    return current;
+}
+
+function wildcardRegex(pattern) {
+    const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`^${escaped.replace(/\*/g, '.*').replace(/\?/g, '.')}$`, 'i');
+}
+
+/**
+ * Evaluates the query subset the dashboard builds (bool/term/terms/prefix/
+ * wildcard/regexp/range). Relative date bounds ("now-7d") are not evaluated.
+ */
+export function matchesQuery(clause, document) {
+    if (!clause || typeof clause !== 'object') return true;
+
+    if (clause.term) {
+        for (const [field, spec] of Object.entries(clause.term)) {
+            const value = fieldOf(document, field);
+            if (typeof spec === 'string') {
+                if (String(value) !== spec) return false;
+            } else if (spec && typeof spec === 'object') {
+                const expected = String(spec.value);
+                if (spec.case_insensitive) {
+                    if (String(value ?? '').toLowerCase() !== expected.toLowerCase()) return false;
+                } else if (String(value) !== expected) {
+                    return false;
+                }
+            } else {
+                return false;
+            }
+        }
+        return true;
+    }
+    if (clause.terms) {
+        for (const [field, values] of Object.entries(clause.terms)) {
+            if (!values.map(String).includes(String(fieldOf(document, field)))) return false;
+        }
+        return true;
+    }
+    if (clause.prefix) {
+        for (const [field, prefix] of Object.entries(clause.prefix)) {
+            const value = fieldOf(document, field);
+            if (typeof value !== 'string' || !value.startsWith(prefix)) return false;
+        }
+        return true;
+    }
+    if (clause.wildcard) {
+        for (const [field, pattern] of Object.entries(clause.wildcard)) {
+            const value = fieldOf(document, field);
+            if (typeof value !== 'string' || !wildcardRegex(pattern).test(value)) return false;
+        }
+        return true;
+    }
+    if (clause.regexp) {
+        for (const [field, pattern] of Object.entries(clause.regexp)) {
+            const value = fieldOf(document, field);
+            if (typeof value !== 'string' || !new RegExp(`^(?:${pattern})$`).test(value)) return false;
+        }
+        return true;
+    }
+    if (clause.range) {
+        for (const [field, range] of Object.entries(clause.range)) {
+            const value = Number(fieldOf(document, field));
+            if (!Number.isFinite(value)) return false;
+            if (typeof range.gte === 'number' && value < range.gte) return false;
+            if (typeof range.lte === 'number' && value > range.lte) return false;
+        }
+        return true;
+    }
+    if (clause.match_none) return false;
+    if (clause.match_all) return true;
+    if (clause.bool) {
+        for (const sub of clause.bool.filter ?? []) if (!matchesQuery(sub, document)) return false;
+        for (const sub of clause.bool.must_not ?? []) if (matchesQuery(sub, document)) return false;
+        const should = clause.bool.should ?? [];
+        if (should.length > 0) {
+            const minimum = clause.bool.minimum_should_match ?? 1;
+            if (should.filter(sub => matchesQuery(sub, document)).length < minimum) return false;
+        }
+        return true;
+    }
+    return true;
+}
