@@ -7,6 +7,7 @@ import {
     toPublicPatchmonConfig,
 } from '@/lib/patchmon-config';
 import { fetchPatchmonHosts, toPatchmonCode } from '@/lib/patchmon-client';
+import { sortPatchmonHosts } from '@/lib/patchmon-parse';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,12 +28,7 @@ export async function GET() {
         }
         const canUpdate = isPatchmonUpdateConfigured(config);
         try {
-            const hosts = await fetchPatchmonHosts(config);
-            hosts.sort(
-                (a, b) =>
-                    b.securityUpdatesCount - a.securityUpdatesCount ||
-                    b.updatesCount - a.updatesCount
-            );
+            const hosts = sortPatchmonHosts(await fetchPatchmonHosts(config));
             return NextResponse.json(
                 { configured: true, canUpdate, config: toPublicPatchmonConfig(config), hosts, total: hosts.length },
                 { headers: NO_STORE_HEADERS }
