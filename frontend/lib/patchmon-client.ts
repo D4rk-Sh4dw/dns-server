@@ -651,7 +651,7 @@ export function selectPatchmonPackages(
 // ==================== API calls ====================
 
 export async function fetchPatchmonHosts(config: PatchmonConfig): Promise<PatchmonHost[]> {
-    const response = await basicRequest(config, '/hosts?include=stats');
+    const response = await basicRequest(config, '/api/hosts?include=stats');
     const raw = parseJson(response.body);
     const root = asRecord(raw);
     if (!root || !Array.isArray(root.hosts)) throw new PatchmonError('invalid_response');
@@ -664,7 +664,7 @@ export async function fetchPatchmonPackages(
 ): Promise<PatchmonHostPackages> {
     const response = await basicRequest(
         config,
-        `/hosts/${encodeURIComponent(hostId)}/packages?updates_only=true`
+        `/api/hosts/${encodeURIComponent(hostId)}/packages?updates_only=true`
     );
     const raw = parseJson(response.body);
     const root = asRecord(raw);

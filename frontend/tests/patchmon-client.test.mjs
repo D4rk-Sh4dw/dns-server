@@ -191,7 +191,7 @@ test('error mapping for network and TLS failures', () => {
 test('reads use Basic auth, login and runs use Bearer', async () => {
     resetPatchmonCaches();
     const server = await startServer((req, res, body) => {
-        if (req.url.startsWith('/api/v1/hosts?')) {
+        if (req.url.startsWith('/api/v1/api/hosts?')) {
             assert.equal(req.headers.authorization, basic('key', 'secret'));
             json(res, 200, { hosts: [HOST], total: 1 });
             return;
@@ -225,7 +225,7 @@ test('login token is reused, packages use updates_only', async () => {
             json(res, 200, { token: 'tok-1', expires_in: 3600 });
             return;
         }
-        if (req.url.startsWith(`/api/v1/hosts/${UUID_1}/packages`)) {
+        if (req.url.startsWith(`/api/v1/api/hosts/${UUID_1}/packages`)) {
             assert.ok(req.url.includes('updates_only=true'));
             json(res, 200, { host: 'nas.local', packages: [], total: 0 });
             return;
