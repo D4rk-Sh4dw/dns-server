@@ -1,28 +1,89 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #0a0b0f;
+  --foreground: #eef0f5;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@theme {
+  /* Blue-tinted neutral scale, overridden once so every page inherits it.
+     950 page, 900 sidebar/header, 800 cards, 700 subtle borders. */
+  --color-gray-950: #0a0b0f;
+  --color-gray-900: #11141d;
+  --color-gray-800: #191d29;
+  --color-gray-700: #2a2f42;
+  --color-gray-600: #82879c;
+  --color-gray-500: #9aa0b5;
+  --color-gray-400: #b6bac9;
+  --color-gray-300: #d1d4de;
+  --color-gray-200: #e2e4ec;
+  --color-gray-100: #eef0f5;
+  --color-gray-50: #f7f8fa;
+  --color-background: #0a0b0f;
+  --color-foreground: #eef0f5;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: dark;
+  max-width: 100%;
+}
+
+body {
+  max-width: 100%;
+}
+
+html {
+  scrollbar-width: thin;
+  scrollbar-color: #2a2f42 #0a0b0f;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0a0b0f;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2a2f42;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3a415c;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Numbers stay aligned in tables and stats. */
+table {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Scrollable without the bright native scrollbar (tab bars). */

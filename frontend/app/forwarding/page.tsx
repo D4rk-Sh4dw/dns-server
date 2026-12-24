@@ -152,9 +152,9 @@ function UpstreamsTab({ upstreams, setUpstreams, originalUpstreams, setOriginalU
             </div>
 
             <div className="space-y-4 max-w-2xl">
-                <div className="flex gap-2">
+                <div className="flex min-w-0 flex-wrap gap-2">
                     <select
-                        className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-blue-500"
+                        className="min-w-0 max-w-full flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm sm:flex-none focus:outline-none focus:border-blue-500"
                         onChange={(e) => {
                             const p = PROVIDERS[e.target.value];
                             if (p) setNewUpstream(p.protocols['Udp'] || ''); // Default to UDP
@@ -172,12 +172,12 @@ function UpstreamsTab({ upstreams, setUpstreams, originalUpstreams, setOriginalU
                         onChange={(e) => setNewUpstream(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && addUpstream()}
                         placeholder={t('forwarding.upstream_placeholder')}
-                        className="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white text-sm focus:outline-none focus:border-blue-500"
+                        className="min-w-0 flex-1 bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white text-sm focus:outline-none focus:border-blue-500"
                     />
                     <button
                         onClick={addUpstream}
                         disabled={!newUpstream}
-                        className="bg-blue-600 hover:bg-blue-500 disabled:bg-blue-600/50 text-white p-2 rounded-lg transition-colors"
+                        className="flex-shrink-0 bg-blue-600 hover:bg-blue-500 disabled:bg-blue-600/50 text-white p-2 rounded-lg transition-colors"
                     >
                         <Plus size={20} />
                     </button>

@@ -473,7 +473,7 @@ function LogItem({ log, isExpanded, onToggle, onFilterClient, handleRule, client
                         : 'bg-gray-950/30'
                 }>
                     <td colSpan={6} className="px-0 py-4 cursor-auto">
-                        <div className="bg-gray-950 rounded-xl border-y border-gray-800 p-4 md:p-6 space-y-6 min-w-[600px] md:min-w-0">
+                        <div className="w-full min-w-0 bg-gray-950 rounded-xl border-y border-gray-800 p-4 md:p-6 space-y-6">
                             {/* Header Info */}
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div>
@@ -652,7 +652,7 @@ function LogItem({ log, isExpanded, onToggle, onFilterClient, handleRule, client
                             {log.answer && log.answer.length > 0 && (
                                 <div>
                                     <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">{t('logs.answer')}</h4>
-                                    <div className="overflow-hidden rounded-lg border border-gray-800">
+                                    <div className="overflow-x-auto rounded-lg border border-gray-800">
                                         <table className="w-full text-sm">
                                             <thead className="bg-gray-900 text-gray-400">
                                                 <tr>

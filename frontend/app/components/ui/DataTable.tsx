@@ -82,8 +82,9 @@ export default function DataTable<T>({
 
     return (
         <div className={cn('overflow-x-auto', className)}>
-            <table className="w-full text-left">
-                <thead className="bg-gray-900 text-xs uppercase text-gray-400">
+            <div className="min-w-full">
+            <table className="w-full text-left tabular-nums">
+                <thead className="sticky top-0 z-10 border-b border-gray-700 bg-gray-800 text-xs uppercase text-gray-400">
                     <tr>
                         {columns.map(column => {
                             const headerClass = cn(
@@ -103,7 +104,7 @@ export default function DataTable<T>({
                                     <button
                                         type="button"
                                         onClick={() => toggleSort(column.key)}
-                                        className="inline-flex items-center gap-1 uppercase transition-colors hover:text-white"
+                                        className="inline-flex items-center gap-1 uppercase transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-blue-500"
                                     >
                                         {column.header} {sortIcon(column.key)}
                                     </button>
@@ -129,7 +130,7 @@ export default function DataTable<T>({
                         sortedRows.map(row => (
                             <tr
                                 key={rowKey(row)}
-                                className="border-t border-gray-900 transition-colors hover:bg-gray-900/50"
+                                className="border-t border-gray-700 transition-colors hover:bg-gray-700/30"
                             >
                                 {columns.map(column => (
                                     <td
@@ -148,6 +149,7 @@ export default function DataTable<T>({
                     )}
                 </tbody>
             </table>
+            </div>
         </div>
     );
 }

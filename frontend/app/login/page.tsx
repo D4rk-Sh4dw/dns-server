@@ -3,15 +3,19 @@
 import { useState, useEffect } from 'react'
 import { signIn } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
-import { Shield, Lock, User } from 'lucide-react'
+import { Lock, User } from 'lucide-react'
 import { useTranslation } from '@/lib/i18n-context'
 
 export default function LoginPage() {
-    const { t } = useTranslation()
+    const { t, language } = useTranslation()
     const router = useRouter()
     const [error, setError] = useState<string | null>(null)
     const [loading, setLoading] = useState(false)
     const authDisabled = process.env.NEXT_PUBLIC_AUTH_DISABLED === 'true'
+
+    useEffect(() => {
+        document.documentElement.lang = language
+    }, [language])
 
     useEffect(() => {
         if (authDisabled) {
@@ -45,7 +49,7 @@ export default function LoginPage() {
                 router.push('/')
                 router.refresh()
             }
-        } catch (err) {
+        } catch {
             setError(t('login.failed'))
             setLoading(false)
         }
@@ -53,16 +57,16 @@ export default function LoginPage() {
 
     if (authDisabled) {
         return (
-            <div className="min-h-screen bg-black flex items-center justify-center p-4">
-                <div className="max-w-md w-full bg-gray-900 rounded-xl shadow-2xl overflow-hidden border border-gray-800">
+            <div className="flex min-h-screen items-center justify-center bg-gray-950 p-4">
+                <div className="w-full max-w-md overflow-hidden rounded-[12px] border border-gray-700 bg-gray-800 shadow-2xl">
                     <div className="p-8 text-center">
                         <div className="flex justify-center mb-6">
-                            <div className="bg-gray-800 p-1 rounded-full overflow-hidden border border-gray-700">
+                            <div className="overflow-hidden rounded-full border border-gray-700 bg-gray-900 p-1">
                                 <img src="/logo.png" alt="Logo" className="w-12 h-12" />
                             </div>
                         </div>
                         <h2 className="text-2xl font-bold text-white mb-2">{t('login.auth_disabled_title')}</h2>
-                        <p className="text-gray-400 mb-6">{t('login.auth_disabled_desc')}</p>
+                        <p className="mb-6 text-gray-400">{t('login.auth_disabled_desc')}</p>
                         <div className="animate-spin h-8 w-8 border-2 border-blue-500 border-t-transparent rounded-full mx-auto"></div>
                     </div>
                 </div>
@@ -71,56 +75,56 @@ export default function LoginPage() {
     }
 
     return (
-        <div className="min-h-screen bg-black flex items-center justify-center p-4">
-            <div className="max-w-md w-full bg-gray-900 rounded-xl shadow-2xl overflow-hidden border border-gray-800">
+        <div className="flex min-h-screen items-center justify-center bg-gray-950 p-4">
+            <div className="w-full max-w-md overflow-hidden rounded-[12px] border border-gray-700 bg-gray-800 shadow-2xl">
                 <div className="p-8">
                     <div className="flex justify-center mb-6">
-                        <div className="bg-gray-800 p-1 rounded-full overflow-hidden border border-gray-700">
+                        <div className="overflow-hidden rounded-full border border-gray-700 bg-gray-900 p-1">
                             <img src="/logo.png" alt="Logo" className="w-12 h-12" />
                         </div>
                     </div>
 
-                    <h2 className="text-2xl font-bold text-center text-white mb-2">{t('login.welcome')}</h2>
-                    <p className="text-center text-gray-400 mb-8">{t('login.subtitle')}</p>
+                    <h2 className="mb-2 text-center text-2xl font-bold text-white">{t('login.welcome')}</h2>
+                    <p className="mb-8 text-center text-gray-400">{t('login.subtitle')}</p>
 
                     <form onSubmit={handleSubmit} className="space-y-6">
                         {error && (
-                            <div className="bg-red-500/10 border border-red-500/20 text-red-500 p-3 rounded-lg text-sm text-center">
+                            <div role="alert" className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-center text-sm text-red-400">
                                 {error}
                             </div>
                         )}
 
                         <div>
-                            <label className="block text-sm font-medium text-gray-400 mb-2">
+                            <label className="mb-2 block text-sm font-medium text-gray-400">
                                 {t('login.username')}
                             </label>
                             <div className="relative">
                                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                    <User className="h-5 w-5 text-gray-500" />
+                                    <User className="h-5 w-5 text-gray-400" />
                                 </div>
                                 <input
                                     name="username"
                                     type="text"
                                     required
-                                    className="block w-full pl-10 pr-3 py-2 border border-gray-700 rounded-lg bg-gray-800 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+                                    className="h-10 w-full rounded-lg border border-gray-700 bg-gray-900 py-2 pl-10 pr-3 text-sm text-white placeholder-gray-500 transition-colors focus:border-blue-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                     placeholder={t('login.username_placeholder')}
                                 />
                             </div>
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-gray-400 mb-2">
+                            <label className="mb-2 block text-sm font-medium text-gray-400">
                                 {t('login.password')}
                             </label>
                             <div className="relative">
                                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                    <Lock className="h-5 w-5 text-gray-500" />
+                                    <Lock className="h-5 w-5 text-gray-400" />
                                 </div>
                                 <input
                                     name="password"
                                     type="password"
                                     required
-                                    className="block w-full pl-10 pr-3 py-2 border border-gray-700 rounded-lg bg-gray-800 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+                                    className="h-10 w-full rounded-lg border border-gray-700 bg-gray-900 py-2 pl-10 pr-3 text-sm text-white placeholder-gray-500 transition-colors focus:border-blue-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                     placeholder={t('login.password_placeholder')}
                                 />
                             </div>
@@ -129,7 +133,7 @@ export default function LoginPage() {
                         <button
                             type="submit"
                             disabled={loading}
-                            className="w-full flex justify-center py-2 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                            className="flex h-10 w-full items-center justify-center rounded-lg border border-transparent px-4 text-sm font-medium text-white bg-blue-600 shadow-sm transition-colors hover:bg-blue-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {loading ? t('login.signing_in') : t('login.sign_in')}
                         </button>

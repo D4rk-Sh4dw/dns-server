@@ -93,6 +93,7 @@ export function relativeTime(value: string | undefined, t: Translate): string {
     const hours = Math.floor(minutes / 60);
     if (hours < 24) return t('cloudflare.time_hours_ago', [hours]);
     const days = Math.floor(hours / 24);
+    if (days === 1) return t('cloudflare.time_days_ago_one');
     if (days < 30) return t('cloudflare.time_days_ago', [days]);
     return new Date(value).toLocaleDateString();
 }

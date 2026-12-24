@@ -3,6 +3,58 @@ export type Language = 'en' | 'de';
 export type TranslationKeys =
     | 'overview.title'
     | 'nav.overview'
+    | 'nav.group_overview'
+    | 'nav.group_security'
+    | 'nav.group_dns'
+    | 'nav.group_network'
+    | 'nav.group_system'
+    | 'nav.live_stream'
+    | 'nav.cache'
+    | 'nav.topology'
+    | 'nav.cloudflare'
+    | 'nav.search'
+    | 'nav.search_title'
+    | 'nav.search_no_results'
+    | 'nav.open_menu'
+    | 'nav.close_menu'
+    | 'nav.search_placeholder'
+    | 'nav.main_menu'
+    | 'security.time.days_ago_one'
+    | 'cloudflare.time_days_ago_one'
+    | 'dashboard.status_card_title'
+    | 'dashboard.status_all_ok'
+    | 'dashboard.status_problems'
+    | 'dashboard.status_problems_one'
+    | 'dashboard.status_unknown'
+    | 'dashboard.status_unknown_one'
+    | 'dashboard.status_details'
+    | 'dashboard.status_problem_label'
+    | 'dashboard.status_unknown_label'
+    | 'dashboard.status_adguard'
+    | 'dashboard.status_adguard_down'
+    | 'dashboard.status_technitium_down'
+    | 'dashboard.status_no_urgent'
+    | 'dashboard.status_ok_label'
+    | 'dashboard.status_all_good'
+    | 'dashboard.status_notice_label'
+    | 'dashboard.status_open_medium_incidents'
+    | 'dashboard.status_open_medium_incidents_one'
+    | 'dashboard.status_wazuh_devices'
+    | 'dashboard.status_wazuh_devices_one'
+    | 'dashboard.status_protection_off'
+    | 'dashboard.status_technitium'
+    | 'dashboard.status_open_incidents'
+    | 'dashboard.status_open_incidents_one'
+    | 'dashboard.status_new_devices'
+    | 'dashboard.status_new_devices_one'
+    | 'dashboard.status_wazuh'
+    | 'dashboard.status_wazuh_down'
+    | 'dashboard.chart_summary'
+    | 'dashboard.not_checkable'
+    | 'wazuh.device.port_sensitive'
+    | 'wazuh.device.ports_col_port'
+    | 'wazuh.device.ports_col_service'
+    | 'wazuh.device.ports_col_process'
     | 'nav.adguard_controls'
     | 'nav.filtering'
     | 'nav.forwarding'
@@ -1533,6 +1585,22 @@ export const translations: Record<Language, Record<string, string>> = {
         'app.title': 'UnifiedDNS',
         'overview.title': 'Overview',
         'nav.overview': 'Overview',
+        'nav.group_overview': 'Overview',
+        'nav.group_security': 'Security',
+        'nav.group_dns': 'DNS',
+        'nav.group_network': 'Network & Analysis',
+        'nav.group_system': 'System',
+        'nav.live_stream': 'Live Stream',
+        'nav.cache': 'Cache Analytics',
+        'nav.topology': 'Topology',
+        'nav.cloudflare': 'Cloudflare',
+        'nav.search': 'Quick search',
+        'nav.search_title': 'Quick search',
+        'nav.search_no_results': 'No pages found',
+        'nav.open_menu': 'Open menu',
+        'nav.close_menu': 'Close menu',
+        'nav.search_placeholder': 'Search pages...',
+        'nav.main_menu': 'Main menu',
         'nav.adguard_controls': 'AdGuard Controls',
         'nav.filtering': 'Filtering & Blocklists',
         'nav.forwarding': 'Forwarding / Zones',
@@ -1632,6 +1700,36 @@ export const translations: Record<Language, Record<string, string>> = {
         'dashboard.upstream_avg_time': 'Avg Time',
         'dashboard.upstream_queries': 'Queries',
         'dashboard.ms': 'ms',
+        'dashboard.status_card_title': 'Is everything OK?',
+        'dashboard.status_all_ok': 'Everything looks good.',
+        'dashboard.status_problems': '{0} things need attention',
+        'dashboard.status_problems_one': '1 thing needs attention',
+        'dashboard.status_unknown': 'Some sources could not be checked.',
+        'dashboard.status_unknown_one': 'One source could not be checked.',
+        'dashboard.status_details': 'Details',
+        'dashboard.status_problem_label': 'Problem',
+        'dashboard.status_unknown_label': 'Not checkable',
+        'dashboard.status_adguard': 'AdGuard could not be checked',
+        'dashboard.status_adguard_down': 'AdGuard is not responding',
+        'dashboard.status_technitium_down': 'Technitium is not responding',
+        'dashboard.status_no_urgent': 'No urgent problems.',
+        'dashboard.status_ok_label': 'OK',
+        'dashboard.status_all_good': 'All good',
+        'dashboard.status_notice_label': 'Notice',
+        'dashboard.status_open_medium_incidents': '{0} open medium-severity incidents',
+        'dashboard.status_open_medium_incidents_one': '1 open medium-severity incident',
+        'dashboard.status_wazuh_devices': '{0} devices need your help (Wazuh)',
+        'dashboard.status_wazuh_devices_one': '1 device needs your help (Wazuh)',
+        'dashboard.status_protection_off': 'Protection is off',
+        'dashboard.status_technitium': 'Technitium could not be checked',
+        'dashboard.status_open_incidents': '{0} open high-severity incidents',
+        'dashboard.status_open_incidents_one': '1 open high-severity incident',
+        'dashboard.status_new_devices': '{0} new devices',
+        'dashboard.status_new_devices_one': '1 new device',
+        'dashboard.status_wazuh': 'Wazuh could not be checked',
+        'dashboard.status_wazuh_down': 'Wazuh is not reachable',
+        'dashboard.chart_summary': 'DNS traffic: {0} queries over {1} hours, peak {2} queries.',
+        'dashboard.not_checkable': 'Not checkable',
         // Filtering
         'filtering.title': 'Filtering & Access Control',
         'filtering.subtitle': 'Manage global lists, per-client rules, and DNS forwarding.',
@@ -2202,6 +2300,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'cloudflare.time_minutes_ago': '{0} min ago',
         'cloudflare.time_hours_ago': '{0} h ago',
         'cloudflare.time_days_ago': '{0} d ago',
+        'cloudflare.time_days_ago_one': '1 day ago',
         'cloudflare.settings_loading': 'Loading Cloudflare settings...',
         'cloudflare.load_settings_failed': 'Failed to load Cloudflare config',
         'cloudflare.settings_saved': 'Cloudflare configuration saved',
@@ -2636,6 +2735,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.time.minutes_ago': '{0} min ago',
         'security.time.hours_ago': '{0} h ago',
         'security.time.days_ago': '{0} d ago',
+        'security.time.days_ago_one': '1 day ago',
         'security.time.never': 'Never',
         'security.value.yes': 'Yes',
         'security.value.no': 'No',
@@ -3400,6 +3500,10 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.device.ports_dynamic_note': 'Temporary ports appear and disappear again. They are usually harmless.',
         'wazuh.device.ports_db_note': 'A database or file share is reachable from the network. This should only be reachable if you really need it.',
         'wazuh.device.ports_empty': 'No open ports.',
+        'wazuh.device.port_sensitive': 'Sensitive',
+        'wazuh.device.ports_col_port': 'Port',
+        'wazuh.device.ports_col_service': 'Service',
+        'wazuh.device.ports_col_process': 'Process',
         'wazuh.device.port.514': 'syslog (log messages)',
         'wazuh.device.port.5433': 'PostgreSQL database',
         'wazuh.device.port.9001': 'Admin service (e.g. MinIO or Portainer)',
@@ -3540,6 +3644,22 @@ export const translations: Record<Language, Record<string, string>> = {
         'app.title': 'UnifiedDNS',
         'overview.title': 'Übersicht',
         'nav.overview': 'Übersicht',
+        'nav.group_overview': 'Übersicht',
+        'nav.group_security': 'Sicherheit',
+        'nav.group_dns': 'DNS',
+        'nav.group_network': 'Netzwerk & Analyse',
+        'nav.group_system': 'System',
+        'nav.live_stream': 'Live Stream',
+        'nav.cache': 'Cache-Analyse',
+        'nav.topology': 'Topologie',
+        'nav.cloudflare': 'Cloudflare',
+        'nav.search': 'Schnellsuche',
+        'nav.search_title': 'Schnellsuche',
+        'nav.search_no_results': 'Keine Seiten gefunden',
+        'nav.open_menu': 'Menü öffnen',
+        'nav.close_menu': 'Menü schließen',
+        'nav.search_placeholder': 'Seiten suchen...',
+        'nav.main_menu': 'Hauptmenü',
         'nav.adguard_controls': 'AdGuard Steuerung',
         'nav.filtering': 'Filter & Blocklisten',
         'nav.forwarding': 'Weiterleitung / Zonen',
@@ -3556,7 +3676,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'user.admin': 'Administrator',
         'user.logout': 'Abmelden',
         'settings.title': 'Systemeinstellungen',
-        'settings.subtitle': 'Verwalten Sie globale Konfigurationen und Integrationen.',
+        'settings.subtitle': 'Verwalte globale Konfigurationen und Integrationen.',
         'settings.system_status': 'Systemstatus',
         'settings.refresh': 'Status aktualisieren',
         'settings.adguard': 'AdGuard Home',
@@ -3571,10 +3691,10 @@ export const translations: Record<Language, Record<string, string>> = {
         'settings.waiting': 'Warten...',
         'settings.backup_restore': 'Sichern & Wiederherstellen',
         'settings.export_config': 'Konfiguration exportieren',
-        'settings.export_desc': 'Laden Sie ein Backup der AdGuard- und Technitium-Konfigurationen herunter.',
+        'settings.export_desc': 'Lade ein Backup der AdGuard- und Technitium-Konfigurationen herunter.',
         'settings.download_backup': 'Backup herunterladen',
         'settings.import_config': 'Konfiguration importieren',
-        'settings.import_desc': 'Stellen Sie die Konfiguration aus einer vorherigen Backup-Datei wieder her.',
+        'settings.import_desc': 'Stelle die Konfiguration aus einer vorherigen Backup-Datei wieder her.',
         'settings.warning': 'Warnung: Dies überschreibt die aktuellen Einstellungen und startet die Dienste neu.',
         'settings.select_file': 'Backup-Datei auswählen',
         'settings.opnsense_title': 'OPNsense DHCP-Erkennung',
@@ -3609,7 +3729,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'settings.opnsense_error.opnsense_unreachable': 'OPNsense war nicht erreichbar oder hat die Anfrage abgelehnt.',
         // Dashboard
         'dashboard.title': 'Netzwerk-Übersicht',
-        'dashboard.subtitle': 'Echtzeit-Status Ihrer DNS-Infrastruktur.',
+        'dashboard.subtitle': 'Echtzeit-Status deiner DNS-Infrastruktur.',
         'dashboard.total_queries': 'Gesamtanfragen',
         'dashboard.threats_blocked': 'Bedrohungen blockiert',
         'dashboard.protection': 'Schutz',
@@ -3639,9 +3759,39 @@ export const translations: Record<Language, Record<string, string>> = {
         'dashboard.upstream_avg_time': 'Durchschn. Zeit',
         'dashboard.upstream_queries': 'Anfragen',
         'dashboard.ms': 'ms',
+        'dashboard.status_card_title': 'Ist alles in Ordnung?',
+        'dashboard.status_all_ok': 'Alles sieht gut aus.',
+        'dashboard.status_problems': '{0} Dinge brauchen Aufmerksamkeit',
+        'dashboard.status_problems_one': '1 Ding braucht Aufmerksamkeit',
+        'dashboard.status_unknown': 'Einige Quellen konnten nicht geprüft werden.',
+        'dashboard.status_unknown_one': 'Eine Quelle konnte nicht geprüft werden.',
+        'dashboard.status_details': 'Details',
+        'dashboard.status_problem_label': 'Problem',
+        'dashboard.status_unknown_label': 'Nicht prüfbar',
+        'dashboard.status_adguard': 'AdGuard konnte nicht geprüft werden',
+        'dashboard.status_adguard_down': 'AdGuard antwortet nicht',
+        'dashboard.status_technitium_down': 'Technitium antwortet nicht',
+        'dashboard.status_no_urgent': 'Keine dringenden Probleme.',
+        'dashboard.status_ok_label': 'in Ordnung',
+        'dashboard.status_all_good': 'Alles gut',
+        'dashboard.status_notice_label': 'Hinweis',
+        'dashboard.status_open_medium_incidents': '{0} offene Vorfälle mittlerer Stufe',
+        'dashboard.status_open_medium_incidents_one': '1 offener Vorfall mittlerer Stufe',
+        'dashboard.status_wazuh_devices': '{0} Geräte brauchen deine Hilfe (Wazuh)',
+        'dashboard.status_wazuh_devices_one': '1 Gerät braucht deine Hilfe (Wazuh)',
+        'dashboard.status_protection_off': 'Schutz ist deaktiviert',
+        'dashboard.status_technitium': 'Technitium konnte nicht geprüft werden',
+        'dashboard.status_open_incidents': '{0} offene schwere Vorfälle',
+        'dashboard.status_open_incidents_one': '1 offener schwerer Vorfall',
+        'dashboard.status_new_devices': '{0} neue Geräte',
+        'dashboard.status_new_devices_one': '1 neues Gerät',
+        'dashboard.status_wazuh': 'Wazuh konnte nicht geprüft werden',
+        'dashboard.status_wazuh_down': 'Wazuh ist nicht erreichbar',
+        'dashboard.chart_summary': 'DNS-Traffic: {0} Anfragen über {1} Stunden, Spitzenwert {2} Anfragen.',
+        'dashboard.not_checkable': 'Nicht prüfbar',
         // Filtering
         'filtering.title': 'Filterung & Zugriffskontrolle',
-        'filtering.subtitle': 'Verwalten Sie globale Listen, Client-Regeln und DNS-Weiterleitung.',
+        'filtering.subtitle': 'Verwalte globale Listen, Client-Regeln und DNS-Weiterleitung.',
         'filtering.global_rules': 'Globale Regeln',
         'filtering.client_rules': 'Client-Regeln',
         'filtering.protection_settings': 'Schutzeinstellungen',
@@ -3690,7 +3840,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'filtering.clear_selection': 'Auswahl aufheben',
         'filtering.add_selected_lists': 'Ausgewählte Listen hinzufügen',
         'filtering.adding': 'Hinzufügen...',
-        'filtering.upload_csv_desc': 'Laden Sie eine CSV-Datei mit Filterlisten hoch. Spalten: enabled,url,name,id',
+        'filtering.upload_csv_desc': 'Lade eine CSV-Datei mit Filterlisten hoch. Spalten: enabled,url,name,id',
         'filtering.click_upload': 'Klicken zum Hochladen',
         'filtering.drag_drop': 'oder Drag & Drop',
         'filtering.supports_csv': 'Unterstützt .csv und .txt',
@@ -3703,7 +3853,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'filtering.client_selector_label': 'Client zur Verwaltung auswählen',
         'filtering.choose_client': 'Client wählen',
         'filtering.configure_new_client': 'Neuen Client konfigurieren',
-        'filtering.new_client_desc': 'Dieses Gerät wurde im Netzwerk erkannt, ist aber noch kein Client. Erstellen Sie einen Eintrag, um Regeln festzulegen.',
+        'filtering.new_client_desc': 'Dieses Gerät wurde im Netzwerk erkannt, ist aber noch kein Client. Erstelle einen Eintrag, um Regeln festzulegen.',
         'filtering.client_name': 'Client-Name',
         'filtering.ip_address': 'IP-Adresse',
         'filtering.mac_address': 'MAC-Adresse',
@@ -3714,7 +3864,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'filtering.allowed_domains_desc': 'Domains erlaubt für (umgeht Blocklisten)',
         'filtering.no_blocked_domains': 'Keine blockierten Domains',
         'filtering.no_allowed_domains': 'Keine erlaubten Domains',
-        'filtering.select_client_msg': 'Wählen Sie einen Client, um dessen Regeln zu verwalten.',
+        'filtering.select_client_msg': 'Wähle einen Client, um dessen Regeln zu verwalten.',
         'filtering.temporarily_disable': 'Vorübergehend deaktivieren für:',
         'filtering.stay_off': 'Aus bleiben',
         'filtering.protection_paused': 'Schutz pausiert:',
@@ -3724,13 +3874,13 @@ export const translations: Record<Language, Record<string, string>> = {
         'filtering.no_clients_found': 'Keine Clients oder Geräte gefunden',
         'filtering.suggested': 'Empfohlen',
         'filtering.optional': 'Optional',
-        'filtering.failed_pause_timer': 'Pause-Timer konnte nicht gesetzt werden. Bitte versuchen Sie es erneut.',
+        'filtering.failed_pause_timer': 'Pause-Timer konnte nicht gesetzt werden. Bitte versuche es erneut.',
         'filtering.failed_update_protection': 'Schutzeinstellung konnte nicht aktualisiert werden:',
         'filtering.action_failed': 'Aktion fehlgeschlagen:',
 
         // Forwarding
         'forwarding.title': 'Weiterleitung & Upstreams',
-        'forwarding.subtitle': 'Verwalten Sie globale AdGuard Upstream-Server und Zonen.',
+        'forwarding.subtitle': 'Verwalte globale AdGuard Upstream-Server und Zonen.',
         'forwarding.adguard_upstreams': 'AdGuard Upstream-Server',
         'forwarding.adguard_upstreams_desc': 'Standard-DNS-Server für externe Abfragen.',
         'forwarding.save_changes': 'Änderungen speichern',
@@ -3755,7 +3905,7 @@ export const translations: Record<Language, Record<string, string>> = {
 
         // Services
         'services.title': 'Dienste blockieren',
-        'services.subtitle': 'Blockieren Sie beliebte Anwendungen und konfigurieren Sie Pausenzeiten.',
+        'services.subtitle': 'Blockiere beliebte Anwendungen und konfiguriere Pausenzeiten.',
         'services.pause_blocking': 'Dienstblockierung pausieren',
         'services.time_zone': 'Zeitzone',
         'services.start_time': 'Pausen-Startzeit',
@@ -3770,7 +3920,7 @@ export const translations: Record<Language, Record<string, string>> = {
 
         // DHCP
         'dhcp.title': 'DHCP-Server',
-        'dhcp.subtitle': 'Verwalten Sie Netzwerkadresszuweisungen und Leases.',
+        'dhcp.subtitle': 'Verwalte Netzwerkadresszuweisungen und Leases.',
         'dhcp.technitium_leases': 'Technitium Leases',
         'dhcp.adguard_dhcp': 'AdGuard DHCP',
         'dhcp.opnsense_discovery': 'OPNsense Erkennung',
@@ -3821,15 +3971,15 @@ export const translations: Record<Language, Record<string, string>> = {
         'dhcp.reserved_only': 'Nur reservierte Leases zulassen',
         'dhcp.block_macs': 'Lokal verwaltete MACs blockieren',
         'dhcp.ignore_client_id': 'Client-Identifier ignorieren',
-        'dhcp.delete_scope_confirm': 'Möchten Sie den Bereich "{0}" wirklich löschen?',
+        'dhcp.delete_scope_confirm': 'Willst du den Bereich "{0}" wirklich löschen?',
         'dhcp.delete_lease_confirm': 'Statische Lease für {0} entfernen?',
         'dhcp.offer_delay': 'Angebotsverzögerung (ms)',
         'dhcp.custom_dns': 'Benutzerdefinierte DNS-Server-IPs',
         'dhcp.create_first_scope': 'Ersten Bereich erstellen',
-        'dhcp.create_first_scope_desc': 'Definieren Sie einen Subnetzbereich, um IP-Adressen bereitzustellen.',
+        'dhcp.create_first_scope_desc': 'Definiere einen Subnetzbereich, um IP-Adressen bereitzustellen.',
         'dhcp.adguard_status': 'AdGuard DHCP Status',
         'dhcp.server_disabled': 'Server ist deaktiviert',
-        'dhcp.enable_dhcp_desc': 'Der DHCP-Server muss aktiviert sein, damit AdGuard Ihre Netzwerkadressen verwalten kann.',
+        'dhcp.enable_dhcp_desc': 'Der DHCP-Server muss aktiviert sein, damit AdGuard deine Netzwerkadressen verwalten kann.',
         'dhcp.sync_dns': 'Sync zu Technitium DNS',
         'dhcp.no_description': 'Keine Beschreibung',
         'dhcp.scope_name_placeholder': "Aktuell ist 'Default' Standard",
@@ -3852,7 +4002,7 @@ export const translations: Record<Language, Record<string, string>> = {
 
         // Clients
         'clients.title': 'Client-Verwaltung',
-        'clients.subtitle': 'Konfigurieren Sie DNS-Richtlinien und Schutzeinstellungen pro Gerät.',
+        'clients.subtitle': 'Konfiguriere DNS-Richtlinien und Schutzeinstellungen pro Gerät.',
         'clients.add_client': 'Client hinzufügen',
         'clients.search_placeholder': 'Suche nach Name oder IP/MAC-Adresse...',
         'clients.failed_load': 'Clients konnten nicht geladen werden',
@@ -3873,7 +4023,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'clients.whitelist': 'Client Whitelist',
         'clients.whitelist_desc': 'Domänen, die speziell für diesen Client erlaubt sind.',
         'clients.no_whitelist': 'Keine benutzerdefinierten erlaubten Domänen für diesen Client.',
-        'clients.create_first': 'Bitte erstellen Sie zuerst den Client, um spezifische Regeln hinzuzufügen.',
+        'clients.create_first': 'Bitte erstelle zuerst den Client, um spezifische Regeln hinzuzufügen.',
         'clients.blocklist': 'Client Blocklist',
         'clients.blocklist_desc': 'Domänen, die speziell für diesen Client blockiert sind.',
         'clients.no_blocklist': 'Keine benutzerdefinierten blockierten Domänen für diesen Client.',
@@ -3890,7 +4040,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'logs.title': 'Abfrageprotokoll',
         'logs.subtitle': 'Echtzeit-DNS-Abfrageinspektion.',
         'logs.clear_logs': 'Protokolle löschen',
-        'logs.clear_confirm': 'Sind Sie sicher, dass Sie das Abfrageprotokoll löschen möchten?',
+        'logs.clear_confirm': 'Bist du sicher, dass du das Abfrageprotokoll löschen möchtest?',
         'logs.search_placeholder': 'Suche nach Domain, Client-IP oder Antwort...',
         'logs.all_queries': 'Alle Abfragen',
         'logs.blocked': 'Blockiert',
@@ -3906,7 +4056,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'logs.client': 'Client',
         'logs.domain': 'Domain',
         'logs.answer_upstream': 'Antwort / Upstream',
-        'logs.no_logs': 'Keine Protokolle gefunden, die Ihren Kriterien entsprechen.',
+        'logs.no_logs': 'Keine Protokolle gefunden, die deinen Kriterien entsprechen.',
         'logs.load_more': 'Mehr Protokolle laden',
         'logs.client_details': 'Client-Details',
         'logs.ip_address': 'IP-Adresse',
@@ -3937,7 +4087,7 @@ export const translations: Record<Language, Record<string, string>> = {
 
         // Zones
         'zones.title': 'DNS-Zonen',
-        'zones.subtitle': 'Verwalten Sie DNS-Zonen und Active Directory-Domain-Weiterleitungen.',
+        'zones.subtitle': 'Verwalte DNS-Zonen und Active Directory-Domain-Weiterleitungen.',
         'zones.search_placeholder': 'Zonen, IPs suchen...',
         'zones.reset_cache': 'Cache zurücksetzen',
         'zones.refresh': 'Zonen aktualisieren',
@@ -3956,8 +4106,8 @@ export const translations: Record<Language, Record<string, string>> = {
         'zones.pending': 'Ausstehend',
         'zones.delete_zone_confirm': 'Zone "{0}" löschen?\n\nDies wird:\n• Die Zone aus Technitium löschen\n• Die Weiterleitungsregel aus AdGuard entfernen',
         'zones.delete_ad_confirm': 'AD-Weiterleitung für "{0}" löschen?\n\nDies wird die Weiterleitungsregel aus AdGuard entfernen.',
-        'zones.no_zones_match': 'Keine Zonen entsprechen Ihrer Suche.',
-        'zones.no_zones_configured': 'Keine Zonen konfiguriert. Klicken Sie auf "Zone hinzufügen", um zu beginnen.',
+        'zones.no_zones_match': 'Keine Zonen entsprechen deiner Suche.',
+        'zones.no_zones_configured': 'Keine Zonen konfiguriert. Klicke auf "Zone hinzufügen", um zu beginnen.',
         'zones.loading': 'Lade Zonen...',
         'zones.add_dns_zone': 'DNS-Zone hinzufügen',
         'zones.custom_zone': 'Benutzerdefinierte Zone',
@@ -3980,16 +4130,16 @@ export const translations: Record<Language, Record<string, string>> = {
         'zones.ad_mode_desc': 'Active Directory Modus:',
         'zones.custom_mode_desc': 'Benutzerdefinierter Zonen-Modus:',
         'zones.conditional_forwarder_desc': 'Lokale Einträge werden aufgelöst, unbekannte Einträge weitergeleitet an ',
-        'zones.manual_records_desc': 'Sie können A, CNAME, TXT Einträge manuell hinzufügen.',
+        'zones.manual_records_desc': 'Du kannst A-, CNAME- und TXT-Einträge manuell hinzufügen.',
         'zones.forwarding_notice': 'AdGuard leitet {0} an Technitium weiter.',
         'zones.creating': 'Erstelle...',
         'zones.add_ad_domain': 'AD Domain hinzufügen',
         'zones.create_zone': 'Zone erstellen',
         'zones.cache_cleared': 'DNS-Cache erfolgreich gelöscht!',
         'zones.cache_clear_error': 'Fehler beim Löschen des Caches',
-        'zones.cache_clear_confirm': 'Sind Sie sicher, dass Sie den AdGuard DNS-Cache leeren möchten? Dies kann bei DNS-Problemen helfen, aber anfängliche Abfragen vorübergehend verlangsamen.',
-        'zones.enter_dc_ip': 'Bitte geben Sie mindestens eine Domain Controller IP ein',
-        'zones.enter_forwarder_ip': 'Bitte geben Sie eine Forwarder IP für die bedingte Weiterleitungszone ein',
+        'zones.cache_clear_confirm': 'Bist du sicher, dass du den AdGuard DNS-Cache leeren möchtest? Dies kann bei DNS-Problemen helfen, aber anfängliche Abfragen vorübergehend verlangsamen.',
+        'zones.enter_dc_ip': 'Bitte gib mindestens eine Domain-Controller-IP ein',
+        'zones.enter_forwarder_ip': 'Bitte gib eine Forwarder-IP für die bedingte Weiterleitungszone ein',
         'zones.failed_create': 'Zone konnte nicht erstellt werden',
         'zones.failed_delete': 'Zone konnte nicht gelöscht werden',
         'zones.technitium_docker': 'Technitium (docker)',
@@ -4022,8 +4172,8 @@ export const translations: Record<Language, Record<string, string>> = {
         'profiles.save': 'Profil speichern',
         'profiles.cancel': 'Abbrechen',
         'profiles.no_profiles': 'Keine Profile konfiguriert.',
-        'profiles.create_first': 'Erstellen Sie Ihr erstes Profil, um zu starten.',
-        'profiles.delete_confirm': 'Möchten Sie das Profil "{0}" wirklich löschen?',
+        'profiles.create_first': 'Erstelle dein erstes Profil, um zu starten.',
+        'profiles.delete_confirm': 'Willst du das Profil "{0}" wirklich löschen?',
         'profiles.applied': 'Profil erfolgreich angewendet!',
         'profiles.apply_error': 'Profil konnte nicht angewendet werden.',
         'profiles.deactivated': 'Profil deaktiviert.',
@@ -4209,6 +4359,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'cloudflare.time_minutes_ago': 'vor {0} Min.',
         'cloudflare.time_hours_ago': 'vor {0} Std.',
         'cloudflare.time_days_ago': 'vor {0} Tagen',
+        'cloudflare.time_days_ago_one': 'vor 1 Tag',
         'cloudflare.settings_loading': 'Cloudflare-Einstellungen werden geladen...',
         'cloudflare.load_settings_failed': 'Cloudflare-Konfiguration konnte nicht geladen werden',
         'cloudflare.settings_saved': 'Cloudflare-Konfiguration gespeichert',
@@ -4644,6 +4795,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.time.minutes_ago': 'vor {0} Min.',
         'security.time.hours_ago': 'vor {0} Std.',
         'security.time.days_ago': 'vor {0} Tagen',
+        'security.time.days_ago_one': 'vor 1 Tag',
         'security.time.never': 'Nie',
         'security.value.yes': 'Ja',
         'security.value.no': 'Nein',
@@ -5414,6 +5566,10 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.device.ports_dynamic_note': 'Temporäre Ports kommen und gehen wieder. Meistens ist das harmlos.',
         'wazuh.device.ports_db_note': 'Eine Datenbank oder eine Dateifreigabe ist aus dem Netzwerk erreichbar. Sollte nur erreichbar sein, wenn du es wirklich brauchst.',
         'wazuh.device.ports_empty': 'Keine offenen Ports.',
+        'wazuh.device.port_sensitive': 'Sensibel',
+        'wazuh.device.ports_col_port': 'Port',
+        'wazuh.device.ports_col_service': 'Dienst',
+        'wazuh.device.ports_col_process': 'Prozess',
         'wazuh.device.port.514': 'syslog (Meldungen)',
         'wazuh.device.port.5433': 'PostgreSQL-Datenbank',
         'wazuh.device.port.9001': 'Verwaltungsdienst (z. B. MinIO oder Portainer)',

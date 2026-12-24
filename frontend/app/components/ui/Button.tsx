@@ -15,18 +15,18 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const BASE_CLASSES =
-    'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-50';
+    'inline-flex h-10 items-center justify-center gap-2 rounded-lg font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-50';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-    primary: 'bg-blue-600 text-white hover:bg-blue-500 focus:ring-blue-500',
-    secondary: 'bg-gray-800 text-white hover:bg-gray-700 focus:ring-gray-500',
-    danger: 'bg-red-600 text-white hover:bg-red-500 focus:ring-red-500',
-    ghost: 'text-gray-400 hover:bg-gray-800 hover:text-white focus:ring-gray-500',
+    primary: 'bg-blue-600 text-white hover:bg-blue-500 focus-visible:ring-blue-500',
+    secondary: 'bg-gray-800 text-white hover:bg-gray-700 focus-visible:ring-gray-400',
+    danger: 'bg-red-600 text-white hover:bg-red-500 focus-visible:ring-red-500',
+    ghost: 'text-gray-300 hover:bg-gray-800 hover:text-white focus-visible:ring-gray-400',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-    sm: 'px-3 py-1.5 text-xs',
-    md: 'px-4 py-2 text-sm',
+    sm: 'h-8 px-3 text-xs',
+    md: 'h-10 px-4 text-sm',
 };
 
 /**

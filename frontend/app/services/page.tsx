@@ -267,8 +267,8 @@ export default function ServicesPage() {
 
             {/* Services List */}
             <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
-                <div className="flex justify-between items-center mb-6">
-                    <h3 className="text-lg font-medium text-white flex items-center gap-2">
+                <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
+                    <h3 className="text-lg font-medium text-white flex items-center gap-2 min-w-0">
                         <ShieldOff className="text-red-500" size={20} />
                         {t('services.blocked_services')} ({blockedServices.length})
                     </h3>
@@ -277,7 +277,7 @@ export default function ServicesPage() {
                         placeholder={t('services.filter_services')}
                         value={filter}
                         onChange={e => setFilter(e.target.value)}
-                        className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-1 text-sm text-white focus:outline-none focus:border-blue-500"
+                        className="min-w-0 w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-1 text-sm text-white sm:w-auto sm:min-w-[12rem] focus:outline-none focus:border-blue-500"
                     />
                 </div>
 
