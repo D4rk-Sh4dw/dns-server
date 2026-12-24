@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { SIDEBAR_NAV_GROUPS, SIDEBAR_ROUTES, isNavActive } from '../lib/sidebar-nav.ts';
+import { SIDEBAR_NAV_GROUPS, SIDEBAR_ROUTES, isNavActive, isNavActiveExclusive } from '../lib/sidebar-nav.ts';
 
 const EXPECTED_ROUTES = [
     '/',
-    '/security', '/devices', '/wazuh', '/exposure', '/sensors',
+    '/security', '/devices', '/wazuh', '/wazuh/search', '/exposure', '/sensors',
     '/logs', '/stream', '/filtering', '/services', '/clients', '/forwarding', '/zones', '/cloudflare',
     '/dhcp', '/topology', '/cache', '/diagnose',
     '/advanced', '/settings',
@@ -26,6 +26,13 @@ test('every sidebar item has a label key and a group has a label key', () => {
             assert.ok(item.labelKey.startsWith('nav.'), item.href);
         }
     }
+});
+
+test('only the longest matching entry is active', () => {
+    assert.equal(isNavActiveExclusive('/wazuh/search', '/wazuh/search'), true);
+    assert.equal(isNavActiveExclusive('/wazuh/search', '/wazuh'), false);
+    assert.equal(isNavActiveExclusive('/wazuh/device/1', '/wazuh'), true);
+    assert.equal(isNavActiveExclusive('/wazuh', '/wazuh'), true);
 });
 
 test('isNavActive matches sub-pages but not string prefixes', () => {

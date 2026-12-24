@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { BookOpen, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { BookOpen, RefreshCw, Search, ShieldCheck } from 'lucide-react';
 
 import PageLayout, { PageHeader } from '../components/PageLayout';
 import { Button, Skeleton } from '../components/ui';
@@ -10,18 +11,32 @@ import ConnectionForm from './ConnectionForm';
 import OverviewTab from './OverviewTab';
 import AddDeviceTab from './AddDeviceTab';
 import MonitoringTab from './MonitoringTab';
-import type { FeaturesResponse, OverviewResponse, PublicConfig, WazuhOverview } from './types';
+import DevicesTab from './DevicesTab';
+import SourcesTab from './SourcesTab';
+import VulnerabilitiesCard from './VulnerabilitiesCard';
+import StorageCard from './StorageCard';
+import type { OverviewResponse, PublicConfig, WazuhOverview } from './types';
 
 const DOCS_URL = 'https://github.com/D4rk-Sh4dw/dns-server/blob/main/docs/wazuh.md';
 
 const TABS = [
     { id: 'overview', labelKey: 'wazuh.tab_overview' },
+    { id: 'vulnerabilities', labelKey: 'wazuh.tab_vulnerabilities' },
+    { id: 'storage', labelKey: 'wazuh.tab_storage' },
     { id: 'add', labelKey: 'wazuh.tab_add' },
+    { id: 'devices', labelKey: 'wazuh.tab_devices' },
     { id: 'monitoring', labelKey: 'wazuh.tab_monitoring' },
+    { id: 'sources', labelKey: 'wazuh.tab_sources' },
     { id: 'connection', labelKey: 'wazuh.tab_connection' },
 ] as const;
 
 type TabKey = (typeof TABS)[number]['id'];
+
+const TAB_KEYS: readonly string[] = TABS.map(tab => tab.id);
+
+function parseTab(value: string | null): TabKey {
+    return value && TAB_KEYS.includes(value) ? (value as TabKey) : 'overview';
+}
 
 function isConfigured(config: PublicConfig | null): boolean {
     return !!config?.apiUrl && config.hasApiPassword && !!config.agentAddress;
@@ -29,15 +44,35 @@ function isConfigured(config: PublicConfig | null): boolean {
 
 export default function WazuhPage() {
     const { t } = useTranslation();
+    return (
+        <Suspense
+            fallback={
+                <PageLayout header={<PageHeader icon={<ShieldCheck size={22} />} title={t('wazuh.title')} />}>
+                    <div className="mx-auto max-w-5xl space-y-3">
+                        <Skeleton className="h-10 w-72" />
+                        <Skeleton className="h-40 rounded-xl border border-gray-900" />
+                    </div>
+                </PageLayout>
+            }
+        >
+            <WazuhPageContent />
+        </Suspense>
+    );
+}
+
+function WazuhPageContent() {
+    const { t } = useTranslation();
+    const router = useRouter();
+    const pathname = usePathname();
+    const searchParams = useSearchParams();
+    const tab = parseTab(searchParams.get('tab'));
+    const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
     const [config, setConfig] = useState<PublicConfig | null>(null);
     const [loaded, setLoaded] = useState(false);
     const [overview, setOverview] = useState<WazuhOverview | null>(null);
     const [overviewLoading, setOverviewLoading] = useState(false);
     const [overviewError, setOverviewError] = useState<string | null>(null);
-    const [features, setFeatures] = useState<FeaturesResponse | null>(null);
-    const [featuresLoading, setFeaturesLoading] = useState(false);
-    const [tab, setTab] = useState<TabKey>('overview');
     const [refreshing, setRefreshing] = useState(false);
 
     const loadConfig = useCallback(async () => {
@@ -68,25 +103,12 @@ export default function WazuhPage() {
         }
     }, [t]);
 
-    const loadFeatures = useCallback(async () => {
-        setFeaturesLoading(true);
-        try {
-            const res = await fetch('/api/wazuh/features', { cache: 'no-store' });
-            const data = (await res.json().catch(() => null)) as FeaturesResponse | null;
-            if (res.ok && data) setFeatures(data);
-        } catch {
-            // The monitoring tab shows its own empty state.
-        } finally {
-            setFeaturesLoading(false);
-        }
-    }, []);
-
     const loadAll = useCallback(
         async (configValue: PublicConfig | null) => {
             if (!isConfigured(configValue)) return;
-            await Promise.all([loadOverview(), loadFeatures()]);
+            await loadOverview();
         },
-        [loadOverview, loadFeatures]
+        [loadOverview]
     );
 
     useEffect(() => {
@@ -123,9 +145,22 @@ export default function WazuhPage() {
         }
     }, [loadConfig, loadAll]);
 
+    const selectTab = useCallback(
+        (next: TabKey) => {
+            const params = new URLSearchParams(searchParams.toString());
+            params.set('tab', next);
+            router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+        },
+        [pathname, router, searchParams]
+    );
+
+    useEffect(() => {
+        tabRefs.current[tab]?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    }, [tab]);
+
     const onSaved = async (next: PublicConfig) => {
         setConfig(next);
-        setTab('overview');
+        selectTab('overview');
         await loadAll(next);
     };
 
@@ -142,14 +177,26 @@ export default function WazuhPage() {
                         href={DOCS_URL}
                         target="_blank"
                         rel="noreferrer"
+                        aria-label={t('wazuh.docs_link')}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-gray-800 px-3 py-2 text-sm text-gray-300 hover:border-gray-700 hover:text-white"
                     >
                         <BookOpen size={16} />
-                        <span className="hidden sm:inline">{t('wazuh.docs_link')}</span>
+                        <span className="hidden min-[640px]:inline">{t('wazuh.docs_link')}</span>
                     </a>
+                    {isConfigured(config) && (
+                        <a
+                            href="/wazuh/search"
+                            aria-label={t('wazuh.search.link')}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-gray-800 px-3 py-2 text-sm text-gray-300 hover:border-gray-700 hover:text-white"
+                        >
+                            <Search size={16} />
+                            <span className="hidden min-[640px]:inline">{t('wazuh.search.link')}</span>
+                        </a>
+                    )}
                     {isConfigured(config) && (
                         <Button
                             variant="secondary"
+                            aria-label={t('wazuh.refresh')}
                             icon={
                                 <RefreshCw
                                     size={16}
@@ -159,7 +206,7 @@ export default function WazuhPage() {
                             loading={refreshing}
                             onClick={() => void refresh()}
                         >
-                            {t('wazuh.refresh')}
+                            <span className="hidden min-[640px]:inline">{t('wazuh.refresh')}</span>
                         </Button>
                     )}
                 </div>
@@ -230,22 +277,34 @@ export default function WazuhPage() {
 
                 {configured && (
                     <>
-                        <div className="flex flex-wrap items-center gap-2 border-b border-gray-800 pb-2">
-                            {TABS.map(item => (
-                                <button
-                                    key={item.id}
-                                    type="button"
-                                    onClick={() => setTab(item.id)}
-                                    aria-pressed={tab === item.id}
-                                    className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-                                        tab === item.id
-                                            ? 'bg-gray-800 text-white'
-                                            : 'text-gray-400 hover:text-white'
-                                    }`}
-                                >
-                                    {t(item.labelKey)}
-                                </button>
-                            ))}
+                        <div className="no-scrollbar -mx-1 overflow-x-auto px-1 pb-1">
+                            <div
+                                role="tablist"
+                                aria-label={t('wazuh.title')}
+                                className="inline-flex min-w-max rounded-lg border border-gray-800 bg-gray-950 p-1"
+                            >
+                                {TABS.map(item => (
+                                    <button
+                                        key={item.id}
+                                        ref={element => {
+                                            tabRefs.current[item.id] = element;
+                                        }}
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={tab === item.id}
+                                        aria-controls="wazuh-tabpanel"
+                                        tabIndex={tab === item.id ? 0 : -1}
+                                        onClick={() => selectTab(item.id)}
+                                        className={`inline-flex items-center whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                                            tab === item.id
+                                                ? 'bg-gray-800 text-white'
+                                                : 'text-gray-400 hover:text-white'
+                                        }`}
+                                    >
+                                        {t(item.labelKey)}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
 
                         {overviewError && tab === 'overview' && (
@@ -254,24 +313,24 @@ export default function WazuhPage() {
                             </p>
                         )}
 
+                        <div role="tabpanel" id="wazuh-tabpanel">
                         {tab === 'overview' && (
                             <OverviewTab
                                 overview={overview}
                                 loading={overviewLoading}
                                 error={overviewError}
                                 onReload={loadOverview}
+                                onOpenTab={selectTab}
                             />
                         )}
+                        {tab === 'vulnerabilities' && <VulnerabilitiesCard />}
+                        {tab === 'storage' && <StorageCard />}
                         {tab === 'add' && (
                             <AddDeviceTab overview={overview} onReload={refresh} />
                         )}
-                        {tab === 'monitoring' && (
-                            <MonitoringTab
-                                features={features}
-                                loading={featuresLoading}
-                                onReload={loadFeatures}
-                            />
-                        )}
+                        {tab === 'devices' && <DevicesTab />}
+                        {tab === 'monitoring' && <MonitoringTab />}
+                        {tab === 'sources' && <SourcesTab />}
                         {tab === 'connection' && config && (
                             <ConnectionForm
                                 initial={config}
@@ -279,6 +338,7 @@ export default function WazuhPage() {
                                 onSaved={next => void onSaved(next)}
                             />
                         )}
+                        </div>
                     </>
                 )}
             </div>

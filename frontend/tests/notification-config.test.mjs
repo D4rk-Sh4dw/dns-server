@@ -25,10 +25,10 @@ function mergeOk(base, input) {
     return result.config;
 }
 
-test('defaults are off except all events and English', () => {
+test('defaults are off except all events and German', () => {
     const config = getDefaultNotificationConfig();
     assert.equal(config.enabled, false);
-    assert.equal(config.language, 'en');
+    assert.equal(config.language, 'de');
     assert.equal(config.protectionPausedHours, 2);
     assert.deepEqual(config.events, {
         newDevice: true,

@@ -22,9 +22,45 @@ import { loadWazuhConfig } from './wazuh-config.ts';
 import {
     fetchWazuhAgents,
     fetchWazuhFindingGroups,
+    fetchWazuhHealth,
+    fetchWazuhIntegrations,
     fetchWazuhNoiseContext,
+    getWazuhAgentConf,
     wazuhIndexerSearch,
 } from './wazuh-client.ts';
+import {
+    acknowledgeOpsIncidents,
+    buildContainerLoopQuery,
+    buildContainerNamesQuery,
+    buildDiskQuery,
+    buildDockerProcessQuery,
+    buildFimStateQuery,
+    buildSilentCheckQuery,
+    CONTAINER_LOOP_LOOKBACK_MS,
+    DISK_LOOKBACK_MS,
+    DISK_MAX_AGENTS,
+    parseContainerLoopHours,
+    parseContainerNames,
+    parseDiskSamples,
+    parseSilentCheckCounts,
+    planContainerLoops,
+    planDiskIncidents,
+    recordDiskSamples,
+    SILENT_CHECKS,
+    SILENT_LOOKBACK_MS,
+    evaluateSilentChecks,
+    OPS_EVENTS_INDEX,
+    OPS_FIM_STATE_INDEX,
+    OPS_INVENTORY_PROCESS_INDEX,
+    type OpsResolved,
+} from './wazuh-ops-checks.ts';
+import { parseAgentConf } from './wazuh-features.ts';
+import {
+    acknowledgeHealthIncidents,
+    planHealthIncidents,
+    recordHealthSample,
+} from './wazuh-health.ts';
+import { loadWazuhOpsState, updateWazuhOpsState } from './wazuh-ops-state.ts';
 import { fetchDeviceInventory } from './wazuh-inventory.ts';
 import { loadWazuhInsightsState, updateWazuhInsightsState } from './wazuh-insights-state.ts';
 import {
@@ -146,6 +182,236 @@ async function runDeviceWatch(
             for (const [id, next] of updates) merged.agents[id] = next;
             return pruneWazuhDeviceState(merged, now, agents.map(agent => agent.id));
         });
+    }
+}
+
+/**
+ * Health check for this round: an incident per cause after two failed
+ * rounds in a row, recovery acknowledges the incident, and the hourly
+ * disk sample feeds the growth estimate.
+ */
+async function runWazuhHealthCheck(
+    config: WazuhConfig,
+    agents: readonly WazuhAgent[] | null,
+    now: number,
+    security: SecurityConfig
+): Promise<void> {
+    const ops = await loadWazuhOpsState();
+    const report = await fetchWazuhHealth(config, now, agents ?? [], ops.samples);
+    const plan = planHealthIncidents(ops.health, report, now);
+
+    if (plan.findings.length > 0) {
+        await updateSecurityState(restoreDetectorState, current =>
+            applyFindings({
+                state: current,
+                findings: plan.findings,
+                newDomains: [],
+                retentionDays: security.retentionDays,
+                now,
+                createId: () => randomUUID(),
+            })
+        );
+    }
+    if (plan.resolved.length > 0) {
+        await updateSecurityState(restoreDetectorState, current => {
+            const incidents = acknowledgeHealthIncidents(current.incidents, plan.resolved);
+            return incidents === current.incidents
+                ? null
+                : { ...current, incidents };
+        });
+    }
+
+    if (report.disk.usedBytes !== null && report.disk.totalBytes !== null) {
+        const samples = recordHealthSample(ops.samples, {
+            at: now,
+            usedBytes: report.disk.usedBytes,
+            totalBytes: report.disk.totalBytes,
+        }, now);
+        await updateWazuhOpsState(current => ({
+            ...current,
+            health: plan.next,
+            samples: samples.length === current.samples.length && samples.every((s, i) => s.at === current.samples[i]?.at) ? current.samples : samples,
+        }));
+    } else {
+        await updateWazuhOpsState(current => ({ ...current, health: plan.next }));
+    }
+}
+
+async function applyOpsFindings(findings: Finding[], now: number, security: SecurityConfig): Promise<void> {
+    if (findings.length === 0) return;
+    await updateSecurityState(restoreDetectorState, current =>
+        applyFindings({
+            state: current,
+            findings,
+            newDomains: [],
+            retentionDays: security.retentionDays,
+            now,
+            createId: () => randomUUID(),
+        })
+    );
+}
+
+async function acknowledgeOpsResolved(resolved: readonly OpsResolved[]): Promise<void> {
+    if (resolved.length === 0) return;
+    await updateSecurityState(restoreDetectorState, current => {
+        const incidents = acknowledgeOpsIncidents(current.incidents, resolved);
+        return incidents === current.incidents ? null : { ...current, incidents };
+    });
+}
+
+/**
+ * Operating-problem checks: container restart loops, device disk space and
+ * silent monitoring features. Each part is isolated: a failed query keeps the
+ * previous state of that part and never looks like "all fine". Incidents are
+ * written before the ops state, as with the other rounds.
+ */
+async function runWazuhOpsChecks(
+    config: WazuhConfig,
+    agents: readonly WazuhAgent[] | null,
+    inventory: DeviceInventoryFile,
+    now: number,
+    security: SecurityConfig
+): Promise<void> {
+    if (!agents || !indexerReady(config)) return;
+    const search = wazuhIndexerSearch(config);
+    const resolveDevice = (agent: WazuhAgent) => wazuhDevice(inventory, agent, now);
+
+    // 1. Container restart loops (distinct veth cards per hour, last 6 h).
+    try {
+        const raw = await search(OPS_EVENTS_INDEX, buildContainerLoopQuery(now - CONTAINER_LOOP_LOOKBACK_MS, now));
+        const hoursByAgent = parseContainerLoopHours(raw, now);
+        const ops = await loadWazuhOpsState();
+        let containersByAgent: Record<string, ReturnType<typeof parseContainerNames>[string]> = {};
+        // Fetch names when a loop is hot, and for active incidents too, so an
+        // incident that began without names gets them on a later round.
+        const needNames =
+            Object.values(hoursByAgent).some(hours => hours.some(hour => hour.count >= 20)) ||
+            Object.values(ops.containerLoops).some(state => state.active);
+        if (needNames) {
+            try {
+                containersByAgent = parseContainerNames(
+                    await search(OPS_EVENTS_INDEX, buildContainerNamesQuery(now - CONTAINER_LOOP_LOOKBACK_MS, now))
+                );
+            } catch {
+                // Names are a hint only; the loop itself still counts.
+                containersByAgent = {};
+            }
+        }
+        const plan = planContainerLoops({ previous: ops.containerLoops, hoursByAgent, containersByAgent, agents, resolveDevice, now });
+        await applyOpsFindings(plan.findings, now, security);
+        await acknowledgeOpsResolved(plan.resolved);
+        await updateWazuhOpsState(current => ({ ...current, containerLoops: plan.next }));
+    } catch {
+        console.warn('[Wazuh] Container loop check failed');
+    }
+
+    // 2. Device disk space (newest df -P line per agent and mount, last 24 h).
+    // One query per active agent (bounded): a single global page of 500 would
+    // not reach every device once overlay lines are included.
+    try {
+        const activeAgents = (agents ?? [])
+            .filter(agent => agent.status === 'active')
+            .slice(0, DISK_MAX_AGENTS);
+        const byKey = new Map<string, ReturnType<typeof parseDiskSamples>[number]>();
+        let succeeded = 0;
+        for (const agent of activeAgents) {
+            try {
+                const mounts = parseDiskSamples(
+                    await search(OPS_EVENTS_INDEX, buildDiskQuery(now - DISK_LOOKBACK_MS, now, agent.id)),
+                    now
+                );
+                succeeded += 1;
+                for (const mount of mounts) {
+                    const key = `${mount.agentId}\u0000${mount.mount}`;
+                    const existing = byKey.get(key);
+                    if (!existing || mount.at > existing.at) byKey.set(key, mount);
+                }
+            } catch {
+                // One failing agent must not lose the others.
+            }
+        }
+        if (activeAgents.length > 0 && succeeded === 0) throw new Error('disk check failed');
+        const mounts = [...byKey.values()].sort(
+            (a, b) => a.agentId.localeCompare(b.agentId) || a.mount.localeCompare(b.mount)
+        );
+        const ops = await loadWazuhOpsState();
+        const samples = recordDiskSamples(ops.diskSamples, mounts, now);
+        const plan = planDiskIncidents({ previous: ops.diskIncidents, mounts, samples, agents, resolveDevice, now });
+        await applyOpsFindings(plan.findings, now, security);
+        await acknowledgeOpsResolved(plan.resolved);
+        await updateWazuhOpsState(current => {
+            const diskLatest = { ...current.diskLatest };
+            for (const mount of plan.mounts) {
+                const list = diskLatest[mount.agentId] ?? [];
+                const index = list.findIndex(entry => entry.mount === mount.mount);
+                if (index >= 0) list[index] = mount;
+                else list.push(mount);
+                diskLatest[mount.agentId] = list.slice(0, 40);
+            }
+            return { ...current, diskIncidents: plan.next, diskSamples: samples, diskLatest };
+        });
+    } catch {
+        console.warn('[Wazuh] Disk check failed');
+    }
+
+    // 3. Silent monitoring: switched-on features delivering nothing (hint only).
+    try {
+        // Settings come from group `default` only; evaluateSilentChecks marks
+        // agents of other groups `unknown` instead of judging them by them.
+        const settings = parseAgentConf(await getWazuhAgentConf(config, 'default'));
+        const countsByFeature: Record<string, Record<string, number> | null> = {};
+        for (const definition of SILENT_CHECKS) {
+            try {
+                // State definitions ignore the 24 h window (no `@timestamp`).
+                countsByFeature[definition.feature] = parseSilentCheckCounts(
+                    await search(definition.index, buildSilentCheckQuery(definition, now - SILENT_LOOKBACK_MS, now))
+                );
+            } catch {
+                countsByFeature[definition.feature] = null;
+            }
+        }
+        // FIM state: a quiet device has no FIM events, so the current state
+        // documents are the second source of truth (no time filter).
+        let fimStateCounts: Record<string, number> | null = null;
+        try {
+            fimStateCounts = parseSilentCheckCounts(await search(OPS_FIM_STATE_INDEX, buildFimStateQuery()));
+        } catch {
+            fimStateCounts = null;
+        }
+        // Dockerd presence from the process inventory (no time filter):
+        // without dockerd, Docker cannot deliver on this device at all.
+        let dockerProcessCounts: Record<string, number> | null = null;
+        try {
+            dockerProcessCounts = parseSilentCheckCounts(await search(OPS_INVENTORY_PROCESS_INDEX, buildDockerProcessQuery()));
+        } catch {
+            dockerProcessCounts = null;
+        }
+        let dockerIntegration: { id: string; enabled: boolean } | null = null;
+        try {
+            const found = (await fetchWazuhIntegrations(config, 'docker')).find(
+                integration => integration.title.trim().toLowerCase() === 'docker'
+            );
+            if (found) dockerIntegration = { id: found.id, enabled: found.enabled };
+        } catch {
+            dockerIntegration = null;
+        }
+        const silentChecks = evaluateSilentChecks({
+            settings,
+            countsByFeature,
+            dockerIntegration,
+            agents,
+            now,
+            fimStateCounts,
+            dockerProcessCounts,
+        });
+        await updateWazuhOpsState(current => ({
+            ...current,
+            silentChecks,
+            dockerIntegration,
+            opsCheckedAt: now,
+        }));
+    } catch {
+        console.warn('[Wazuh] Silent monitoring check failed');
     }
 }
 
@@ -277,6 +543,24 @@ export async function runWazuhWatch(now: number = Date.now()): Promise<void> {
             await runDeviceWatch(config, agents, inventory, now, security);
         } catch {
             console.warn('[Wazuh] Device watch failed');
+        }
+
+        // Health and daily retention: own try/catch, never stop the round.
+        try {
+            await runWazuhHealthCheck(config, agents, now, security);
+        } catch {
+            console.warn('[Wazuh] Health check failed');
+        }
+        try {
+            await runWazuhOpsChecks(config, agents, inventory, now, security);
+        } catch {
+            console.warn('[Wazuh] Ops checks failed');
+        }
+        try {
+            const { runWazuhRetention } = await import('./wazuh-retention.ts');
+            await runWazuhRetention(now);
+        } catch {
+            console.warn('[Wazuh] Retention failed');
         }
 
         // Settle unclear active responses ('pending'/'unknown' older than

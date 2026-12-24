@@ -104,7 +104,7 @@ export function getNotificationConfigPath(): string {
 export function getDefaultNotificationConfig(): NotificationConfig {
     return {
         enabled: false,
-        language: 'en',
+        language: 'de',
         events: {
             newDevice: true,
             backendDown: true,

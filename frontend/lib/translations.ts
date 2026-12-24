@@ -755,6 +755,35 @@ export type TranslationKeys =
     | 'notifications.error.no_channel'
     | 'notifications.event_security_incident'
     | 'notifications.event_security_incident_desc'
+    | 'notifications.weekly_report.title'
+    | 'notifications.weekly_report.desc'
+    | 'notifications.weekly_report.enabled'
+    | 'notifications.weekly_report.enabled_desc'
+    | 'notifications.weekly_report.weekday'
+    | 'notifications.weekly_report.weekday_0'
+    | 'notifications.weekly_report.weekday_1'
+    | 'notifications.weekly_report.weekday_2'
+    | 'notifications.weekly_report.weekday_3'
+    | 'notifications.weekly_report.weekday_4'
+    | 'notifications.weekly_report.weekday_5'
+    | 'notifications.weekly_report.weekday_6'
+    | 'notifications.weekly_report.hour'
+    | 'notifications.weekly_report.hour_desc'
+    | 'notifications.weekly_report.timezone'
+    | 'notifications.weekly_report.save'
+    | 'notifications.weekly_report.saving'
+    | 'notifications.weekly_report.saved'
+    | 'notifications.weekly_report.save_failed'
+    | 'notifications.weekly_report.preview'
+    | 'notifications.weekly_report.previewing'
+    | 'notifications.weekly_report.preview_failed'
+    | 'notifications.weekly_report.send_now'
+    | 'notifications.weekly_report.sending'
+    | 'notifications.weekly_report.sent'
+    | 'notifications.weekly_report.send_failed'
+    | 'notifications.weekly_report.last_sent'
+    | 'notifications.weekly_report.never_sent'
+    | 'notifications.weekly_report.no_channels'
     // Security monitor
     | 'nav.security'
     | 'security.title'
@@ -1401,9 +1430,214 @@ export type TranslationKeys =
     | 'wazuh.requirements_hint'
     | 'wazuh.not_configured'
     | 'wazuh.tab_overview'
+    | 'wazuh.tab_vulnerabilities'
+    | 'wazuh.tab_storage'
     | 'wazuh.tab_add'
     | 'wazuh.tab_monitoring'
     | 'wazuh.tab_connection'
+    | 'wazuh.devices.upgrade_unsupported'
+    | 'wazuh.devices.groups_unavailable'
+    | 'wazuh.devices.outdated_unavailable'
+    | 'wazuh.health.quiet_agents'
+    | 'wazuh.error.locked_source'
+    | 'wazuh.error.protected_integration'
+    | 'wazuh.error.count_changed'
+    | 'wazuh.error.upgrade_unsupported'
+    | 'wazuh.sources.protected_warning'
+    | 'wazuh.storage.family_rules'
+    | 'wazuh.storage.retention_current'
+    | 'wazuh.storage.retention_failed'
+    | 'wazuh.storage.retention_skipped_disk'
+    | 'wazuh.storage.retention_still_running'
+    | 'wazuh.storage.retention_partial'
+    | 'wazuh.sources.pending'
+    | 'wazuh.error.retention_running'
+    | 'wazuh.error.cancel_failed'
+    | 'wazuh.tab_devices'
+    | 'wazuh.tab_sources'
+    | 'dashboard.status_wazuh_health'
+    | 'dashboard.status_wazuh_health_down'
+    | 'security.incident_type.wazuhHealth'
+    | 'security.incident_type.wazuhHealth_hint'
+    | 'security.incident_type.containerLoop'
+    | 'security.incident_type.containerLoop_hint'
+    | 'security.incident_type.diskSpace'
+    | 'security.incident_type.diskSpace_hint'
+    | 'security.detail.perHour'
+    | 'security.detail.mount'
+    | 'security.detail.usedPercent'
+    | 'security.detail.daysUntilFull'
+    | 'security.detail.topContainer'
+    | 'security.detail.topCount'
+    | 'security.detail.kind'
+    | 'security.detail.containersKnown'
+    | 'security.detail.containers'
+    | 'wazuh.ops.title'
+    | 'wazuh.ops.unavailable'
+    | 'wazuh.ops.no_data'
+    | 'wazuh.ops.checked'
+    | 'wazuh.ops.feature.docker'
+    | 'wazuh.ops.feature.fileIntegrity'
+    | 'wazuh.ops.feature.inventory'
+    | 'wazuh.ops.feature.rootkit'
+    | 'wazuh.ops.feature.configCheck'
+    | 'wazuh.ops.status.delivering'
+    | 'wazuh.ops.status.silent'
+    | 'wazuh.ops.status.unknown'
+    | 'wazuh.ops.status.off'
+    | 'wazuh.ops.status.not_applicable'
+    | 'wazuh.ops.reason.source_off'
+    | 'wazuh.ops.reason.source_unknown'
+    | 'wazuh.ops.reason.python_module_missing'
+    | 'wazuh.ops.reason.no_data'
+    | 'wazuh.ops.reason.no_state'
+    | 'wazuh.ops.reason.check_unavailable'
+    | 'wazuh.ops.next.source_off'
+    | 'wazuh.ops.next.python_module_missing'
+    | 'wazuh.ops.next.source_unknown'
+    | 'wazuh.ops.next.no_data'
+    | 'wazuh.ops.next.no_state'
+    | 'wazuh.ops.next.check_unavailable'
+    | 'wazuh.ops.enable_docker_source'
+    | 'wazuh.ops.enable_docker_source_confirm'
+    | 'wazuh.ops.enable_docker_source_done'
+    | 'wazuh.ops.enable_docker_source_failed'
+    | 'wazuh.ops.copy'
+    | 'wazuh.ops.copy_command'
+    | 'wazuh.ops.storage_title'
+    | 'wazuh.ops.storage_empty'
+    | 'wazuh.ops.storage_warn'
+    | 'wazuh.ops.storage_network'
+    | 'wazuh.ops.storage_local'
+    | 'wazuh.ops.days_until_full'
+    | 'wazuh.ops.forecast_unknown'
+    | 'wazuh.ops.container_title'
+    | 'wazuh.ops.container_active'
+    | 'wazuh.ops.container_per_hour'
+    | 'wazuh.ops.container_top'
+    | 'wazuh.ops.container_unknown_top'
+    | 'wazuh.ops.container_find_intro'
+    | 'wazuh.ops.monitoring_title'
+    | 'wazuh.ops.monitoring_intro'
+    | 'wazuh.ops.overview_disk_line'
+    | 'wazuh.ops.overview_container_line'
+    | 'wazuh.ops.overview_silent_line'
+    | 'wazuh.device.tab_storage'
+    | 'wazuh.device.tab_monitoring'
+    | 'wazuh.todo.silent_monitoring'
+    | 'wazuh.todo.silent_monitoring_how'
+    | 'wazuh.error.invalid_agent_id'
+    | 'wazuh.error.invalid_group'
+    | 'wazuh.error.manager_agent'
+    | 'wazuh.error.agent_not_found'
+    | 'wazuh.error.group_not_found'
+    | 'wazuh.error.group_protected'
+    | 'wazuh.error.group_not_empty'
+    | 'wazuh.error.not_outdated'
+    | 'wazuh.error.already_member'
+    | 'wazuh.error.not_member'
+    | 'wazuh.error.group_exists'
+    | 'wazuh.error.not_supported'
+    | 'wazuh.error.not_verified'
+    | 'wazuh.error.invalid_retention'
+    | 'wazuh.error.invalid_index'
+    | 'wazuh.error.disk_full'
+    | 'wazuh.health.title'
+    | 'wazuh.health.manager'
+    | 'wazuh.health.indexer'
+    | 'wazuh.health.disk'
+    | 'wazuh.health.growth'
+    | 'wazuh.health.growth_too_few'
+    | 'wazuh.health.days_until_full'
+    | 'wazuh.health.rules'
+    | 'wazuh.health.rules_ok'
+    | 'wazuh.health.rules_behind'
+    | 'wazuh.health.last_event'
+    | 'wazuh.health.unavailable'
+    | 'wazuh.health.state_ok'
+    | 'wazuh.health.state_info'
+    | 'wazuh.health.state_warn'
+    | 'wazuh.health.state_problem'
+    | 'wazuh.health.state_unknown'
+    | 'wazuh.health.disk_used'
+    | 'wazuh.health.yellow_note'
+    | 'wazuh.health.checked'
+    | 'wazuh.devices.title'
+    | 'wazuh.devices.desc'
+    | 'wazuh.devices.restart'
+    | 'wazuh.devices.restart_confirm'
+    | 'wazuh.devices.restart_done'
+    | 'wazuh.devices.upgrade'
+    | 'wazuh.devices.upgrade_confirm'
+    | 'wazuh.devices.upgrade_started'
+    | 'wazuh.devices.upgrade_waiting'
+    | 'wazuh.devices.upgrade_done'
+    | 'wazuh.devices.outdated'
+    | 'wazuh.devices.remove'
+    | 'wazuh.devices.remove_confirm'
+    | 'wazuh.devices.remove_type_hint'
+    | 'wazuh.devices.remove_uninstall'
+    | 'wazuh.devices.remove_done'
+    | 'wazuh.devices.groups_title'
+    | 'wazuh.devices.groups_desc'
+    | 'wazuh.devices.create_group'
+    | 'wazuh.devices.create_group_hint'
+    | 'wazuh.devices.delete_group'
+    | 'wazuh.devices.delete_group_confirm'
+    | 'wazuh.devices.delete_group_type_hint'
+    | 'wazuh.devices.add_to_group'
+    | 'wazuh.devices.remove_from_group'
+    | 'wazuh.devices.multi_group_note'
+    | 'wazuh.devices.loading'
+    | 'wazuh.devices.no_devices'
+    | 'wazuh.devices.prev'
+    | 'wazuh.devices.next'
+    | 'wazuh.devices.page'
+    | 'wazuh.devices.version'
+    | 'wazuh.devices.group'
+    | 'wazuh.devices.load_failed'
+    | 'wazuh.sources.title'
+    | 'wazuh.sources.desc'
+    | 'wazuh.sources.suggested'
+    | 'wazuh.sources.search_placeholder'
+    | 'wazuh.sources.search_hint'
+    | 'wazuh.sources.locked'
+    | 'wazuh.sources.needs_localfile'
+    | 'wazuh.sources.docs_link'
+    | 'wazuh.sources.enabled'
+    | 'wazuh.sources.disabled'
+    | 'wazuh.sources.toggle_failed'
+    | 'wazuh.sources.load_failed'
+    | 'wazuh.sources.no_results'
+    | 'wazuh.sources.category'
+    | 'wazuh.storage.title'
+    | 'wazuh.storage.desc'
+    | 'wazuh.storage.family_findings'
+    | 'wazuh.storage.family_events'
+    | 'wazuh.storage.family_inventories'
+    | 'wazuh.storage.family_old'
+    | 'wazuh.storage.family_other'
+    | 'wazuh.storage.total'
+    | 'wazuh.storage.old_title'
+    | 'wazuh.storage.old_none'
+    | 'wazuh.storage.delete_old'
+    | 'wazuh.storage.delete_confirm'
+    | 'wazuh.storage.delete_type_hint'
+    | 'wazuh.storage.delete_done'
+    | 'wazuh.storage.retention_title'
+    | 'wazuh.storage.retention_desc'
+    | 'wazuh.storage.retention_days'
+    | 'wazuh.storage.retention_preview'
+    | 'wazuh.storage.retention_preview_count'
+    | 'wazuh.storage.retention_saved'
+    | 'wazuh.storage.retention_never'
+    | 'wazuh.storage.retention_last_run'
+    | 'wazuh.storage.retention_disk_note'
+    | 'wazuh.storage.load_failed'
+    | 'wazuh.storage.unavailable'
+    | 'wazuh.features.group'
+    | 'wazuh.features.group_hint'
+    | 'wazuh.features.multi_group'
     | 'wazuh.load_failed'
     | 'wazuh.save_failed'
     | 'wazuh.save'
@@ -1515,6 +1749,9 @@ export type TranslationKeys =
     | 'wazuh.overview.manager'
     | 'wazuh.overview.indexer'
     | 'wazuh.overview.ok'
+    | 'wazuh.overview.self_ok'
+    | 'wazuh.overview.self_problems'
+    | 'wazuh.overview.self_details'
     | 'wazuh.overview.indexer_off'
     | 'wazuh.overview.devices'
     | 'wazuh.overview.no_devices'
@@ -1592,6 +1829,13 @@ export type TranslationKeys =
     | 'wazuh.features.never_written'
     | 'wazuh.features.ignore_title'
     | 'wazuh.features.ignore_hint'
+    | 'wazuh.features.ignore_warning'
+    | 'wazuh.features.top_folders'
+    | 'wazuh.features.top_folders_loading'
+    | 'wazuh.features.top_folders_empty'
+    | 'wazuh.features.top_folders_load_failed'
+    | 'wazuh.features.top_folders_add'
+    | 'wazuh.features.top_folders_added'
     | 'wazuh.features.ignore_empty'
     | 'wazuh.features.ignore_placeholder'
     | 'wazuh.features.ignore_add'
@@ -1604,6 +1848,9 @@ export type TranslationKeys =
     | 'wazuh.todos.empty_missing'
     | 'wazuh.todo.update_kernel'
     | 'wazuh.todo.update_kernel_how'
+    | 'wazuh.todo.update_kernel_old'
+    | 'wazuh.todo.update_kernel_newer'
+    | 'wazuh.todo.update_kernel_other'
     | 'wazuh.todo.update_packages'
     | 'wazuh.todo.update_packages_one'
     | 'wazuh.todo.check_finding'
@@ -1615,6 +1862,62 @@ export type TranslationKeys =
     | 'wazuh.todo.update_agent_how'
     | 'wazuh.todo.at_least'
     | 'wazuh.todo.view'
+    | 'wazuh.vuln.title'
+    | 'wazuh.vuln.unavailable'
+    | 'wazuh.vuln.empty'
+    | 'wazuh.vuln.empty_tasks'
+    | 'wazuh.vuln.total'
+    | 'wazuh.vuln.incomplete'
+    | 'wazuh.vuln.unrated'
+    | 'wazuh.vuln.on_device'
+    | 'wazuh.vuln.and_more'
+    | 'wazuh.vuln.fix_available'
+    | 'wazuh.vuln.fix_available_no_version'
+    | 'wazuh.vuln.no_fix'
+    | 'wazuh.vuln.fix_unknown'
+    | 'wazuh.vuln.needs_pro'
+    | 'wazuh.vuln.score'
+    | 'wazuh.vuln.running_kernel'
+    | 'wazuh.vuln.unused_kernels'
+    | 'wazuh.vuln.kernel_remove'
+    | 'wazuh.vuln.kernel_update'
+    | 'wazuh.vuln.kernel_reboot'
+    | 'wazuh.vuln.step_remove_old'
+    | 'wazuh.vuln.step_reboot_newer'
+    | 'wazuh.vuln.step_other_flavour'
+    | 'wazuh.vuln.step_unknown_running'
+    | 'wazuh.vuln.step_restart_after_update'
+    | 'wazuh.vuln.hint_zypper'
+    | 'wazuh.vuln.under_evaluation'
+    | 'wazuh.vuln.accept_risk'
+    | 'wazuh.vuln.accept_title'
+    | 'wazuh.vuln.accept_confirm'
+    | 'wazuh.vuln.accept_intro'
+    | 'wazuh.vuln.accept_consequence'
+    | 'wazuh.vuln.accept_new_cve'
+    | 'wazuh.vuln.accept_reason'
+    | 'wazuh.vuln.accept_days'
+    | 'wazuh.vuln.days_30'
+    | 'wazuh.vuln.days_90'
+    | 'wazuh.vuln.days_180'
+    | 'wazuh.vuln.accept_saved'
+    | 'wazuh.vuln.accept_failed'
+    | 'wazuh.vuln.accept_remove'
+    | 'wazuh.vuln.accept_remove_title'
+    | 'wazuh.vuln.accept_remove_confirm'
+    | 'wazuh.vuln.accept_remove_intro'
+    | 'wazuh.vuln.accept_removed'
+    | 'wazuh.vuln.accepted_title'
+    | 'wazuh.vuln.accepted_until'
+    | 'wazuh.vuln.critical_accepted_title'
+    | 'wazuh.vuln.completed_title'
+    | 'wazuh.vuln.completed_on'
+    | 'wazuh.vuln.copy'
+    | 'wazuh.vuln.copy_failed'
+    | 'wazuh.vuln.no_command'
+    | 'wazuh.vuln.previous'
+    | 'wazuh.vuln.next'
+    | 'wazuh.vuln.page'
     | 'wazuh.groups.title'
     | 'wazuh.groups.empty'
     | 'wazuh.groups.show_all'
@@ -1629,6 +1932,56 @@ export type TranslationKeys =
     | 'wazuh.groups.first_seen'
     | 'wazuh.groups.examples'
     | 'wazuh.groups.device'
+    | 'wazuh.context.loading'
+    | 'wazuh.context.unavailable'
+    | 'wazuh.context.what_happened'
+    | 'wazuh.context.assessment'
+    | 'wazuh.context.assessment_harmless'
+    | 'wazuh.context.assessment_review'
+    | 'wazuh.context.assessment_unclear'
+    | 'wazuh.context.assessment_docker_reason'
+    | 'wazuh.context.assessment_sniffer_reason'
+    | 'wazuh.context.assessment_physical_reason'
+    | 'wazuh.context.assessment_unknown_reason'
+    | 'wazuh.context.assessment_note'
+    | 'wazuh.context.program'
+    | 'wazuh.context.program_from_system'
+    | 'wazuh.context.process_number'
+    | 'wazuh.context.started_by'
+    | 'wazuh.context.started_by_number'
+    | 'wazuh.context.user'
+    | 'wazuh.context.interface'
+    | 'wazuh.context.file'
+    | 'wazuh.context.address'
+    | 'wazuh.context.outcome'
+    | 'wazuh.context.action'
+    | 'wazuh.context.wazuh_says'
+    | 'wazuh.context.no_details'
+    | 'wazuh.context.how_often'
+    | 'wazuh.context.first_seen'
+    | 'wazuh.context.last_seen'
+    | 'wazuh.context.chart_title'
+    | 'wazuh.context.other_devices'
+    | 'wazuh.context.other_devices_none'
+    | 'wazuh.context.hidden_noise'
+    | 'wazuh.context.hidden_noise_capped'
+    | 'wazuh.context.hidden_noise_one'
+    | 'wazuh.context.single_messages'
+    | 'wazuh.context.load_more'
+    | 'wazuh.context.no_more'
+    | 'wazuh.context.surrounding'
+    | 'wazuh.context.surrounding_none'
+    | 'wazuh.context.logins'
+    | 'wazuh.context.logins_none'
+    | 'wazuh.context.open_search'
+    | 'wazuh.context.open_device'
+    | 'wazuh.context.detail_loading'
+    | 'wazuh.context.detail_unavailable'
+    | 'wazuh.context.no_single'
+    | 'wazuh.context.no_other'
+    | 'wazuh.context.outcome_success'
+    | 'wazuh.context.outcome_failure'
+    | 'wazuh.context.local'
     | 'wazuh.mute.title'
     | 'wazuh.mute.intro'
     | 'wazuh.mute.scope_folder'
@@ -1744,6 +2097,120 @@ export type TranslationKeys =
     | 'wazuh.device.tab_users'
     | 'wazuh.device.tab_software'
     | 'wazuh.device.tab_security'
+    | 'nav.wazuh_search'
+    | 'wazuh.search.link'
+    | 'wazuh.search.title'
+    | 'wazuh.search.subtitle'
+    | 'wazuh.search.desc'
+    | 'wazuh.search.agent'
+    | 'wazuh.search.agent_all'
+    | 'wazuh.search.range'
+    | 'wazuh.search.range_1h'
+    | 'wazuh.search.range_24h'
+    | 'wazuh.search.range_7d'
+    | 'wazuh.search.range_30d'
+    | 'wazuh.search.range_custom'
+    | 'wazuh.search.from'
+    | 'wazuh.search.to'
+    | 'wazuh.search.range_hint'
+    | 'wazuh.search.level'
+    | 'wazuh.search.level_all'
+    | 'wazuh.search.integration'
+    | 'wazuh.search.rule_title'
+    | 'wazuh.search.user'
+    | 'wazuh.search.user_hint'
+    | 'wazuh.search.ip'
+    | 'wazuh.search.ip_source'
+    | 'wazuh.search.ip_destination'
+    | 'wazuh.search.ip_hint'
+    | 'wazuh.search.file_path'
+    | 'wazuh.search.process'
+    | 'wazuh.search.text'
+    | 'wazuh.search.text_hint'
+    | 'wazuh.search.apply'
+    | 'wazuh.search.reset'
+    | 'wazuh.search.export'
+    | 'wazuh.search.export_note'
+    | 'wazuh.search.results'
+    | 'wazuh.search.over_total'
+    | 'wazuh.search.empty'
+    | 'wazuh.search.load_failed'
+    | 'wazuh.search.invalid'
+    | 'wazuh.search.prev'
+    | 'wazuh.search.next'
+    | 'wazuh.search.chart_title'
+    | 'wazuh.search.chart_unavailable'
+    | 'wazuh.search.detail'
+    | 'wazuh.search.detail_original'
+    | 'wazuh.search.detail_fields'
+    | 'wazuh.search.detail_wazuh_says'
+    | 'wazuh.search.text_too_short'
+    | 'wazuh.search.text_range_too_large'
+    | 'wazuh.search.detail_no_fields'
+    | 'wazuh.search.close'
+    | 'wazuh.search.back'
+    | 'wazuh.search.to_wazuh'
+    | 'wazuh.search.detail_load_failed'
+    | 'wazuh.search.more_filters'
+    | 'wazuh.search.fewer_filters'
+    | 'wazuh.search.not_found'
+    | 'wazuh.device.tab_processes'
+    | 'wazuh.device.tab_network'
+    | 'wazuh.device.tab_extensions'
+    | 'wazuh.device.tab_files'
+    | 'wazuh.device.tab_hotfixes'
+    | 'wazuh.device.processes_empty'
+    | 'wazuh.device.processes_masked'
+    | 'wazuh.device.processes_col_name'
+    | 'wazuh.device.processes_col_pid'
+    | 'wazuh.device.processes_col_parent'
+    | 'wazuh.device.processes_col_command'
+    | 'wazuh.device.processes_col_start'
+    | 'wazuh.device.network_empty'
+    | 'wazuh.device.network_docker'
+    | 'wazuh.device.network_col_name'
+    | 'wazuh.device.network_col_state'
+    | 'wazuh.device.network_col_type'
+    | 'wazuh.device.network_col_mtu'
+    | 'wazuh.device.network_col_mac'
+    | 'wazuh.device.network_col_ip'
+    | 'wazuh.device.network_col_netmask'
+    | 'wazuh.device.network_col_ingress'
+    | 'wazuh.device.network_col_egress'
+    | 'wazuh.device.network_col_errors'
+    | 'wazuh.device.network_col_drops'
+    | 'wazuh.device.extensions_empty'
+    | 'wazuh.device.extensions_not_store'
+    | 'wazuh.device.extensions_enabled'
+    | 'wazuh.device.extensions_disabled'
+    | 'wazuh.device.extensions_permissions'
+    | 'wazuh.device.extensions_col_browser'
+    | 'wazuh.device.extensions_col_name'
+    | 'wazuh.device.extensions_col_version'
+    | 'wazuh.device.hotfixes_empty'
+    | 'wazuh.device.hotfixes_windows_only'
+    | 'wazuh.device.files_empty'
+    | 'wazuh.device.files_prefix'
+    | 'wazuh.device.files_prefix_hint'
+    | 'wazuh.device.files_col_path'
+    | 'wazuh.device.files_col_size'
+    | 'wazuh.device.files_col_owner'
+    | 'wazuh.device.files_col_permissions'
+    | 'wazuh.device.files_col_mtime'
+    | 'wazuh.device.files_col_hash'
+    | 'wazuh.device.files_history'
+    | 'wazuh.device.files_history_empty'
+    | 'wazuh.device.files_history_unknown_actor'
+    | 'wazuh.device.files_history_show'
+    | 'wazuh.device.files_history_action'
+    | 'wazuh.device.files_history_reason'
+    | 'wazuh.device.files_history_user'
+    | 'wazuh.device.files_history_process'
+    | 'wazuh.device.prev'
+    | 'wazuh.device.next'
+    | 'wazuh.device.page'
+    | 'wazuh.device.list_empty'
+    | 'wazuh.device.search_placeholder_extra'
     | 'wazuh.device.learning'
     | 'wazuh.device.no_inventory'
     | 'wazuh.device.no_inventory_old'
@@ -2895,6 +3362,35 @@ export const translations: Record<Language, Record<string, string>> = {
         'notifications.never': 'Never',
         'notifications.active': 'Active',
         'notifications.inactive': 'Inactive',
+        'notifications.weekly_report.title': 'Weekly report',
+        'notifications.weekly_report.desc': 'A short summary once a week, sent through the channels above. Off by default.',
+        'notifications.weekly_report.enabled': 'Send the weekly report',
+        'notifications.weekly_report.enabled_desc': 'Only when notifications are on and a channel is enabled.',
+        'notifications.weekly_report.weekday': 'Weekday',
+        'notifications.weekly_report.weekday_0': 'Sunday',
+        'notifications.weekly_report.weekday_1': 'Monday',
+        'notifications.weekly_report.weekday_2': 'Tuesday',
+        'notifications.weekly_report.weekday_3': 'Wednesday',
+        'notifications.weekly_report.weekday_4': 'Thursday',
+        'notifications.weekly_report.weekday_5': 'Friday',
+        'notifications.weekly_report.weekday_6': 'Saturday',
+        'notifications.weekly_report.hour': 'Hour',
+        'notifications.weekly_report.hour_desc': 'Hour of the day, 0-23, in Europe/Berlin time.',
+        'notifications.weekly_report.timezone': 'Time zone: Europe/Berlin.',
+        'notifications.weekly_report.save': 'Save weekly report',
+        'notifications.weekly_report.saving': 'Saving…',
+        'notifications.weekly_report.saved': 'Weekly report settings saved.',
+        'notifications.weekly_report.save_failed': 'The weekly report settings could not be saved.',
+        'notifications.weekly_report.preview': 'Preview',
+        'notifications.weekly_report.previewing': 'Loading preview…',
+        'notifications.weekly_report.preview_failed': 'The preview could not be loaded.',
+        'notifications.weekly_report.send_now': 'Send now',
+        'notifications.weekly_report.sending': 'Sending…',
+        'notifications.weekly_report.sent': 'Weekly report sent.',
+        'notifications.weekly_report.send_failed': 'The weekly report could not be sent.',
+        'notifications.weekly_report.last_sent': 'Last sent for week {0}.',
+        'notifications.weekly_report.never_sent': 'Not sent yet.',
+        'notifications.weekly_report.no_channels': 'No channel is active, so nothing can be sent.',
         'notifications.error.invalid_ntfy_url': 'The ntfy server URL must be a valid http(s) URL without credentials.',
         'notifications.error.invalid_ntfy_topic': 'The ntfy topic may only contain letters, digits, - and _ (1-64 characters).',
         'notifications.error.invalid_telegram_token': 'The bot token is not valid. It has the form 123456789:AA…',
@@ -3691,9 +4187,216 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.requirements_hint': 'The setup guide explains how to install it.',
         'wazuh.not_configured': 'Not connected yet',
         'wazuh.tab_overview': 'Overview',
+        'wazuh.tab_vulnerabilities': 'Security holes',
+        'wazuh.tab_storage': 'Storage',
         'wazuh.tab_add': 'Add device',
         'wazuh.tab_monitoring': 'Monitoring',
         'wazuh.tab_connection': 'Connection',
+        'wazuh.devices.upgrade_unsupported': 'For this system, an update is only possible on the device itself.',
+        'wazuh.devices.groups_unavailable': 'Groups are not available right now.',
+        'wazuh.devices.outdated_unavailable': 'Update status is not available right now.',
+        'wazuh.health.quiet_agents': '{0} active devices have had no event for 24 h.',
+        'wazuh.error.locked_source': 'This source is built into Wazuh and cannot be changed.',
+        'wazuh.error.protected_integration': 'This source protects the basics. Confirm the warning first.',
+        'wazuh.error.count_changed': 'The preview count has changed. Show the preview again.',
+        'wazuh.error.upgrade_unsupported': 'For this system, an update is only possible on the device itself.',
+        'wazuh.sources.protected_warning': '“{0}” protects the basics. Switching it off can blind important detection. Are you sure?',
+        'wazuh.storage.family_rules': 'Rules and threat data',
+        'wazuh.storage.retention_current': 'Running on {0}; {1} streams still queued.',
+        'wazuh.storage.retention_failed': 'Retention failed: {0}',
+        'wazuh.storage.retention_skipped_disk': 'Skipped: the disk is above 90 % full.',
+        'wazuh.tab_devices': 'Manage devices',
+        'wazuh.tab_sources': 'Sources',
+        'dashboard.status_wazuh_health': 'Wazuh health could not be checked',
+        'dashboard.status_wazuh_health_down': 'Wazuh has a health problem',
+        'security.incident_type.wazuhHealth': 'Wazuh: health problem',
+        'security.incident_type.wazuhHealth_hint': 'The same Wazuh health problem appeared in two checks in a row.',
+        'security.incident_type.containerLoop': 'Container keeps restarting',
+        'security.incident_type.containerLoop_hint':
+            'On this device a container starts again and again, about {0} times per hour. Find it with docker ps -a and docker events. This dashboard never restarts or stops containers.',
+        'security.incident_type.diskSpace': 'Disk space nearly full',
+        'security.incident_type.diskSpace_hint':
+            'A storage area on this device is at {0}%. Free up space on the device. The incident clears below 88%.',
+        'security.detail.perHour': 'Starts per hour',
+        'security.detail.mount': 'Storage area',
+        'security.detail.usedPercent': 'Used',
+        'security.detail.daysUntilFull': 'Full in about',
+        'security.detail.topContainer': 'Most frequent container',
+        'security.detail.topCount': 'Events for it',
+        'security.detail.kind': 'Type',
+        'security.detail.containersKnown': 'Container name known',
+        'security.detail.containers': 'Containers',
+        'wazuh.ops.title': 'Operating checks',
+        'wazuh.ops.unavailable': 'Not available right now.',
+        'wazuh.ops.no_data': 'No data yet. The check runs every five minutes.',
+        'wazuh.ops.checked': 'Checked {0}.',
+        'wazuh.ops.feature.docker': 'Docker',
+        'wazuh.ops.feature.fileIntegrity': 'File monitoring',
+        'wazuh.ops.feature.inventory': 'Inventory',
+        'wazuh.ops.feature.rootkit': 'Rootkit check',
+        'wazuh.ops.feature.configCheck': 'Configuration check',
+        'wazuh.ops.status.delivering': 'delivering data',
+        'wazuh.ops.status.silent': 'on, but nothing arrives',
+        'wazuh.ops.status.unknown': 'not available',
+        'wazuh.ops.status.off': 'off',
+        'wazuh.ops.status.not_applicable': 'No Docker on this device',
+        'wazuh.ops.reason.source_off': 'The “docker” source is switched off in Wazuh.',
+        'wazuh.ops.reason.source_unknown': 'Could not check whether the “docker” source is switched on.',
+        'wazuh.ops.reason.python_module_missing': 'The Python module “docker” is probably missing on the device.',
+        'wazuh.ops.reason.no_data': 'Switched on, but no data arrived in the last 24 hours.',
+        'wazuh.ops.reason.no_state': 'No inventory data has been received from this device yet. Check whether the agent is up to date and restart it.',
+        'wazuh.ops.reason.check_unavailable': 'The check could not be read.',
+        'wazuh.ops.next.source_off': 'Switch the source on here, then wait a little.',
+        'wazuh.ops.next.python_module_missing': 'Install the module on the device, then restart the agent there.',
+        'wazuh.ops.next.source_unknown': 'Check the “docker” source under Sources.',
+        'wazuh.ops.next.no_data': 'Check the setting on the device and wait a little.',
+        'wazuh.ops.next.no_state': 'Check the setting on the device and wait a little.',
+        'wazuh.ops.next.check_unavailable': 'Check again later.',
+        'wazuh.ops.enable_docker_source': 'Switch on the “docker” source',
+        'wazuh.ops.enable_docker_source_confirm': 'Switch on the “docker” source in Wazuh? Docker events will then be recorded.',
+        'wazuh.ops.enable_docker_source_done': 'The “docker” source is on.',
+        'wazuh.ops.enable_docker_source_failed': 'The source could not be switched on.',
+        'wazuh.ops.copy': 'Copy',
+        'wazuh.ops.copy_command': 'Copy command',
+        'wazuh.ops.storage_title': 'Storage space',
+        'wazuh.ops.storage_empty': 'No storage data yet.',
+        'wazuh.ops.storage_warn': 'Almost full',
+        'wazuh.ops.storage_network': 'network storage',
+        'wazuh.ops.storage_local': 'local storage',
+        'wazuh.ops.days_until_full': 'full in about {0} days',
+        'wazuh.ops.forecast_unknown': 'forecast: not enough data yet',
+        'wazuh.ops.container_title': 'Container restarts',
+        'wazuh.ops.container_active': 'A container keeps restarting on this device.',
+        'wazuh.ops.container_per_hour': 'about {0} times per hour',
+        'wazuh.ops.container_top': 'Most often: {0}',
+        'wazuh.ops.container_unknown_top': 'Which container? Run these on the device:',
+        'wazuh.ops.container_find_intro': 'Find the container on the device:',
+        'wazuh.ops.monitoring_title': 'Monitoring',
+        'wazuh.ops.monitoring_intro': 'Switched-on features should deliver data every day.',
+        'wazuh.ops.overview_disk_line': '{0}: {1} is {2}% full',
+        'wazuh.ops.overview_container_line': '{0}: a container keeps restarting (about {1} times per hour)',
+        'wazuh.ops.overview_silent_line': '{0}: {1} is on, but nothing arrives',
+        'wazuh.device.tab_storage': 'Storage',
+        'wazuh.device.tab_monitoring': 'Monitoring',
+        'wazuh.todo.silent_monitoring': '{0}: {1} switched on, but nothing arrives',
+        'wazuh.todo.silent_monitoring_how': 'Open the device and check the monitoring under Monitoring.',
+        'wazuh.error.invalid_agent_id': 'The device number is not valid.',
+        'wazuh.error.invalid_group': 'The group name is not valid.',
+        'wazuh.error.manager_agent': 'The manager itself cannot be changed here.',
+        'wazuh.error.agent_not_found': 'The device was not found.',
+        'wazuh.error.group_not_found': 'The group was not found.',
+        'wazuh.error.group_protected': 'The group “default” cannot be deleted.',
+        'wazuh.error.group_not_empty': 'The group still has devices. Remove them first.',
+        'wazuh.error.not_outdated': 'The device is not outdated.',
+        'wazuh.error.already_member': 'The device is already in this group.',
+        'wazuh.error.not_member': 'The device is not in this group.',
+        'wazuh.error.group_exists': 'A group with this name already exists.',
+        'wazuh.error.not_supported': 'Wazuh does not accept this change for this source.',
+        'wazuh.error.not_verified': 'The change could not be verified. Check the source again.',
+        'wazuh.error.retention_running': 'A deletion is still running. Try again later.',
+        'wazuh.error.cancel_failed': 'The deletion could not be cancelled. It is still running.',
+        'wazuh.error.invalid_retention': 'Choose 30, 90, 180 or 365 days.',
+        'wazuh.error.invalid_index': 'This index cannot be deleted.',
+        'wazuh.error.disk_full': 'The disk is too full for this now.',
+        'wazuh.health.title': 'Wazuh health',
+        'wazuh.health.manager': 'Manager',
+        'wazuh.health.indexer': 'Indexer',
+        'wazuh.health.disk': 'Disk space',
+        'wazuh.health.growth': 'Growth per day',
+        'wazuh.health.growth_too_few': 'Not enough data yet.',
+        'wazuh.health.days_until_full': 'Full in about {0} days',
+        'wazuh.health.rules': 'Rule updates',
+        'wazuh.health.rules_ok': 'Up to date',
+        'wazuh.health.rules_behind': 'Rule updates are behind',
+        'wazuh.health.last_event': 'Last event',
+        'wazuh.health.unavailable': 'not available',
+        'wazuh.health.state_ok': 'OK',
+        'wazuh.health.state_info': 'Note',
+        'wazuh.health.state_warn': 'Warning',
+        'wazuh.health.state_problem': 'Problem',
+        'wazuh.health.state_unknown': 'not available',
+        'wazuh.health.disk_used': '{0} of {1} used ({2} %)',
+        'wazuh.health.yellow_note': 'Yellow is normal with one indexer node.',
+        'wazuh.health.checked': 'Checked {0}',
+        'wazuh.devices.title': 'Manage devices',
+        'wazuh.devices.desc': 'Restart, update or remove devices. Changes are checked again afterwards.',
+        'wazuh.devices.restart': 'Restart',
+        'wazuh.devices.restart_confirm': 'Restart the agent on {0}? The device stays online; only the agent stops briefly.',
+        'wazuh.devices.restart_done': 'Agent restarted.',
+        'wazuh.devices.upgrade': 'Update',
+        'wazuh.devices.upgrade_confirm': 'Update the agent on {0} to the manager version? The update runs in the background.',
+        'wazuh.devices.upgrade_started': 'Update started',
+        'wazuh.devices.upgrade_waiting': 'Waiting for the new version…',
+        'wazuh.devices.upgrade_done': 'The device now has the new version.',
+        'wazuh.devices.outdated': 'Update available',
+        'wazuh.devices.remove': 'Remove',
+        'wazuh.devices.remove_confirm': 'Remove {0} from Wazuh? This deletes the device from the manager. The agent on the device must then be uninstalled too, or it will try to reconnect.',
+        'wazuh.devices.remove_type_hint': 'Type the device name to confirm: {0}',
+        'wazuh.devices.remove_uninstall': 'Afterwards, uninstall the agent on the device too (Debian/Ubuntu: dpkg -r wazuh-agent).',
+        'wazuh.devices.remove_done': 'Device removed.',
+        'wazuh.devices.groups_title': 'Groups',
+        'wazuh.devices.groups_desc': 'Devices can be in several groups. The monitoring settings of all their groups are combined.',
+        'wazuh.devices.create_group': 'Create group',
+        'wazuh.devices.create_group_hint': 'Name, for example “server”. Only letters, numbers and - _ . are allowed.',
+        'wazuh.devices.delete_group': 'Delete group',
+        'wazuh.devices.delete_group_confirm': 'Delete the group {0}? It must be empty first.',
+        'wazuh.devices.delete_group_type_hint': 'Type the group name to confirm: {0}',
+        'wazuh.devices.add_to_group': 'Add to group',
+        'wazuh.devices.remove_from_group': 'Remove from group',
+        'wazuh.devices.multi_group_note': 'This device is in several groups. The settings are combined.',
+        'wazuh.devices.loading': 'Loading devices…',
+        'wazuh.devices.no_devices': 'No devices yet.',
+        'wazuh.devices.prev': 'Previous',
+        'wazuh.devices.next': 'Next',
+        'wazuh.devices.page': 'Page {0} of {1}',
+        'wazuh.devices.version': 'Version',
+        'wazuh.devices.group': 'Group',
+        'wazuh.devices.load_failed': 'Devices could not be loaded.',
+        'wazuh.sources.title': 'Log sources',
+        'wazuh.sources.desc': 'Switch sources on or off. A source also needs its log file collected on the device — see the guide for the needed <localfile> block.',
+        'wazuh.sources.suggested': 'Suggested',
+        'wazuh.sources.search_placeholder': 'Search all sources…',
+        'wazuh.sources.search_hint': 'The other sources only appear here when you search.',
+        'wazuh.sources.locked': 'Built into Wazuh — locked',
+        'wazuh.sources.needs_localfile': 'Also collect the log file on the device.',
+        'wazuh.sources.docs_link': 'Which <localfile> block is needed',
+        'wazuh.sources.enabled': 'On',
+        'wazuh.sources.disabled': 'Off',
+        'wazuh.sources.toggle_failed': 'The source could not be changed.',
+        'wazuh.sources.load_failed': 'Sources could not be loaded.',
+        'wazuh.sources.no_results': 'No source found.',
+        'wazuh.sources.category': 'Category',
+        'wazuh.sources.pending': 'Applied; Wazuh is still reloading.',
+        'wazuh.storage.title': 'Storage',
+        'wazuh.storage.desc': 'How much space the data takes. Old data from Wazuh 4.x can be deleted. Wazuh manages its own storage on its own; this rule only deletes old findings.',
+        'wazuh.storage.family_findings': 'Findings',
+        'wazuh.storage.family_events': 'Events',
+        'wazuh.storage.family_inventories': 'Inventories',
+        'wazuh.storage.family_old': 'Old data (4.x)',
+        'wazuh.storage.family_other': 'Other',
+        'wazuh.storage.total': 'Total',
+        'wazuh.storage.old_title': 'Old data from Wazuh 4.x',
+        'wazuh.storage.old_none': 'No old 4.x data.',
+        'wazuh.storage.delete_old': 'Delete',
+        'wazuh.storage.delete_confirm': 'Delete the index {0} ({1})? This cannot be undone.',
+        'wazuh.storage.delete_type_hint': 'Type “{0}” to confirm.',
+        'wazuh.storage.delete_done': 'Index deleted.',
+        'wazuh.storage.retention_still_running': 'A deletion is still running on {0}.',
+        'wazuh.storage.retention_partial': 'One deletion only partly succeeded.',
+        'wazuh.storage.retention_title': 'Delete old findings',
+        'wazuh.storage.retention_desc': 'Delete findings older than the chosen age, once a day. Space is freed only gradually.',
+        'wazuh.storage.retention_days': 'Older than',
+        'wazuh.storage.retention_preview': 'Preview count',
+        'wazuh.storage.retention_preview_count': '{0} findings would be deleted.',
+        'wazuh.storage.retention_saved': 'Retention saved.',
+        'wazuh.storage.retention_never': 'Not run yet.',
+        'wazuh.storage.retention_last_run': 'Last run: {0}',
+        'wazuh.storage.retention_disk_note': 'Skipped while the disk is above 90 % full.',
+        'wazuh.storage.load_failed': 'Storage could not be loaded.',
+        'wazuh.storage.unavailable': 'not available',
+        'wazuh.features.group': 'Group',
+        'wazuh.features.group_hint': 'The switches apply to this group only. “default” is shown first.',
+        'wazuh.features.multi_group': 'Devices in several groups combine the settings of all their groups.',
         'wazuh.load_failed': 'Could not load Wazuh.',
         'wazuh.save_failed': 'Could not save.',
         'wazuh.save': 'Save',
@@ -3806,6 +4509,9 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.overview.manager': 'Manager',
         'wazuh.overview.indexer': 'Indexer',
         'wazuh.overview.ok': 'ok',
+        'wazuh.overview.self_ok': 'Wazuh itself: everything is fine.',
+        'wazuh.overview.self_problems': 'Wazuh itself: problems with {0}.',
+        'wazuh.overview.self_details': 'Details',
         'wazuh.overview.indexer_off': 'not set up',
         'wazuh.overview.devices': 'Devices',
         'wazuh.overview.no_devices': 'No device has an agent yet. Add one under “Add device”.',
@@ -3883,7 +4589,15 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.features.never_written': 'Not saved yet.',
         'wazuh.features.ignore_title': 'Folders not monitored',
         'wazuh.features.ignore_hint':
-            'Applies to all devices. Findings that are already collected stay visible.',
+            'Applies only to this group. Findings that are already collected stay visible.',
+        'wazuh.features.ignore_warning':
+            'File changes in these folders will then no longer be reported by Wazuh, not even by an attacker.',
+        'wazuh.features.top_folders': 'Show the folders with the most findings',
+        'wazuh.features.top_folders_loading': 'Loading the folders…',
+        'wazuh.features.top_folders_empty': 'No file findings in the last 24 hours.',
+        'wazuh.features.top_folders_load_failed': 'The folders could not be loaded.',
+        'wazuh.features.top_folders_add': 'Add folder',
+        'wazuh.features.top_folders_added': 'Folder added. It only takes effect after “Save monitoring”.',
         'wazuh.features.ignore_empty': 'No folders excluded yet.',
         'wazuh.features.ignore_placeholder': '/mnt/volumes/docker_data',
         'wazuh.features.ignore_add': 'Add folder',
@@ -3897,7 +4611,10 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.todo.update_kernel': 'Update the kernel on {0} ({1} entries).',
         'wazuh.todo.update_kernel_how':
             'Install the updates, reboot, then remove unused old kernels. Keep one old kernel as a fallback and never remove the running one.',
-        'wazuh.todo.update_kernel_detail': 'Running now: {0}. Not in use: {1}.',
+        'wazuh.todo.update_kernel_detail': 'Running now: {0}.',
+        'wazuh.todo.update_kernel_old': 'Old kernels that can go: {0}.',
+        'wazuh.todo.update_kernel_newer': 'Newer kernel waiting for a restart: {0}.',
+        'wazuh.todo.update_kernel_other': 'Different kernel series, check by hand: {0}.',
         'wazuh.todo.update_packages': 'Update {0} programs on {1}: {2}.',
         'wazuh.todo.update_packages_one': 'Update 1 program on {1}: {2}.',
         'wazuh.todo.check_finding': 'Check “{0}” on {1} ({2} times).',
@@ -3910,6 +4627,62 @@ export const translations: Record<Language, Record<string, string>> = {
             'Update it when possible; on OPNsense wait for the plugin update.',
         'wazuh.todo.at_least': 'at least {0}',
         'wazuh.todo.view': 'View',
+        'wazuh.vuln.title': 'Security holes',
+        'wazuh.vuln.unavailable': 'Security-hole data is not available right now.',
+        'wazuh.vuln.empty': 'No security holes are known right now.',
+        'wazuh.vuln.empty_tasks': 'All known holes are accepted below.',
+        'wazuh.vuln.total': '{0} holes in total, {1} tasks.',
+        'wazuh.vuln.incomplete': 'The list may be incomplete.',
+        'wazuh.vuln.unrated': 'Not rated',
+        'wazuh.vuln.on_device': 'on {0}',
+        'wazuh.vuln.and_more': 'and {0} more',
+        'wazuh.vuln.fix_available': 'Update available: fixed in {0}.',
+        'wazuh.vuln.fix_available_no_version': 'Update available.',
+        'wazuh.vuln.no_fix': 'No fix yet.',
+        'wazuh.vuln.fix_unknown': 'Fix unknown.',
+        'wazuh.vuln.needs_pro': 'Needs Ubuntu Pro.',
+        'wazuh.vuln.score': 'Score {0}',
+        'wazuh.vuln.running_kernel': 'Running: {0}',
+        'wazuh.vuln.unused_kernels': 'Not in use: {0}',
+        'wazuh.vuln.kernel_remove': 'Remove old kernels on {0}',
+        'wazuh.vuln.kernel_update': 'Update the kernel on {0} and restart',
+        'wazuh.vuln.kernel_reboot': 'Restart {0} so the new kernel runs',
+        'wazuh.vuln.step_remove_old': 'Remove old kernels: {0}',
+        'wazuh.vuln.step_reboot_newer': 'Restart so the new kernel {0} runs',
+        'wazuh.vuln.step_other_flavour': '{0} belongs to a different kernel series, check by hand',
+        'wazuh.vuln.step_unknown_running': 'Running kernel unknown – check by hand before removing',
+        'wazuh.vuln.step_restart_after_update': 'Restart after the update',
+        'wazuh.vuln.hint_zypper': 'SUSE/openSUSE: use zypper – no command in this overview',
+        'wazuh.vuln.under_evaluation': 'Still being evaluated',
+        'wazuh.vuln.accept_risk': 'Accept risk',
+        'wazuh.vuln.accept_title': 'Accept the risk?',
+        'wazuh.vuln.accept_confirm': 'Accept risk',
+        'wazuh.vuln.accept_intro': 'Accept the risk for “{0}” on {1}?',
+        'wazuh.vuln.accept_consequence': 'The task then disappears from the list. The hole stays in Wazuh and is not fixed.',
+        'wazuh.vuln.accept_new_cve': 'A new hole (CVE) for this program makes the task appear again.',
+        'wazuh.vuln.accept_reason': 'Reason',
+        'wazuh.vuln.accept_days': 'Valid for',
+        'wazuh.vuln.days_30': '30 days',
+        'wazuh.vuln.days_90': '90 days',
+        'wazuh.vuln.days_180': '180 days',
+        'wazuh.vuln.accept_saved': 'Risk accepted.',
+        'wazuh.vuln.accept_failed': 'The risk could not be saved.',
+        'wazuh.vuln.accept_remove': 'Remove acceptance',
+        'wazuh.vuln.accept_remove_title': 'Remove acceptance?',
+        'wazuh.vuln.accept_remove_confirm': 'Remove',
+        'wazuh.vuln.accept_remove_intro': 'The task for “{0}” then appears in the list again.',
+        'wazuh.vuln.accept_removed': 'Acceptance removed.',
+        'wazuh.vuln.accepted_title': 'Accepted risks',
+        'wazuh.vuln.accepted_until': 'valid until {0}',
+        'wazuh.vuln.critical_accepted_title': 'Critical accepted risks (still visible)',
+        'wazuh.vuln.completed_title': 'Done in the last 30 days',
+        'wazuh.vuln.completed_on': 'done on {0}',
+        'wazuh.vuln.copy': 'Copy',
+        'wazuh.vuln.copy_failed': 'Could not copy.',
+        'wazuh.vuln.no_command': 'No command for this device type.',
+        'wazuh.vuln.previous': 'Previous',
+        'wazuh.vuln.next': 'Next',
+        'wazuh.vuln.page': 'Page {0} of {1}',
         'wazuh.groups.title': 'Findings of the last 7 days',
         'wazuh.groups.empty': 'No important findings in the last 7 days.',
         'wazuh.groups.show_all': 'Show all',
@@ -3924,12 +4697,176 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.groups.first_seen': 'First seen',
         'wazuh.groups.examples': 'Examples',
         'wazuh.groups.device': 'Device',
+        'wazuh.context.loading': 'Loading details…',
+        'wazuh.context.unavailable': 'Not available.',
+        'wazuh.context.what_happened': 'What exactly happened',
+        'wazuh.context.assessment': 'Assessment',
+        'wazuh.context.assessment_harmless': 'Probably harmless',
+        'wazuh.context.assessment_review': 'Please check',
+        'wazuh.context.assessment_unclear': 'Not clear',
+        'wazuh.context.assessment_docker_reason': 'Docker starts or stops a container. That is why this interface changed.',
+        'wazuh.context.assessment_sniffer_reason': 'A program that reads network traffic was running. Check whether you started it.',
+        'wazuh.context.assessment_physical_reason': 'This is a real network interface, not a Docker interface. Check who changed it.',
+        'wazuh.context.assessment_unknown_reason': 'There is not enough information for a clear verdict.',
+        'wazuh.context.assessment_note': 'This is only a hint. It does not change the level or any notification.',
+        'wazuh.context.program': 'Program',
+        'wazuh.context.program_from_system': 'from the related system entry',
+        'wazuh.context.process_number': 'Process number',
+        'wazuh.context.started_by': 'Started by',
+        'wazuh.context.started_by_number': 'Started by process number {0}',
+        'wazuh.context.user': 'User',
+        'wazuh.context.interface': 'Network interface',
+        'wazuh.context.file': 'File',
+        'wazuh.context.address': 'Address',
+        'wazuh.context.outcome': 'Result',
+        'wazuh.context.action': 'Action',
+        'wazuh.context.wazuh_says': 'What Wazuh writes',
+        'wazuh.context.no_details': 'Wazuh recorded no further details for this occurrence.',
+        'wazuh.context.how_often': 'How often',
+        'wazuh.context.first_seen': 'First seen',
+        'wazuh.context.last_seen': 'Last seen',
+        'wazuh.context.chart_title': 'Findings over time',
+        'wazuh.context.other_devices': 'Also on other devices',
+        'wazuh.context.other_devices_none': 'Only on this device.',
+        'wazuh.context.hidden_noise': '{0} equal findings were hidden as known noise.',
+        'wazuh.context.hidden_noise_one': '1 equal finding was hidden as known noise.',
+        'wazuh.context.hidden_noise_capped': 'At least {0} equal findings were hidden as known noise.',
+        'wazuh.context.single_messages': 'Single messages',
+        'wazuh.context.load_more': 'Load more',
+        'wazuh.context.no_more': 'No more messages.',
+        'wazuh.context.surrounding': 'What else was happening at the time',
+        'wazuh.context.surrounding_none': 'Nothing else was recorded at that time.',
+        'wazuh.context.logins': 'Logins at that time',
+        'wazuh.context.logins_none': 'No logins at that time.',
+        'wazuh.context.open_search': 'Open in search',
+        'wazuh.context.open_device': 'Open device file',
+        'wazuh.context.detail_loading': 'Loading the message…',
+        'wazuh.context.detail_unavailable': 'This message is not available.',
+        'wazuh.context.no_single': 'No messages in this range.',
+        'wazuh.context.no_other': 'Not available for other devices.',
+        'wazuh.context.outcome_success': 'successful',
+        'wazuh.context.outcome_failure': 'failed',
+        'wazuh.context.local': 'locally',
         'wazuh.device.tab_overview': 'Overview',
         'wazuh.device.tab_ports': 'Open ports',
         'wazuh.device.tab_logins': 'Logins',
         'wazuh.device.tab_users': 'Users',
         'wazuh.device.tab_software': 'Programs & services',
         'wazuh.device.tab_security': 'Security',
+        'nav.wazuh_search': 'Search findings',
+        'wazuh.search.link': 'Search all findings',
+        'wazuh.search.title': 'Search all findings',
+        'wazuh.search.subtitle': 'All findings in Wazuh, newest first. Filters for user, address and free text stay on this page and are not saved in the link.',
+        'wazuh.search.desc': 'Use the filters to narrow the search. An address can be an exact address or a range such as 192.168.1.0/24. A file path matches by prefix.',
+        'wazuh.search.agent': 'Device',
+        'wazuh.search.agent_all': 'All devices',
+        'wazuh.search.range': 'Time range',
+        'wazuh.search.range_1h': 'Last hour',
+        'wazuh.search.range_24h': 'Last 24 hours',
+        'wazuh.search.range_7d': 'Last 7 days',
+        'wazuh.search.range_30d': 'Last 30 days',
+        'wazuh.search.range_custom': 'Own range',
+        'wazuh.search.from': 'From',
+        'wazuh.search.to': 'To',
+        'wazuh.search.range_hint': 'Own ranges go up to 90 days.',
+        'wazuh.search.level': 'Level',
+        'wazuh.search.level_all': 'All levels',
+        'wazuh.search.integration': 'Integration',
+        'wazuh.search.rule_title': 'Rule title',
+        'wazuh.search.user': 'User',
+        'wazuh.search.user_hint': 'Not saved in the link (privacy).',
+        'wazuh.search.ip': 'Address',
+        'wazuh.search.ip_source': 'Source address',
+        'wazuh.search.ip_destination': 'Destination address',
+        'wazuh.search.ip_hint': 'Exact address or range, for example 192.168.1.0/24.',
+        'wazuh.search.file_path': 'File path',
+        'wazuh.search.process': 'Program',
+        'wazuh.search.text': 'Free text',
+        'wazuh.search.text_hint': 'Searches titles, reasons, users, programs and file paths. Up to 5 words, each at least 3 characters, within 7 days.',
+        'wazuh.search.text_too_short': 'Each word in the free text needs at least 3 characters.',
+        'wazuh.search.text_range_too_large': 'Free text search only works within 7 days. Choose a shorter time range.',
+        'wazuh.search.apply': 'Search',
+        'wazuh.search.reset': 'Reset',
+        'wazuh.search.export': 'Export as CSV',
+        'wazuh.search.export_note': 'Exports the current filter, up to 5,000 rows.',
+        'wazuh.search.results': '{0} findings',
+        'wazuh.search.over_total': 'over {0} findings',
+        'wazuh.search.empty': 'No findings for this filter.',
+        'wazuh.search.load_failed': 'The search could not be loaded.',
+        'wazuh.search.invalid': 'The filter is not valid. Check the address and the time range.',
+        'wazuh.search.prev': 'Previous',
+        'wazuh.search.next': 'Next',
+        'wazuh.search.chart_title': 'Findings over time',
+        'wazuh.search.chart_unavailable': 'The chart is not available.',
+        'wazuh.search.detail': 'Details',
+        'wazuh.search.detail_original': 'Original log line',
+        'wazuh.search.detail_fields': 'All fields',
+        'wazuh.search.detail_wazuh_says': 'What Wazuh says about this',
+        'wazuh.search.detail_no_fields': 'No fields available.',
+        'wazuh.search.close': 'Close',
+        'wazuh.search.back': 'Back to results',
+        'wazuh.search.to_wazuh': 'Back to Wazuh',
+        'wazuh.search.detail_load_failed': 'This finding could not be loaded.',
+        'wazuh.search.more_filters': 'More filters',
+        'wazuh.search.fewer_filters': 'Fewer filters',
+        'wazuh.search.not_found': 'This finding is no longer available.',
+        'wazuh.device.tab_processes': 'Running programs',
+        'wazuh.device.tab_network': 'Network',
+        'wazuh.device.tab_extensions': 'Browser extensions',
+        'wazuh.device.tab_files': 'Files',
+        'wazuh.device.tab_hotfixes': 'Windows updates',
+        'wazuh.device.processes_empty': 'No programs running.',
+        'wazuh.device.processes_masked': 'Passwords and keys in command lines are hidden.',
+        'wazuh.device.processes_col_name': 'Program',
+        'wazuh.device.processes_col_pid': 'PID',
+        'wazuh.device.processes_col_parent': 'Parent PID',
+        'wazuh.device.processes_col_command': 'Command line',
+        'wazuh.device.processes_col_start': 'Started',
+        'wazuh.device.network_empty': 'No network interfaces.',
+        'wazuh.device.network_docker': '{0} Docker interfaces',
+        'wazuh.device.network_col_name': 'Interface',
+        'wazuh.device.network_col_state': 'State',
+        'wazuh.device.network_col_type': 'Type',
+        'wazuh.device.network_col_mtu': 'MTU',
+        'wazuh.device.network_col_mac': 'MAC',
+        'wazuh.device.network_col_ip': 'Address',
+        'wazuh.device.network_col_netmask': 'Netmask',
+        'wazuh.device.network_col_ingress': 'In',
+        'wazuh.device.network_col_egress': 'Out',
+        'wazuh.device.network_col_errors': 'Errors',
+        'wazuh.device.network_col_drops': 'Dropped',
+        'wazuh.device.extensions_empty': 'No browser extensions.',
+        'wazuh.device.extensions_not_store': 'Not from the store',
+        'wazuh.device.extensions_enabled': 'Enabled',
+        'wazuh.device.extensions_disabled': 'Disabled',
+        'wazuh.device.extensions_permissions': 'Permissions',
+        'wazuh.device.extensions_col_browser': 'Browser',
+        'wazuh.device.extensions_col_name': 'Extension',
+        'wazuh.device.extensions_col_version': 'Version',
+        'wazuh.device.hotfixes_empty': 'No Windows updates recorded.',
+        'wazuh.device.hotfixes_windows_only': 'This only applies to Windows devices.',
+        'wazuh.device.files_empty': 'No files for this prefix.',
+        'wazuh.device.files_prefix': 'File path prefix',
+        'wazuh.device.files_prefix_hint': 'Only files whose path starts with this text are shown, for example /etc/ssh.',
+        'wazuh.device.files_col_path': 'Path',
+        'wazuh.device.files_col_size': 'Size',
+        'wazuh.device.files_col_owner': 'Owner',
+        'wazuh.device.files_col_permissions': 'Permissions',
+        'wazuh.device.files_col_mtime': 'Last changed',
+        'wazuh.device.files_col_hash': 'Hash (SHA-256)',
+        'wazuh.device.files_history': 'History of this file',
+        'wazuh.device.files_history_empty': 'No changes recorded for this file.',
+        'wazuh.device.files_history_unknown_actor': 'Wazuh did not record who did this.',
+        'wazuh.device.files_history_show': 'Show history',
+        'wazuh.device.files_history_action': 'Change',
+        'wazuh.device.files_history_reason': 'What changed',
+        'wazuh.device.files_history_user': 'User',
+        'wazuh.device.files_history_process': 'Program',
+        'wazuh.device.prev': 'Previous',
+        'wazuh.device.next': 'Next',
+        'wazuh.device.page': 'Page {0} of {1}',
+        'wazuh.device.list_empty': 'Nothing here yet.',
+        'wazuh.device.search_placeholder_extra': 'Search',
         'wazuh.device.learning': 'Learning phase: Wazuh is still collecting the first data. Changes are only reported after 24 hours.',
         'wazuh.device.no_inventory': 'No inventory data yet for this device. Check whether the agent is installed and running.',
         'wazuh.device.no_inventory_old': 'This agent is too old for Wazuh 5. Update the agent to see the device file.',
@@ -5201,7 +6138,36 @@ export const translations: Record<Language, Record<string, string>> = {
         'notifications.never': 'Nie',
         'notifications.active': 'Aktiv',
         'notifications.inactive': 'Inaktiv',
-        'notifications.error.invalid_ntfy_url': 'Die ntfy-Server-URL muss eine gültige http(s)-URL ohne Zugangsdaten sein.',
+                'notifications.weekly_report.title': 'Wochenbericht',
+        'notifications.weekly_report.desc': 'Ein kurzer Überblick einmal pro Woche, über die Kanäle oben. Standard: aus.',
+        'notifications.weekly_report.enabled': 'Wochenbericht senden',
+        'notifications.weekly_report.enabled_desc': 'Nur wenn Benachrichtigungen an sind und ein Kanal aktiviert ist.',
+        'notifications.weekly_report.weekday': 'Wochentag',
+        'notifications.weekly_report.weekday_0': 'Sonntag',
+        'notifications.weekly_report.weekday_1': 'Montag',
+        'notifications.weekly_report.weekday_2': 'Dienstag',
+        'notifications.weekly_report.weekday_3': 'Mittwoch',
+        'notifications.weekly_report.weekday_4': 'Donnerstag',
+        'notifications.weekly_report.weekday_5': 'Freitag',
+        'notifications.weekly_report.weekday_6': 'Samstag',
+        'notifications.weekly_report.hour': 'Uhrzeit',
+        'notifications.weekly_report.hour_desc': 'Uhrzeit im Tag, 0-23, in Europa/Berlin-Zeit.',
+        'notifications.weekly_report.timezone': 'Zeitzone: Europa/Berlin.',
+        'notifications.weekly_report.save': 'Wochenbericht speichern',
+        'notifications.weekly_report.saving': 'Speichern…',
+        'notifications.weekly_report.saved': 'Wochenbericht gespeichert.',
+        'notifications.weekly_report.save_failed': 'Die Wochenbericht-Einstellungen konnten nicht gespeichert werden.',
+        'notifications.weekly_report.preview': 'Vorschau',
+        'notifications.weekly_report.previewing': 'Vorschau wird geladen…',
+        'notifications.weekly_report.preview_failed': 'Die Vorschau konnte nicht geladen werden.',
+        'notifications.weekly_report.send_now': 'Jetzt senden',
+        'notifications.weekly_report.sending': 'Wird gesendet…',
+        'notifications.weekly_report.sent': 'Wochenbericht gesendet.',
+        'notifications.weekly_report.send_failed': 'Der Wochenbericht konnte nicht gesendet werden.',
+        'notifications.weekly_report.last_sent': 'Zuletzt gesendet für die Woche {0}.',
+        'notifications.weekly_report.never_sent': 'Noch nicht gesendet.',
+        'notifications.weekly_report.no_channels': 'Kein Kanal ist aktiv, es kann also nichts gesendet werden.',
+'notifications.error.invalid_ntfy_url': 'Die ntfy-Server-URL muss eine gültige http(s)-URL ohne Zugangsdaten sein.',
         'notifications.error.invalid_ntfy_topic': 'Das ntfy-Topic darf nur Buchstaben, Ziffern, - und _ enthalten (1–64 Zeichen).',
         'notifications.error.invalid_telegram_token': 'Der Bot-Token ist ungültig. Er hat die Form 123456789:AA…',
         'notifications.error.invalid_telegram_chat': 'Die Chat-ID muss eine Zahl oder @kanalname sein.',
@@ -6005,9 +6971,216 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.requirements_hint': 'Die Einrichtungsanleitung erklärt die Installation.',
         'wazuh.not_configured': 'Noch nicht verbunden',
         'wazuh.tab_overview': 'Übersicht',
+        'wazuh.tab_vulnerabilities': 'Schwachstellen',
+        'wazuh.tab_storage': 'Speicher',
         'wazuh.tab_add': 'Gerät hinzufügen',
         'wazuh.tab_monitoring': 'Überwachung',
         'wazuh.tab_connection': 'Verbindung',
+        'wazuh.devices.upgrade_unsupported': 'Für dieses System geht das Update nur am Gerät selbst.',
+        'wazuh.devices.groups_unavailable': 'Gruppen sind gerade nicht verfügbar.',
+        'wazuh.devices.outdated_unavailable': 'Der Update-Stand ist gerade nicht verfügbar.',
+        'wazuh.health.quiet_agents': '{0} aktive Geräte hatten seit 24 Stunden keine Meldung.',
+        'wazuh.error.locked_source': 'Diese Quelle ist in Wazuh eingebaut und kann nicht verändert werden.',
+        'wazuh.error.protected_integration': 'Diese Quelle schützt die Grundlagen. Bestätige zuerst die Warnung.',
+        'wazuh.error.count_changed': 'Die Vorschau-Anzahl hat sich geändert. Zeige die Vorschau erneut an.',
+        'wazuh.error.upgrade_unsupported': 'Für dieses System geht das Update nur am Gerät selbst.',
+        'wazuh.sources.protected_warning': '„{0}“ schützt die Grundlagen. Wer es abschaltet, kann wichtige Erkennungen blind machen. Wirklich abschalten?',
+        'wazuh.storage.family_rules': 'Regeln und Bedrohungsdaten',
+        'wazuh.storage.retention_current': 'Läuft gerade auf {0}; noch {1} Datenströme in der Warteschlange.',
+        'wazuh.storage.retention_failed': 'Aufbewahrung fehlgeschlagen: {0}',
+        'wazuh.storage.retention_skipped_disk': 'Übersprungen: die Platte ist über 90 % voll.',
+        'wazuh.tab_devices': 'Geräte verwalten',
+        'wazuh.tab_sources': 'Quellen',
+        'dashboard.status_wazuh_health': 'Zustand von Wazuh konnte nicht geprüft werden',
+        'dashboard.status_wazuh_health_down': 'Wazuh hat ein Zustandsproblem',
+        'security.incident_type.wazuhHealth': 'Wazuh: Zustandsproblem',
+        'security.incident_type.wazuhHealth_hint': 'Das gleiche Zustandsproblem von Wazuh kam in zwei Prüfungen hintereinander.',
+        'security.incident_type.containerLoop': 'Container startet ständig neu',
+        'security.incident_type.containerLoop_hint':
+            'Auf diesem Gerät startet ein Container immer wieder neu, etwa {0}-mal pro Stunde. Finde ihn mit docker ps -a und docker events. Das Dashboard startet oder stoppt keine Container.',
+        'security.incident_type.diskSpace': 'Speicherplatz fast voll',
+        'security.incident_type.diskSpace_hint':
+            'Ein Speicherbereich auf diesem Gerät ist zu {0} % voll. Räume auf dem Gerät auf. Der Vorfall wird unter 88 % wieder erledigt.',
+        'security.detail.perHour': 'Starts pro Stunde',
+        'security.detail.mount': 'Speicherbereich',
+        'security.detail.usedPercent': 'Belegt',
+        'security.detail.daysUntilFull': 'Voll in etwa',
+        'security.detail.topContainer': 'Häufigster Container',
+        'security.detail.topCount': 'Ereignisse dafür',
+        'security.detail.kind': 'Art',
+        'security.detail.containersKnown': 'Containername bekannt',
+        'security.detail.containers': 'Container',
+        'wazuh.ops.title': 'Betriebsprüfungen',
+        'wazuh.ops.unavailable': 'Gerade nicht verfügbar.',
+        'wazuh.ops.no_data': 'Noch keine Daten. Die Prüfung läuft alle fünf Minuten.',
+        'wazuh.ops.checked': 'Geprüft {0}.',
+        'wazuh.ops.feature.docker': 'Docker',
+        'wazuh.ops.feature.fileIntegrity': 'Dateiüberwachung',
+        'wazuh.ops.feature.inventory': 'Bestandserfassung',
+        'wazuh.ops.feature.rootkit': 'Rootkit-Prüfung',
+        'wazuh.ops.feature.configCheck': 'Konfigurationsprüfung',
+        'wazuh.ops.status.delivering': 'liefert Daten',
+        'wazuh.ops.status.silent': 'eingeschaltet, aber es kommt nichts an',
+        'wazuh.ops.status.unknown': 'nicht verfügbar',
+        'wazuh.ops.status.off': 'ausgeschaltet',
+        'wazuh.ops.status.not_applicable': 'Kein Docker auf diesem Gerät',
+        'wazuh.ops.reason.source_off': 'Die Quelle „docker“ ist in Wazuh ausgeschaltet.',
+        'wazuh.ops.reason.source_unknown': 'Es konnte nicht geprüft werden, ob die Quelle „docker“ eingeschaltet ist.',
+        'wazuh.ops.reason.python_module_missing': 'Das Python-Modul „docker“ fehlt wahrscheinlich auf dem Gerät.',
+        'wazuh.ops.reason.no_data': 'Eingeschaltet, aber in den letzten 24 Stunden kam nichts an.',
+        'wazuh.ops.reason.no_state': 'Von diesem Gerät liegt noch kein Bestand vor. Prüfe, ob der Agent aktuell ist und starte ihn neu.',
+        'wazuh.ops.reason.check_unavailable': 'Die Prüfung konnte nicht gelesen werden.',
+        'wazuh.ops.next.source_off': 'Schalte die Quelle hier ein und warte kurz.',
+        'wazuh.ops.next.python_module_missing': 'Installiere das Modul auf dem Gerät und starte dort den Agenten neu.',
+        'wazuh.ops.next.source_unknown': 'Prüfe die Quelle „docker“ unter Quellen.',
+        'wazuh.ops.next.no_data': 'Prüfe die Einstellung auf dem Gerät und warte kurz.',
+        'wazuh.ops.next.no_state': 'Prüfe die Einstellung auf dem Gerät und warte kurz.',
+        'wazuh.ops.next.check_unavailable': 'Prüfe es später noch einmal.',
+        'wazuh.ops.enable_docker_source': 'Quelle „docker“ einschalten',
+        'wazuh.ops.enable_docker_source_confirm': 'Quelle „docker“ in Wazuh einschalten? Dann werden Docker-Ereignisse aufgezeichnet.',
+        'wazuh.ops.enable_docker_source_done': 'Die Quelle „docker“ ist an.',
+        'wazuh.ops.enable_docker_source_failed': 'Die Quelle konnte nicht eingeschaltet werden.',
+        'wazuh.ops.copy': 'Kopieren',
+        'wazuh.ops.copy_command': 'Befehl kopieren',
+        'wazuh.ops.storage_title': 'Speicherplatz',
+        'wazuh.ops.storage_empty': 'Noch keine Speicher-Daten.',
+        'wazuh.ops.storage_warn': 'Fast voll',
+        'wazuh.ops.storage_network': 'Netzwerk-Speicher',
+        'wazuh.ops.storage_local': 'Lokaler Speicher',
+        'wazuh.ops.days_until_full': 'voll in etwa {0} Tagen',
+        'wazuh.ops.forecast_unknown': 'Prognose: noch zu wenig Daten',
+        'wazuh.ops.container_title': 'Container-Neustarts',
+        'wazuh.ops.container_active': 'Auf diesem Gerät startet ein Container immer wieder neu.',
+        'wazuh.ops.container_per_hour': 'etwa {0}-mal pro Stunde',
+        'wazuh.ops.container_top': 'Am häufigsten: {0}',
+        'wazuh.ops.container_unknown_top': 'Welcher Container? Führe das auf dem Gerät aus:',
+        'wazuh.ops.container_find_intro': 'So findest du den Container auf dem Gerät:',
+        'wazuh.ops.monitoring_title': 'Überwachung',
+        'wazuh.ops.monitoring_intro': 'Eingeschaltete Funktionen sollten jeden Tag Daten liefern.',
+        'wazuh.ops.overview_disk_line': '{0}: {1} ist zu {2} % voll',
+        'wazuh.ops.overview_container_line': '{0}: ein Container startet ständig neu (etwa {1}-mal pro Stunde)',
+        'wazuh.ops.overview_silent_line': '{0}: {1} ist eingeschaltet, aber es kommt nichts an',
+        'wazuh.device.tab_storage': 'Speicherplatz',
+        'wazuh.device.tab_monitoring': 'Überwachung',
+        'wazuh.todo.silent_monitoring': '{0}: {1} ist eingeschaltet, aber es kommt nichts an',
+        'wazuh.todo.silent_monitoring_how': 'Öffne das Gerät und prüfe die Überwachung unter Überwachung.',
+        'wazuh.error.invalid_agent_id': 'Die Gerätenummer ist nicht gültig.',
+        'wazuh.error.invalid_group': 'Der Gruppenname ist nicht gültig.',
+        'wazuh.error.manager_agent': 'Der Manager selbst kann hier nicht verändert werden.',
+        'wazuh.error.agent_not_found': 'Das Gerät wurde nicht gefunden.',
+        'wazuh.error.group_not_found': 'Die Gruppe wurde nicht gefunden.',
+        'wazuh.error.group_protected': 'Die Gruppe “default” kann nicht gelöscht werden.',
+        'wazuh.error.group_not_empty': 'Die Gruppe hat noch Geräte. Entferne sie zuerst.',
+        'wazuh.error.not_outdated': 'Das Gerät ist nicht veraltet.',
+        'wazuh.error.already_member': 'Das Gerät ist schon in dieser Gruppe.',
+        'wazuh.error.not_member': 'Das Gerät ist nicht in dieser Gruppe.',
+        'wazuh.error.group_exists': 'Eine Gruppe mit diesem Namen gibt es schon.',
+        'wazuh.error.not_supported': 'Wazuh akzeptiert diese Änderung für diese Quelle nicht.',
+        'wazuh.error.not_verified': 'Die Änderung konnte nicht geprüft werden. Prüfe die Quelle erneut.',
+        'wazuh.error.retention_running': 'Es läuft noch eine Löschung. Bitte später erneut versuchen.',
+        'wazuh.error.cancel_failed': 'Die Löschung konnte nicht abgebrochen werden. Sie läuft noch.',
+        'wazuh.error.invalid_retention': 'Wähle 30, 90, 180 oder 365 Tage.',
+        'wazuh.error.invalid_index': 'Dieser Index darf nicht gelöscht werden.',
+        'wazuh.error.disk_full': 'Die Platte ist dafür gerade zu voll.',
+        'wazuh.health.title': 'Zustand von Wazuh',
+        'wazuh.health.manager': 'Manager',
+        'wazuh.health.indexer': 'Indexer',
+        'wazuh.health.disk': 'Platz',
+        'wazuh.health.growth': 'Wachstum pro Tag',
+        'wazuh.health.growth_too_few': 'Noch zu wenig Daten',
+        'wazuh.health.days_until_full': 'Voll in etwa {0} Tagen',
+        'wazuh.health.rules': 'Regel-Updates',
+        'wazuh.health.rules_ok': 'Aktuell',
+        'wazuh.health.rules_behind': 'Regel-Updates sind zurück',
+        'wazuh.health.last_event': 'Letzte Meldung',
+        'wazuh.health.unavailable': 'nicht verfügbar',
+        'wazuh.health.state_ok': 'OK',
+        'wazuh.health.state_info': 'Hinweis',
+        'wazuh.health.state_warn': 'Warnung',
+        'wazuh.health.state_problem': 'Problem',
+        'wazuh.health.state_unknown': 'nicht verfügbar',
+        'wazuh.health.disk_used': '{0} von {1} belegt ({2} %)',
+        'wazuh.health.yellow_note': 'Gelb ist bei einem Indexer normal.',
+        'wazuh.health.checked': 'Geprüft {0}',
+        'wazuh.devices.title': 'Geräte verwalten',
+        'wazuh.devices.desc': 'Geräte neu starten, aktualisieren oder entfernen. Jede Änderung wird danach erneut geprüft.',
+        'wazuh.devices.restart': 'Neu starten',
+        'wazuh.devices.restart_confirm': 'Agent auf {0} neu starten? Das Gerät bleibt online, nur der Agent stoppt kurz.',
+        'wazuh.devices.restart_done': 'Agent neu gestartet.',
+        'wazuh.devices.upgrade': 'Aktualisieren',
+        'wazuh.devices.upgrade_confirm': 'Agent auf {0} auf die Manager-Version aktualisieren? Die Aktualisierung läuft im Hintergrund.',
+        'wazuh.devices.upgrade_started': 'Aktualisierung angestoßen',
+        'wazuh.devices.upgrade_waiting': 'Warte auf die neue Version …',
+        'wazuh.devices.upgrade_done': 'Das Gerät hat jetzt die neue Version.',
+        'wazuh.devices.outdated': 'Update verfügbar',
+        'wazuh.devices.remove': 'Entfernen',
+        'wazuh.devices.remove_confirm': '„{0}“ aus Wazuh entfernen? Das Gerät wird aus dem Manager gelöscht. Der Agent auf dem Gerät muss danach auch deinstalliert werden, sonst meldet er sich wieder an.',
+        'wazuh.devices.remove_type_hint': 'Zum Bestätigen den Gerätenamen eintippen: {0}',
+        'wazuh.devices.remove_uninstall': 'Danach den Agenten auf dem Gerät auch deinstallieren (Debian/Ubuntu: dpkg -r wazuh-agent).',
+        'wazuh.devices.remove_done': 'Gerät entfernt.',
+        'wazuh.devices.groups_title': 'Gruppen',
+        'wazuh.devices.groups_desc': 'Geräte können in mehreren Gruppen sein. Die Überwachungseinstellungen aller Gruppen werden kombiniert.',
+        'wazuh.devices.create_group': 'Gruppe erstellen',
+        'wazuh.devices.create_group_hint': 'Name, zum Beispiel “server”. Nur Buchstaben, Zahlen und - _ . sind erlaubt.',
+        'wazuh.devices.delete_group': 'Gruppe löschen',
+        'wazuh.devices.delete_group_confirm': 'Gruppe {0} löschen? Sie muss vorher leer sein.',
+        'wazuh.devices.delete_group_type_hint': 'Zum Bestätigen den Gruppennamen eintippen: {0}',
+        'wazuh.devices.add_to_group': 'Gruppe hinzufügen',
+        'wazuh.devices.remove_from_group': 'Aus Gruppe entfernen',
+        'wazuh.devices.multi_group_note': 'Dieses Gerät ist in mehreren Gruppen. Die Einstellungen werden kombiniert.',
+        'wazuh.devices.loading': 'Geräte werden geladen …',
+        'wazuh.devices.no_devices': 'Noch keine Geräte.',
+        'wazuh.devices.prev': 'Zurück',
+        'wazuh.devices.next': 'Weiter',
+        'wazuh.devices.page': 'Seite {0} von {1}',
+        'wazuh.devices.version': 'Version',
+        'wazuh.devices.group': 'Gruppe',
+        'wazuh.devices.load_failed': 'Geräte konnten nicht geladen werden.',
+        'wazuh.sources.title': 'Quellen',
+        'wazuh.sources.desc': 'Quellen an- oder abschalten. Eine Quelle braucht zusätzlich die Erfassung der Logdatei auf dem Gerät — dafür zeigt die Anleitung den nötigen <localfile>-Block.',
+        'wazuh.sources.suggested': 'Empfohlen',
+        'wazuh.sources.search_placeholder': 'Alle Quellen suchen …',
+        'wazuh.sources.search_hint': 'Die übrigen Quellen erscheinen erst, wenn du suchst.',
+        'wazuh.sources.locked': 'In Wazuh eingebaut — gesperrt',
+        'wazuh.sources.needs_localfile': 'Die Logdatei muss auch auf dem Gerät erfasst werden.',
+        'wazuh.sources.docs_link': 'Welcher <localfile>-Block nötig ist',
+        'wazuh.sources.enabled': 'An',
+        'wazuh.sources.disabled': 'Aus',
+        'wazuh.sources.toggle_failed': 'Die Quelle konnte nicht verändert werden.',
+        'wazuh.sources.load_failed': 'Quellen konnten nicht geladen werden.',
+        'wazuh.sources.no_results': 'Keine Quelle gefunden.',
+        'wazuh.sources.category': 'Kategorie',
+        'wazuh.sources.pending': 'Übernommen, Wazuh lädt noch neu',
+        'wazuh.storage.title': 'Speicher',
+        'wazuh.storage.desc': 'So viel Platz nehmen die Daten. Alte Daten von Wazuh 4.x lassen sich löschen. Wazuh verwaltet den Speicher selbst; diese Regel löscht nur alte Funde.',
+        'wazuh.storage.family_findings': 'Funde',
+        'wazuh.storage.family_events': 'Ereignisse',
+        'wazuh.storage.family_inventories': 'Bestände',
+        'wazuh.storage.family_old': 'Alte Daten (4.x)',
+        'wazuh.storage.family_other': 'Sonstiges',
+        'wazuh.storage.total': 'Gesamt',
+        'wazuh.storage.old_title': 'Alte Daten von Wazuh 4.x',
+        'wazuh.storage.old_none': 'Keine alten 4.x-Daten.',
+        'wazuh.storage.delete_old': 'Löschen',
+        'wazuh.storage.delete_confirm': 'Index {0} ({1}) löschen? Das geht nicht rückgängig.',
+        'wazuh.storage.delete_type_hint': 'Zum Bestätigen „{0}“ eintippen.',
+        'wazuh.storage.delete_done': 'Index gelöscht.',
+        'wazuh.storage.retention_still_running': 'Es läuft noch eine Löschung auf {0}.',
+        'wazuh.storage.retention_partial': 'Eine Löschung war nur teilweise erfolgreich.',
+        'wazuh.storage.retention_title': 'Funde löschen, die älter sind als',
+        'wazuh.storage.retention_desc': 'Funde älter als das gewählte Alter werden einmal am Tag gelöscht. Der Platz wird nur nach und nach frei.',
+        'wazuh.storage.retention_days': 'Älter als',
+        'wazuh.storage.retention_preview': 'Anzahl anzeigen',
+        'wazuh.storage.retention_preview_count': '{0} Funde würden gelöscht.',
+        'wazuh.storage.retention_saved': 'Aufbewahrung gespeichert.',
+        'wazuh.storage.retention_never': 'Noch nicht gelaufen.',
+        'wazuh.storage.retention_last_run': 'Zuletzt gelaufen: {0}',
+        'wazuh.storage.retention_disk_note': 'Wird übersprungen, solange die Platte über 90 % voll ist.',
+        'wazuh.storage.load_failed': 'Speicher konnte nicht geladen werden.',
+        'wazuh.storage.unavailable': 'nicht verfügbar',
+        'wazuh.features.group': 'Gruppe',
+        'wazuh.features.group_hint': 'Die Schalter gelten nur für diese Gruppe. “default” steht zuerst.',
+        'wazuh.features.multi_group': 'Geräte in mehreren Gruppen kombinieren die Einstellungen aller Gruppen.',
         'wazuh.load_failed': 'Wazuh konnte nicht geladen werden.',
         'wazuh.save_failed': 'Speichern hat nicht geklappt.',
         'wazuh.save': 'Speichern',
@@ -6121,6 +7294,9 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.overview.manager': 'Manager',
         'wazuh.overview.indexer': 'Indexer',
         'wazuh.overview.ok': 'ok',
+        'wazuh.overview.self_ok': 'Wazuh selbst: alles in Ordnung.',
+        'wazuh.overview.self_problems': 'Wazuh selbst: Probleme bei {0}.',
+        'wazuh.overview.self_details': 'Details',
         'wazuh.overview.indexer_off': 'nicht eingerichtet',
         'wazuh.overview.devices': 'Geräte',
         'wazuh.overview.no_devices': 'Noch kein Gerät hat einen Agenten. Füge eins unter „Gerät hinzufügen“ hinzu.',
@@ -6198,7 +7374,15 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.features.never_written': 'Noch nicht gespeichert.',
         'wazuh.features.ignore_title': 'Ordner nicht überwachen',
         'wazuh.features.ignore_hint':
-            'Gilt für alle Geräte. Schon erfasste Meldungen bleiben sichtbar.',
+            'Gilt nur für diese Gruppe. Schon erfasste Meldungen bleiben sichtbar.',
+        'wazuh.features.ignore_warning':
+            'Dateiänderungen in diesen Ordnern meldet Wazuh dann nicht mehr, auch keine von einem Angreifer.',
+        'wazuh.features.top_folders': 'Ordner mit den meisten Meldungen anzeigen',
+        'wazuh.features.top_folders_loading': 'Ordner werden geladen …',
+        'wazuh.features.top_folders_empty': 'Keine Dateimeldungen in den letzten 24 Stunden.',
+        'wazuh.features.top_folders_load_failed': 'Die Ordner konnten nicht geladen werden.',
+        'wazuh.features.top_folders_add': 'Ordner hinzufügen',
+        'wazuh.features.top_folders_added': 'Ordner hinzugefügt. Er gilt erst nach „Überwachung speichern“.',
         'wazuh.features.ignore_empty': 'Noch keine Ordner ausgeschlossen.',
         'wazuh.features.ignore_placeholder': '/mnt/volumes/docker_data',
         'wazuh.features.ignore_add': 'Ordner hinzufügen',
@@ -6212,7 +7396,10 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.todo.update_kernel': 'Kernel auf {0} aktualisieren ({1} Einträge).',
         'wazuh.todo.update_kernel_how':
             'Installiere die Updates, starte neu und entferne danach nicht benutzte alte Kernel. Behalte einen alten Kernel als Fallback und entferne den laufenden nie.',
-        'wazuh.todo.update_kernel_detail': 'Läuft gerade: {0}. Nicht in Benutzung: {1}.',
+        'wazuh.todo.update_kernel_detail': 'Läuft gerade: {0}.',
+        'wazuh.todo.update_kernel_old': 'Alte Kernel, die wegkönnen: {0}.',
+        'wazuh.todo.update_kernel_newer': 'Neuerer Kernel wartet auf Neustart: {0}.',
+        'wazuh.todo.update_kernel_other': 'Andere Kernel-Reihe, von Hand prüfen: {0}.',
         'wazuh.todo.update_packages': '{0} Programme auf {1} aktualisieren: {2}.',
         'wazuh.todo.update_packages_one': '1 Programm auf {1} aktualisieren: {2}.',
         'wazuh.todo.check_finding': '„{0}“ auf {1} prüfen ({2}-mal).',
@@ -6225,6 +7412,62 @@ export const translations: Record<Language, Record<string, string>> = {
             'Aktualisiere ihn, wenn es möglich ist; auf OPNsense warte auf das Plugin-Update.',
         'wazuh.todo.at_least': 'mindestens {0}',
         'wazuh.todo.view': 'Ansehen',
+        'wazuh.vuln.title': 'Schwachstellen',
+        'wazuh.vuln.unavailable': 'Daten zu Schwachstellen sind gerade nicht verfügbar.',
+        'wazuh.vuln.empty': 'Gerade sind keine Schwachstellen bekannt.',
+        'wazuh.vuln.empty_tasks': 'Alle bekannten Schwachstellen hast du unten akzeptiert.',
+        'wazuh.vuln.total': '{0} Schwachstellen insgesamt, {1} Aufgaben.',
+        'wazuh.vuln.incomplete': 'Die Liste ist vielleicht nicht vollständig.',
+        'wazuh.vuln.unrated': 'Nicht bewertet',
+        'wazuh.vuln.on_device': 'auf {0}',
+        'wazuh.vuln.and_more': 'und {0} weitere',
+        'wazuh.vuln.fix_available': 'Aktualisierung verfügbar: behoben in {0}.',
+        'wazuh.vuln.fix_available_no_version': 'Aktualisierung verfügbar.',
+        'wazuh.vuln.no_fix': 'Noch keine Lösung.',
+        'wazuh.vuln.fix_unknown': 'Lösung unbekannt.',
+        'wazuh.vuln.needs_pro': 'Braucht Ubuntu Pro.',
+        'wazuh.vuln.score': 'Wert {0}',
+        'wazuh.vuln.running_kernel': 'Läuft gerade: {0}',
+        'wazuh.vuln.unused_kernels': 'Nicht in Benutzung: {0}',
+        'wazuh.vuln.kernel_remove': 'Alte Kernel auf {0} entfernen',
+        'wazuh.vuln.kernel_update': 'Kernel auf {0} aktualisieren und neu starten',
+        'wazuh.vuln.kernel_reboot': 'Auf {0} neu starten, damit der neue Kernel läuft',
+        'wazuh.vuln.step_remove_old': 'Alte Kernel entfernen: {0}',
+        'wazuh.vuln.step_reboot_newer': 'Neu starten, damit der neue Kernel {0} läuft',
+        'wazuh.vuln.step_other_flavour': '{0} gehört zu einer anderen Kernel-Reihe, von Hand prüfen',
+        'wazuh.vuln.step_unknown_running': 'Laufender Kernel unbekannt – vor dem Entfernen von Hand prüfen',
+        'wazuh.vuln.step_restart_after_update': 'Nach der Aktualisierung neu starten',
+        'wazuh.vuln.hint_zypper': 'SUSE/openSUSE: zypper verwenden – kein Befehl in dieser Übersicht',
+        'wazuh.vuln.under_evaluation': 'wird noch bewertet',
+        'wazuh.vuln.accept_risk': 'Risiko akzeptieren',
+        'wazuh.vuln.accept_title': 'Risiko akzeptieren?',
+        'wazuh.vuln.accept_confirm': 'Risiko akzeptieren',
+        'wazuh.vuln.accept_intro': 'Risiko für „{0}“ auf {1} akzeptieren?',
+        'wazuh.vuln.accept_consequence': 'Die Aufgabe verschwindet dann aus der Liste. Die Schwachstelle bleibt in Wazuh und wird nicht behoben.',
+        'wazuh.vuln.accept_new_cve': 'Eine neue Schwachstelle (CVE) für dieses Programm lässt die Aufgabe wieder erscheinen.',
+        'wazuh.vuln.accept_reason': 'Grund',
+        'wazuh.vuln.accept_days': 'Gültig für',
+        'wazuh.vuln.days_30': '30 Tage',
+        'wazuh.vuln.days_90': '90 Tage',
+        'wazuh.vuln.days_180': '180 Tage',
+        'wazuh.vuln.accept_saved': 'Risiko akzeptiert.',
+        'wazuh.vuln.accept_failed': 'Das Risiko konnte nicht gespeichert werden.',
+        'wazuh.vuln.accept_remove': 'Akzeptanz entfernen',
+        'wazuh.vuln.accept_remove_title': 'Akzeptanz entfernen?',
+        'wazuh.vuln.accept_remove_confirm': 'Entfernen',
+        'wazuh.vuln.accept_remove_intro': 'Die Aufgabe für „{0}“ erscheint dann wieder in der Liste.',
+        'wazuh.vuln.accept_removed': 'Akzeptanz entfernt.',
+        'wazuh.vuln.accepted_title': 'Akzeptierte Risiken',
+        'wazuh.vuln.accepted_until': 'gültig bis {0}',
+        'wazuh.vuln.critical_accepted_title': 'Kritische akzeptierte Risiken (bleiben sichtbar)',
+        'wazuh.vuln.completed_title': 'Erledigt in den letzten 30 Tagen',
+        'wazuh.vuln.completed_on': 'erledigt am {0}',
+        'wazuh.vuln.copy': 'Kopieren',
+        'wazuh.vuln.copy_failed': 'Konnte nicht kopieren.',
+        'wazuh.vuln.no_command': 'Kein Befehl für diesen Gerätetyp.',
+        'wazuh.vuln.previous': 'Zurück',
+        'wazuh.vuln.next': 'Weiter',
+        'wazuh.vuln.page': 'Seite {0} von {1}',
         'wazuh.groups.title': 'Meldungen der letzten 7 Tage',
         'wazuh.groups.empty': 'Keine wichtigen Funde in den letzten 7 Tagen.',
         'wazuh.groups.show_all': 'Alle anzeigen',
@@ -6239,12 +7482,176 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.groups.first_seen': 'Zuerst gesehen',
         'wazuh.groups.examples': 'Beispiele',
         'wazuh.groups.device': 'Gerät',
+        'wazuh.context.loading': 'Details werden geladen …',
+        'wazuh.context.unavailable': 'Nicht verfügbar.',
+        'wazuh.context.what_happened': 'Was genau passiert ist',
+        'wazuh.context.assessment': 'Einschätzung',
+        'wazuh.context.assessment_harmless': 'Wahrscheinlich harmlos',
+        'wazuh.context.assessment_review': 'Bitte prüfen',
+        'wazuh.context.assessment_unclear': 'Nicht eindeutig',
+        'wazuh.context.assessment_docker_reason': 'Docker startet oder beendet einen Container. Deshalb hat sich diese Netzwerkkarte geändert.',
+        'wazuh.context.assessment_sniffer_reason': 'Es lief ein Programm, das Netzwerkverkehr mitliest. Prüfe, ob du es gestartet hast.',
+        'wazuh.context.assessment_physical_reason': 'Das ist eine echte Netzwerkkarte, keine Docker-Karte. Prüfe, wer sie geändert hat.',
+        'wazuh.context.assessment_unknown_reason': 'Es gibt zu wenig Informationen für eine klare Einschätzung.',
+        'wazuh.context.assessment_note': 'Das ist nur ein Hinweis. Es ändert weder die Stufe noch eine Benachrichtigung.',
+        'wazuh.context.program': 'Programm',
+        'wazuh.context.program_from_system': 'aus dem zugehörigen Systemeintrag',
+        'wazuh.context.process_number': 'Prozessnummer',
+        'wazuh.context.started_by': 'Gestartet von',
+        'wazuh.context.started_by_number': 'Gestartet von Prozessnummer {0}',
+        'wazuh.context.user': 'Benutzer',
+        'wazuh.context.interface': 'Netzwerkkarte',
+        'wazuh.context.file': 'Datei',
+        'wazuh.context.address': 'Adresse',
+        'wazuh.context.outcome': 'Ergebnis',
+        'wazuh.context.action': 'Aktion',
+        'wazuh.context.wazuh_says': 'Was Wazuh dazu schreibt',
+        'wazuh.context.no_details': 'Für diese Meldung hat Wazuh keine weiteren Angaben erfasst.',
+        'wazuh.context.how_often': 'Wie oft',
+        'wazuh.context.first_seen': 'Zuerst gesehen',
+        'wazuh.context.last_seen': 'Zuletzt gesehen',
+        'wazuh.context.chart_title': 'Meldungen über die Zeit',
+        'wazuh.context.other_devices': 'Auch auf anderen Geräten',
+        'wazuh.context.other_devices_none': 'Nur auf diesem Gerät.',
+        'wazuh.context.hidden_noise': '{0} gleiche Meldungen wurden als bekanntes Rauschen ausgeblendet.',
+        'wazuh.context.hidden_noise_one': '1 gleiche Meldung wurde als bekanntes Rauschen ausgeblendet.',
+        'wazuh.context.hidden_noise_capped': 'Mindestens {0} gleiche Meldungen wurden als bekanntes Rauschen ausgeblendet.',
+        'wazuh.context.single_messages': 'Einzelne Meldungen',
+        'wazuh.context.load_more': 'Weitere laden',
+        'wazuh.context.no_more': 'Keine weiteren Meldungen.',
+        'wazuh.context.surrounding': 'Was sonst zu der Zeit war',
+        'wazuh.context.surrounding_none': 'Zu dieser Zeit wurde nichts anderes erfasst.',
+        'wazuh.context.logins': 'Anmeldungen zu dieser Zeit',
+        'wazuh.context.logins_none': 'Zu dieser Zeit gab es keine Anmeldungen.',
+        'wazuh.context.open_search': 'In der Suche öffnen',
+        'wazuh.context.open_device': 'Geräteakte öffnen',
+        'wazuh.context.detail_loading': 'Meldung wird geladen …',
+        'wazuh.context.detail_unavailable': 'Diese Meldung ist nicht verfügbar.',
+        'wazuh.context.no_single': 'Keine Meldungen in diesem Zeitraum.',
+        'wazuh.context.no_other': 'Für andere Geräte nicht verfügbar.',
+        'wazuh.context.outcome_success': 'erfolgreich',
+        'wazuh.context.outcome_failure': 'fehlgeschlagen',
+        'wazuh.context.local': 'vor Ort',
         'wazuh.device.tab_overview': 'Überblick',
         'wazuh.device.tab_ports': 'Offene Ports',
         'wazuh.device.tab_logins': 'Anmeldungen',
         'wazuh.device.tab_users': 'Benutzer',
         'wazuh.device.tab_software': 'Programme & Dienste',
         'wazuh.device.tab_security': 'Sicherheit',
+        'nav.wazuh_search': 'Funde suchen',
+        'wazuh.search.link': 'Alle Funde durchsuchen',
+        'wazuh.search.title': 'Alle Funde durchsuchen',
+        'wazuh.search.subtitle': 'Alle Funde in Wazuh, neueste zuerst. Filter für Benutzer, Adresse und Freitext bleiben auf dieser Seite und werden nicht im Link gespeichert.',
+        'wazuh.search.desc': 'Mit den Filtern machst du die Suche enger. Eine Adresse kann genau eine Adresse oder ein Bereich wie 192.168.1.0/24 sein. Ein Dateipfad findet nur Treffer, die so anfangen.',
+        'wazuh.search.agent': 'Gerät',
+        'wazuh.search.agent_all': 'Alle Geräte',
+        'wazuh.search.range': 'Zeitraum',
+        'wazuh.search.range_1h': 'Letzte Stunde',
+        'wazuh.search.range_24h': 'Letzte 24 Stunden',
+        'wazuh.search.range_7d': 'Letzte 7 Tage',
+        'wazuh.search.range_30d': 'Letzte 30 Tage',
+        'wazuh.search.range_custom': 'Eigener Zeitraum',
+        'wazuh.search.from': 'Von',
+        'wazuh.search.to': 'Bis',
+        'wazuh.search.range_hint': 'Eigene Zeiträume gehen bis 90 Tage.',
+        'wazuh.search.level': 'Stufe',
+        'wazuh.search.level_all': 'Alle Stufen',
+        'wazuh.search.integration': 'Integration',
+        'wazuh.search.rule_title': 'Regeltitel',
+        'wazuh.search.user': 'Benutzer',
+        'wazuh.search.user_hint': 'Wird nicht im Link gespeichert (Privatsphäre).',
+        'wazuh.search.ip': 'Adresse',
+        'wazuh.search.ip_source': 'Quelladresse',
+        'wazuh.search.ip_destination': 'Zieladresse',
+        'wazuh.search.ip_hint': 'Genau eine Adresse oder ein Bereich, zum Beispiel 192.168.1.0/24.',
+        'wazuh.search.file_path': 'Dateipfad',
+        'wazuh.search.process': 'Programm',
+        'wazuh.search.text': 'Freitext',
+        'wazuh.search.text_hint': 'Sucht in Titeln, Gründen, Benutzern, Programmen und Dateipfaden. Bis zu 5 Wörter, jedes mindestens 3 Zeichen, innerhalb von 7 Tagen.',
+        'wazuh.search.text_too_short': 'Jedes Wort im Freitext braucht mindestens 3 Zeichen.',
+        'wazuh.search.text_range_too_large': 'Die Freitextsuche funktioniert nur innerhalb von 7 Tagen. Wähle einen kürzeren Zeitraum.',
+        'wazuh.search.apply': 'Suchen',
+        'wazuh.search.reset': 'Zurücksetzen',
+        'wazuh.search.export': 'Als CSV exportieren',
+        'wazuh.search.export_note': 'Exportiert den aktuellen Filter, höchstens 5.000 Zeilen.',
+        'wazuh.search.results': '{0} Funde',
+        'wazuh.search.over_total': 'über {0} Funde',
+        'wazuh.search.empty': 'Keine Funde für diesen Filter.',
+        'wazuh.search.load_failed': 'Die Suche konnte nicht geladen werden.',
+        'wazuh.search.invalid': 'Der Filter ist nicht gültig. Prüfe die Adresse und den Zeitraum.',
+        'wazuh.search.prev': 'Zurück',
+        'wazuh.search.next': 'Weiter',
+        'wazuh.search.chart_title': 'Funde über die Zeit',
+        'wazuh.search.chart_unavailable': 'Das Diagramm ist nicht verfügbar.',
+        'wazuh.search.detail': 'Details',
+        'wazuh.search.detail_original': 'Originalmeldung',
+        'wazuh.search.detail_fields': 'Alle Felder',
+        'wazuh.search.detail_wazuh_says': 'Was Wazuh dazu schreibt',
+        'wazuh.search.detail_no_fields': 'Keine Felder verfügbar.',
+        'wazuh.search.close': 'Schließen',
+        'wazuh.search.back': 'Zurück zu den Treffern',
+        'wazuh.search.to_wazuh': 'Zurück zu Wazuh',
+        'wazuh.search.detail_load_failed': 'Diese Meldung konnte nicht geladen werden.',
+        'wazuh.search.more_filters': 'Mehr Filter',
+        'wazuh.search.fewer_filters': 'Weniger Filter',
+        'wazuh.search.not_found': 'Dieser Fund ist nicht mehr verfügbar.',
+        'wazuh.device.tab_processes': 'Laufende Programme',
+        'wazuh.device.tab_network': 'Netzwerk',
+        'wazuh.device.tab_extensions': 'Browser-Erweiterungen',
+        'wazuh.device.tab_files': 'Dateien',
+        'wazuh.device.tab_hotfixes': 'Windows-Updates',
+        'wazuh.device.processes_empty': 'Keine Programme laufen.',
+        'wazuh.device.processes_masked': 'Passwörter und Schlüssel in Befehlszeilen sind ausgeblendet.',
+        'wazuh.device.processes_col_name': 'Programm',
+        'wazuh.device.processes_col_pid': 'PID',
+        'wazuh.device.processes_col_parent': 'Eltern-PID',
+        'wazuh.device.processes_col_command': 'Befehlszeile',
+        'wazuh.device.processes_col_start': 'Gestartet',
+        'wazuh.device.network_empty': 'Keine Netzwerkschnittstellen.',
+        'wazuh.device.network_docker': '{0} Docker-Schnittstellen',
+        'wazuh.device.network_col_name': 'Schnittstelle',
+        'wazuh.device.network_col_state': 'Zustand',
+        'wazuh.device.network_col_type': 'Typ',
+        'wazuh.device.network_col_mtu': 'MTU',
+        'wazuh.device.network_col_mac': 'MAC',
+        'wazuh.device.network_col_ip': 'Adresse',
+        'wazuh.device.network_col_netmask': 'Netzmaske',
+        'wazuh.device.network_col_ingress': 'Eingehend',
+        'wazuh.device.network_col_egress': 'Ausgehend',
+        'wazuh.device.network_col_errors': 'Fehler',
+        'wazuh.device.network_col_drops': 'Verworfen',
+        'wazuh.device.extensions_empty': 'Keine Browser-Erweiterungen.',
+        'wazuh.device.extensions_not_store': 'Nicht aus dem Store',
+        'wazuh.device.extensions_enabled': 'Aktiv',
+        'wazuh.device.extensions_disabled': 'Deaktiviert',
+        'wazuh.device.extensions_permissions': 'Berechtigungen',
+        'wazuh.device.extensions_col_browser': 'Browser',
+        'wazuh.device.extensions_col_name': 'Erweiterung',
+        'wazuh.device.extensions_col_version': 'Version',
+        'wazuh.device.hotfixes_empty': 'Keine Windows-Updates erfasst.',
+        'wazuh.device.hotfixes_windows_only': 'Das gilt nur für Windows-Geräte.',
+        'wazuh.device.files_empty': 'Keine Dateien für diesen Anfang.',
+        'wazuh.device.files_prefix': 'Anfang des Dateipfads',
+        'wazuh.device.files_prefix_hint': 'Es werden nur Dateien gezeigt, deren Pfad so anfängt, zum Beispiel /etc/ssh.',
+        'wazuh.device.files_col_path': 'Pfad',
+        'wazuh.device.files_col_size': 'Größe',
+        'wazuh.device.files_col_owner': 'Besitzer',
+        'wazuh.device.files_col_permissions': 'Rechte',
+        'wazuh.device.files_col_mtime': 'Zuletzt geändert',
+        'wazuh.device.files_col_hash': 'Hash (SHA-256)',
+        'wazuh.device.files_history': 'Verlauf dieser Datei',
+        'wazuh.device.files_history_empty': 'Keine Änderungen für diese Datei erfasst.',
+        'wazuh.device.files_history_unknown_actor': 'Wazuh hat nicht erfasst, wer das war',
+        'wazuh.device.files_history_show': 'Verlauf zeigen',
+        'wazuh.device.files_history_action': 'Änderung',
+        'wazuh.device.files_history_reason': 'Was sich geändert hat',
+        'wazuh.device.files_history_user': 'Benutzer',
+        'wazuh.device.files_history_process': 'Programm',
+        'wazuh.device.prev': 'Zurück',
+        'wazuh.device.next': 'Weiter',
+        'wazuh.device.page': 'Seite {0} von {1}',
+        'wazuh.device.list_empty': 'Hier ist noch nichts.',
+        'wazuh.device.search_placeholder_extra': 'Suchen',
         'wazuh.device.learning': 'Lernphase: Wazuh sammelt noch die ersten Daten. Änderungen werden erst nach 24 Stunden gemeldet.',
         'wazuh.device.no_inventory': 'Für dieses Gerät gibt es noch keine Bestandsdaten. Prüfe, ob der Agent installiert und gestartet ist.',
         'wazuh.device.no_inventory_old': 'Dieser Agent ist zu alt für Wazuh 5. Aktualisiere den Agenten, um die Geräteakte zu sehen.',

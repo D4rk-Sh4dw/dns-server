@@ -44,6 +44,7 @@ const INITIAL_STATUS_INPUT: OverviewStatusInput = {
     wazuhConfigured: false,
     wazuhReachable: null,
     wazuhRedDevices: null,
+    wazuhHealthProblem: null,
 };
 
 export function useOverviewData() {
@@ -74,6 +75,7 @@ export function useOverviewData() {
             const results: OverviewFetchResults = { adguard, technitium, security, devices, wazuhConfig };
             if (wazuhConfig.status !== null && wazuhConfig.status >= 200 && wazuhConfig.status < 300 && wazuhIsConfigured(wazuhConfig)) {
                 results.wazuhOverview = await fetchStatus('/api/wazuh/overview');
+                results.wazuhHealth = await fetchStatus('/api/wazuh/health');
             }
 
             const statusInput = buildOverviewStatusInput(results);

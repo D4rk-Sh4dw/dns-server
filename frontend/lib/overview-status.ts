@@ -29,6 +29,8 @@ export interface OverviewStatusInput {
     wazuhReachable: boolean | null;
     /** Red Wazuh devices; only evaluated when wazuhReachable is true. */
     wazuhRedDevices: number | null;
+    /** Wazuh health problem; null = health could not be checked. Omitted = not fetched. */
+    wazuhHealthProblem?: boolean | null;
 }
 
 export type OverviewIssueId =
@@ -39,7 +41,8 @@ export type OverviewIssueId =
     | 'mediumIncidents'
     | 'devices'
     | 'wazuh'
-    | 'wazuhDevices';
+    | 'wazuhDevices'
+    | 'wazuhHealth';
 
 export interface OverviewIssue {
     id: OverviewIssueId;
@@ -71,6 +74,7 @@ const HREFS: Record<OverviewIssueId, string> = {
     devices: '/devices',
     wazuh: '/wazuh',
     wazuhDevices: '/wazuh',
+    wazuhHealth: '/wazuh',
 };
 
 function finiteCount(value: number | null): number | null {
@@ -139,6 +143,18 @@ export function evaluateOverviewStatus(input: OverviewStatusInput): OverviewStat
                 ...(red ? { count: red } : {}),
             });
         }
+        if (input.wazuhHealthProblem !== undefined) {
+            checks.push({
+                id: 'wazuhHealth',
+                state:
+                    input.wazuhHealthProblem === null
+                        ? 'unknown'
+                        : input.wazuhHealthProblem
+                          ? 'problem'
+                          : 'ok',
+                href: HREFS.wazuhHealth,
+            });
+        }
     }
 
     const rank = (state: OverviewCheckState) => (state === 'problem' ? 0 : state === 'notice' ? 1 : 2);
@@ -177,6 +193,8 @@ export interface OverviewFetchResults {
     wazuhConfig: HttpResult;
     /** Only present when the config said Wazuh is configured. */
     wazuhOverview?: HttpResult;
+    /** Only present when the config said Wazuh is configured. */
+    wazuhHealth?: HttpResult;
 }
 
 type Classification = 'ok' | 'problem' | 'unknown';
@@ -252,6 +270,7 @@ export function buildOverviewStatusInput(results: OverviewFetchResults): Overvie
     let wazuhConfigured = false;
     let wazuhReachable: boolean | null = null;
     let wazuhRedDevices: number | null = null;
+    let wazuhHealthProblem: boolean | null | undefined;
     const wazuhConfigClass = classify(results.wazuhConfig);
     if (wazuhConfigClass !== 'ok') {
         wazuhConfigured = true;
@@ -267,6 +286,15 @@ export function buildOverviewStatusInput(results: OverviewFetchResults): Overvie
             wazuhReachable = managerOk && indexerOk;
             wazuhRedDevices = countRedAgents(overview.data);
         }
+        const health = results.wazuhHealth;
+        if (health) {
+            if (classify(health) === 'ok' && health.data) {
+                const problems = health.data.problems;
+                wazuhHealthProblem = Array.isArray(problems) ? problems.length > 0 : null;
+            } else {
+                wazuhHealthProblem = null;
+            }
+        }
     }
 
     return {
@@ -279,6 +307,7 @@ export function buildOverviewStatusInput(results: OverviewFetchResults): Overvie
         wazuhConfigured,
         wazuhReachable,
         wazuhRedDevices,
+        ...(wazuhHealthProblem !== undefined ? { wazuhHealthProblem } : {}),
     };
 }
 

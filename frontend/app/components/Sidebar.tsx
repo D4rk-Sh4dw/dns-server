@@ -30,13 +30,14 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslation } from '@/lib/i18n-context';
 import { countNewDevices } from '@/lib/overview-status';
-import { isNavActive, SIDEBAR_NAV_GROUPS, type SidebarNavItem } from '@/lib/sidebar-nav';
+import { isNavActiveExclusive as isNavActive, SIDEBAR_NAV_GROUPS, type SidebarNavItem } from '@/lib/sidebar-nav';
 
 const ICONS: Record<string, LucideIcon> = {
     '/': LayoutDashboard,
     '/security': ShieldAlert,
     '/devices': MonitorSmartphone,
     '/wazuh': ShieldCheck,
+    '/wazuh/search': Search,
     '/exposure': Radar,
     '/sensors': Bug,
     '/logs': FileText,

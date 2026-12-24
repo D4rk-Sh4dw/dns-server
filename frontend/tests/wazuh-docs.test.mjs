@@ -48,6 +48,32 @@ test('the three levels and the indexer rights for exceptions are documented', ()
     assert.ok(docs.includes('wazuh-threatintel-filters'));
 });
 
+test('storage docs use the date confirmation and a fixed cutoff', () => {
+    assert.ok(docs.includes('2026.01.02'));
+    assert.ok(docs.includes('epoch_millis'));
+    assert.ok(docs.includes('festen Cutoff'));
+    assert.ok(!docs.includes('„löschen“ eintippen'));
+});
+
+test('sources docs describe the pending toggle answer', () => {
+    assert.ok(docs.includes('Übernommen, Wazuh lädt noch neu'));
+    assert.ok(docs.includes('20 Sekunden'));
+});
+
+test('finding context docs describe the blocks, assessment and sequence noise', () => {
+    assert.ok(docs.includes('## 18. Funddetails direkt an der Meldung'));
+    assert.ok(docs.includes('/api/wazuh/findings/context'));
+    assert.ok(docs.includes('Was genau passiert ist'));
+    assert.ok(docs.includes('Einschätzung'));
+    assert.ok(docs.includes('Docker einen Container startet oder beendet'));
+    assert.ok(docs.includes('tcpdump'));
+    assert.ok(docs.includes('Wie oft'));
+    assert.ok(docs.includes('Was sonst zu der Zeit war'));
+    assert.ok(docs.includes('höchstens 20 Nachschläge'));
+    assert.ok(docs.includes('aus dem zugehörigen Systemeintrag'));
+    assert.ok(docs.includes('Nicht verfügbar'));
+});
+
 test('only 1517 is needed for Wazuh 5 agents', () => {
     assert.ok(docs.includes('`1517/tcp` für die Geräte'));
     assert.ok(docs.includes('`1514/tcp` und `1515/tcp` nur, wenn noch Agenten der alten 4.x-Reihe'));

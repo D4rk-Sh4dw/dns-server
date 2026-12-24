@@ -11,6 +11,7 @@ import { isBuildPhase } from './build-phase';
 import { runSensorsReconcile, stopSensors } from './sensors-runner';
 import { runWazuhWatch } from './wazuh-watch-runner';
 import { runResponseAutomation } from './response-automation-runner';
+import { runWeeklyReportStep } from './weekly-report-runner';
 
 const PAUSE_FILE = '/tmp/pause_state.json';
 
@@ -112,6 +113,8 @@ type BackgroundJobsState = {
     blockJobTimeout: NodeJS.Timeout | null;
     automationJobInterval: NodeJS.Timeout | null;
     automationJobTimeout: NodeJS.Timeout | null;
+    weeklyReportJobInterval: NodeJS.Timeout | null;
+    weeklyReportJobTimeout: NodeJS.Timeout | null;
     isInitialized: boolean;
 };
 
@@ -139,6 +142,8 @@ function getBackgroundJobsState(): BackgroundJobsState {
             blockJobTimeout: null,
             automationJobInterval: null,
             automationJobTimeout: null,
+            weeklyReportJobInterval: null,
+            weeklyReportJobTimeout: null,
             isInitialized: false,
         };
     }
@@ -169,6 +174,7 @@ export function initBackgroundJobs() {
     console.log('[Background Jobs] Starting Wazuh watch (every 5 minutes, first run in 90 seconds)');
     console.log('[Background Jobs] Starting block reconcile (every 60 seconds)');
     console.log('[Background Jobs] Starting response automation (every 60 seconds)');
+    console.log('[Background Jobs] Starting weekly report check (every 60 seconds)');
 
     // Check immediately on startup
     checkAndReenableProtection();
@@ -227,6 +233,15 @@ export function initBackgroundJobs() {
         reconcileResponseActions();
     }, 40 * 1000);
     state.blockJobInterval = setInterval(reconcileResponseActions, 60 * 1000);
+
+    // Weekly report: off by default, one scheduled check per minute.
+    state.weeklyReportJobTimeout = setTimeout(() => {
+        state.weeklyReportJobTimeout = null;
+        void runWeeklyReportStep();
+    }, 45 * 1000);
+    state.weeklyReportJobInterval = setInterval(() => {
+        void runWeeklyReportStep();
+    }, 60 * 1000);
 
     // Response automation: off by default, one guarded round per minute.
     state.automationJobTimeout = setTimeout(() => {
@@ -308,6 +323,14 @@ export function stopBackgroundJobs() {
     if (state.automationJobTimeout) {
         clearTimeout(state.automationJobTimeout);
         state.automationJobTimeout = null;
+    }
+    if (state.weeklyReportJobInterval) {
+        clearInterval(state.weeklyReportJobInterval);
+        state.weeklyReportJobInterval = null;
+    }
+    if (state.weeklyReportJobTimeout) {
+        clearTimeout(state.weeklyReportJobTimeout);
+        state.weeklyReportJobTimeout = null;
     }
     state.isInitialized = false;
     void stopSensors();

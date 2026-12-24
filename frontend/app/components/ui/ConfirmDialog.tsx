@@ -24,6 +24,8 @@ export interface ConfirmOptions {
     requireText?: string;
     /** Hint above the type-to-confirm input. */
     requireTextHint?: string;
+    /** Called with the typed text when confirming, before the promise resolves. */
+    onConfirmText?: (typed: string) => void;
 }
 
 type ConfirmFn = (options: ConfirmOptions) => Promise<boolean>;
@@ -51,7 +53,12 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     const { t } = useTranslation();
     const [pending, setPending] = useState<PendingConfirm | null>(null);
     const [typed, setTyped] = useState('');
+    const typedRef = useRef('');
     const pendingRef = useRef<PendingConfirm | null>(null);
+
+    useEffect(() => {
+        typedRef.current = typed;
+    }, [typed]);
     const cancelRef = useRef<HTMLButtonElement>(null);
     const confirmRef = useRef<HTMLButtonElement>(null);
 
@@ -59,6 +66,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         const entry = pendingRef.current;
         if (!entry) return;
         pendingRef.current = null;
+        if (result) entry.options.onConfirmText?.(typedRef.current);
         entry.resolve(result);
         setPending(null);
         setTyped('');

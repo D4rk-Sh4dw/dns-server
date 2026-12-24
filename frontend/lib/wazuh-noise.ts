@@ -10,7 +10,7 @@
 
 import type { WazuhNoiseKind } from './wazuh-types';
 import { WAZUH_NOISE_KINDS } from './wazuh-types.ts';
-import { asRecord, keyText, numberOrZero, readPath } from './wazuh-shared.ts';
+import { asRecord, cleanText, keyText, numberOrZero, readPath } from './wazuh-shared.ts';
 
 export { WAZUH_NOISE_KINDS };
 export type { WazuhNoiseKind };
@@ -450,4 +450,156 @@ export function efiHitsAreKnownNoise(
     if (!Number.isInteger(total) || total <= 0 || total > MAX_EFI_HITS) return false;
     if (originals.length === 0 || originals.length < total) return false;
     return originals.every(original => EFI_HIDDEN_FILES_PATTERN.test(original));
+}
+
+// ==================== promiscuous findings without a process ====================
+
+/** Half-width of the window around a finding when the matching SYSCALL record is looked up. */
+export const SEQUENCE_LOOKUP_WINDOW_MS = 60 * 1000;
+/** Maximum sequence look-ups for one overview (finding context). */
+export const SEQUENCE_LOOKUP_BUDGET = 20;
+const MAX_SEQUENCE_CANDIDATES = 50;
+/** Index pattern of the raw audit events that carry the SYSCALL record. */
+export const SEQUENCE_EVENTS_INDEX = 'wazuh-events-v5*';
+
+/** Docker-owned interface names: `veth*`, `br-*` and the default bridge. */
+export function isDockerNetworkInterface(name: string): boolean {
+    return typeof name === 'string' && (name.startsWith('veth') || name.startsWith('br-') || name === 'docker0');
+}
+
+/**
+ * The SYSCALL record of the same `event.sequence` on the same agent, within
+ * +-60 s of the finding. The audit daemon writes it as a separate event, so
+ * the finding itself may carry no `process` at all.
+ */
+export function buildSequenceLookupQuery(
+    agentId: string,
+    sequence: string | number,
+    centerMs: number
+): Record<string, unknown> | null {
+    if (!/^\d{3,10}$/.test(agentId) || !Number.isFinite(centerMs) || centerMs <= 0) return null;
+    const text = String(sequence).trim();
+    if (!text || text.length > 32 || /[\s/]/.test(text)) return null;
+    const value = /^\d+$/.test(text) ? Number(text) : text;
+    return {
+        size: 5,
+        _source: [
+            '@timestamp',
+            'process.name',
+            'process.executable',
+            'process.pid',
+            'process.parent.pid',
+            'process.parent.name',
+            'event.sequence',
+        ],
+        sort: [{ '@timestamp': { order: 'desc', unmapped_type: 'date' } }],
+        query: {
+            bool: {
+                filter: [
+                    { range: { '@timestamp': { gte: centerMs - SEQUENCE_LOOKUP_WINDOW_MS, lte: centerMs + SEQUENCE_LOOKUP_WINDOW_MS } } },
+                    term('wazuh.agent.id', agentId),
+                    { term: { 'event.sequence': value } },
+                ],
+            },
+        },
+    };
+}
+
+export interface SequenceProcess {
+    name: string;
+    executable: string;
+    pid: number | null;
+    parentPid: number | null;
+    parentName: string;
+}
+
+/** The first hit with a process, and whether that process is dockerd. */
+export function parseSequenceLookup(raw: unknown): { process: SequenceProcess | null; dockerd: boolean } {
+    const root = asRecord(raw);
+    const documents = Array.isArray(asRecord(root?.hits)?.hits) ? (asRecord(root?.hits)?.hits as unknown[]) : [];
+    for (const document of documents) {
+        const source = asRecord(asRecord(document)?._source);
+        if (!source) continue;
+        const name = cleanText(readPath(source, 'process.name'), 200);
+        const executable = cleanText(readPath(source, 'process.executable'), 300);
+        if (!name && !executable) continue;
+        const pid = numericOrNull(readPath(source, 'process.pid'));
+        const parentPid = numericOrNull(readPath(source, 'process.parent.pid'));
+        const base = (executable.split('/').pop() ?? name).toLowerCase();
+        return {
+            process: {
+                name,
+                executable,
+                pid,
+                parentPid,
+                parentName: cleanText(readPath(source, 'process.parent.name'), 200),
+            },
+            dockerd: base === 'dockerd',
+        };
+    }
+    return { process: null, dockerd: false };
+}
+
+function numericOrNull(value: unknown): number | null {
+    return typeof value === 'number' && Number.isFinite(value) ? Math.trunc(value) : null;
+}
+
+export interface SequenceNoiseCandidate {
+    /** Finding `_id` when the answer carried one; used to exclude it later. */
+    id: string;
+    sequence: string;
+    interfaceName: string;
+    action: string;
+    reason: string;
+    time: number;
+    /** True when the finding itself already carries a process. */
+    hasProcess: boolean;
+}
+
+/** Promiscuous `veth*` findings without a process, for sequence look-ups. */
+export function parseSequenceNoiseCandidates(raw: unknown, cap: number = MAX_SEQUENCE_CANDIDATES): SequenceNoiseCandidate[] {
+    const root = asRecord(raw);
+    const documents = Array.isArray(asRecord(root?.hits)?.hits) ? (asRecord(root?.hits)?.hits as unknown[]) : [];
+    const result: SequenceNoiseCandidate[] = [];
+    for (const document of documents) {
+        const source = asRecord(asRecord(document)?._source);
+        if (!source) continue;
+        const sequence = keyText(readPath(source, 'event.sequence'), 32);
+        const interfaceName = cleanText(readPath(source, 'interface.name'), 200);
+        if (!sequence || !interfaceName.startsWith('veth')) continue;
+        const time = parseTimestamp(source['@timestamp']);
+        result.push({
+            id: cleanText(asRecord(document)?._id, 120),
+            sequence,
+            interfaceName,
+            action: cleanText(readPath(source, 'event.action'), 120),
+            reason: cleanText(readPath(source, 'event.reason'), 1000),
+            time,
+            hasProcess: readPath(source, 'process.name') !== undefined || readPath(source, 'process.executable') !== undefined,
+        });
+        if (result.length >= Math.max(1, Math.min(cap, MAX_SEQUENCE_CANDIDATES))) break;
+    }
+    return result;
+}
+
+function parseTimestamp(value: unknown): number {
+    if (typeof value !== 'string' || !value.trim()) return 0;
+    const time = Date.parse(value);
+    return Number.isFinite(time) && time > 0 ? time : 0;
+}
+
+/**
+ * Known Docker noise via the sequence: no process on the finding, a `veth`
+ * interface, a promiscuous network-interface event, and the matching SYSCALL
+ * record names dockerd. Any missing piece refuses the noise verdict.
+ */
+export function isSequenceDockerNoise(
+    candidate: SequenceNoiseCandidate,
+    lookup: { dockerd: boolean }
+): boolean {
+    if (candidate.hasProcess || !candidate.sequence || !candidate.interfaceName.startsWith('veth')) return false;
+    if (!lookup.dockerd) return false;
+    const promiscuous =
+        candidate.action === 'network-interface-modified' || /promiscuous/i.test(candidate.reason);
+    return promiscuous;
 }

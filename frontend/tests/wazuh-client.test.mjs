@@ -2,11 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+    buildVulnerabilityHitsQuery,
     buildWazuhOverview,
     computeWazuhAgentLight,
     createWazuhActiveResponse,
     getWazuhActiveResponse,
     createWazuhEnrollmentToken,
+    fetchVulnerabilityRecords,
     fetchWazuhFindings,
     fetchWazuhFindingsCounts,
     fetchWazuhInventoryAgents,
@@ -716,6 +718,59 @@ test('the indexer queries are fixed, case-insensitive and count by agent', async
                 'check.result': { value: 'Failed', case_insensitive: true },
             },
         });
+    } finally {
+        await server.close();
+    }
+});
+
+test('vulnerability hits query: page 5000, nested _source, under_evaluation included', () => {
+    const query = buildVulnerabilityHitsQuery('002', null);
+    assert.equal(query.size, 5000);
+    assert.ok(query._source.includes('vulnerability.score.base'));
+    assert.ok(query._source.includes('vulnerability.scanner.condition'));
+    assert.ok(query._source.includes('vulnerability.detected_at'));
+    assert.ok(query._source.includes('vulnerability.published_at'));
+    assert.ok(query._source.includes('vulnerability.under_evaluation'));
+    assert.ok(query._source.includes('host.os.kernel'));
+    assert.equal('must_not' in query.query.bool, false);
+    const paged = buildVulnerabilityHitsQuery(null, [1, 'abc']);
+    assert.deepEqual(paged.search_after, [1, 'abc']);
+});
+
+test('vulnerability records are cached 5 minutes per agent filter, one shared request', async () => {
+    resetWazuhCaches();
+    const handler = (req, res, body) => {
+        const parsed = JSON.parse(body || '{}');
+        if (parsed.search_after) {
+            json(res, 200, { _shards: { total: 1, failed: 0 }, hits: { total: { value: 1, relation: 'eq' }, hits: [] } });
+        } else {
+            json(res, 200, {
+                _shards: { total: 1, failed: 0 },
+                hits: {
+                    total: { value: 1, relation: 'eq' },
+                    hits: [{ _id: 'a', sort: [1, 'a'], _source: { wazuh: { agent: { id: '002', name: 'x' } }, package: { name: 'openssl', version: '1' }, vulnerability: { id: 'CVE-2026-0001', severity: 'high', score: { base: 7.5, version: '3.0' }, scanner: { condition: 'Fixed in 2' }, detected_at: '2026-01-02T00:00:00Z', published_at: '2026-01-01T00:00:00Z' } } }],
+                },
+            });
+        }
+    };
+    const server = await startHttpsServer(handler, CERT);
+    try {
+        const indexerConfig = config({
+            apiUrl: server.url, indexerUrl: server.url, indexerUser: 'admin', indexerPassword: 'indexer-password',
+        });
+        const first = await fetchVulnerabilityRecords(indexerConfig, '002', 1000);
+        assert.equal(first.records.length, 1);
+        assert.equal(first.records[0].scoreBase, 7.5);
+        const calls = server.calls.filter(call => call.url.includes('_search')).length;
+        const second = await fetchVulnerabilityRecords(indexerConfig, '002', 1000 + 60_000);
+        assert.equal(second.records.length, 1);
+        assert.equal(server.calls.filter(call => call.url.includes('_search')).length, calls);
+        // A different agent filter is a different cache entry.
+        await fetchVulnerabilityRecords(indexerConfig, '001', 1000 + 60_000);
+        assert.ok(server.calls.filter(call => call.url.includes('_search')).length > calls);
+        // After 5 minutes the entry expires.
+        await fetchVulnerabilityRecords(indexerConfig, '002', 1000 + 5 * 60_000 + 1);
+        assert.ok(server.calls.filter(call => call.url.includes('_search')).length > calls + 1);
     } finally {
         await server.close();
     }

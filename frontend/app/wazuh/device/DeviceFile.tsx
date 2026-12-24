@@ -6,23 +6,42 @@ import { useTranslation } from '@/lib/i18n-context';
 import type { WazuhFindingGroup } from '@/lib/wazuh-types';
 import { isOldAgentVersion } from '@/lib/wazuh-explain';
 import type { AgentDetailResponse, DeviceResponse } from '../types';
+import ExtensionsPanel from './ExtensionsPanel';
+import FilesPanel from './FilesPanel';
+import HotfixesPanel from './HotfixesPanel';
 import LoginsPanel from './LoginsPanel';
+import NetworkPanel from './NetworkPanel';
+import MonitoringPanel from './MonitoringPanel';
 import OverviewPanel from './OverviewPanel';
 import PortsPanel from './PortsPanel';
+import StoragePanel from './StoragePanel';
+import ProcessesPanel from './ProcessesPanel';
 import SecurityPanel from './SecurityPanel';
 import SoftwareServicesPanel from './SoftwareServicesPanel';
 import UsersPanel from './UsersPanel';
 
-const TABS = [
+const BASE_TABS = [
     { id: 'overview', key: 'wazuh.device.tab_overview' },
     { id: 'ports', key: 'wazuh.device.tab_ports' },
     { id: 'logins', key: 'wazuh.device.tab_logins' },
     { id: 'users', key: 'wazuh.device.tab_users' },
     { id: 'software', key: 'wazuh.device.tab_software' },
-    { id: 'security', key: 'wazuh.device.tab_security' },
+    { id: 'processes', key: 'wazuh.device.tab_processes' },
+    { id: 'network', key: 'wazuh.device.tab_network' },
+    { id: 'extensions', key: 'wazuh.device.tab_extensions' },
+    { id: 'files', key: 'wazuh.device.tab_files' },
 ] as const;
+const HOTFIXES_TAB = { id: 'hotfixes', key: 'wazuh.device.tab_hotfixes' } as const;
+const SECURITY_TAB = { id: 'security', key: 'wazuh.device.tab_security' } as const;
+const STORAGE_TAB = { id: 'storage', key: 'wazuh.device.tab_storage' } as const;
+const MONITORING_TAB = { id: 'monitoring', key: 'wazuh.device.tab_monitoring' } as const;
 
-type TabId = (typeof TABS)[number]['id'];
+type TabId =
+    | (typeof BASE_TABS)[number]['id']
+    | (typeof HOTFIXES_TAB)['id']
+    | (typeof SECURITY_TAB)['id']
+    | (typeof STORAGE_TAB)['id']
+    | (typeof MONITORING_TAB)['id'];
 
 export default function DeviceFile({
     detail,
@@ -47,6 +66,13 @@ export default function DeviceFile({
     const [active, setActive] = useState<TabId>('overview');
     const baseId = useId();
     const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+    const TABS = [
+        ...BASE_TABS,
+        ...(detail.agent.platform === 'windows' ? [HOTFIXES_TAB] : []),
+        STORAGE_TAB,
+        MONITORING_TAB,
+        SECURITY_TAB,
+    ] as const;
 
     const onKeyDown = (event: React.KeyboardEvent, index: number) => {
         let next = index;
@@ -109,6 +135,10 @@ export default function DeviceFile({
                         onIgnoreFolder={onIgnoreFolder}
                         muteBusyKey={muteBusyKey}
                     />
+                ) : active === 'storage' ? (
+                    <StoragePanel ops={device?.ops ?? null} />
+                ) : active === 'monitoring' ? (
+                    <MonitoringPanel ops={device?.ops ?? null} />
                 ) : !device || deviceError ? (
                     <p className="break-words text-xs text-gray-400">
                         {deviceError ? t('wazuh.device.section_error') : t('wazuh.device.no_inventory')}
@@ -127,6 +157,16 @@ export default function DeviceFile({
                     <LoginsPanel device={device} />
                 ) : active === 'users' ? (
                     <UsersPanel device={device} />
+                ) : active === 'processes' ? (
+                    <ProcessesPanel agentId={device.agent.id} />
+                ) : active === 'network' ? (
+                    <NetworkPanel agentId={device.agent.id} />
+                ) : active === 'extensions' ? (
+                    <ExtensionsPanel agentId={device.agent.id} />
+                ) : active === 'files' ? (
+                    <FilesPanel agentId={device.agent.id} />
+                ) : active === 'hotfixes' ? (
+                    <HotfixesPanel agentId={device.agent.id} />
                 ) : (
                     <SoftwareServicesPanel device={device} />
                 )}

@@ -153,7 +153,7 @@ export function todoTitleKey(kind: WazuhTodoKind): string {
 
 /** Translation key of the "how" line; null for kinds without one. */
 export function todoHowKey(kind: WazuhTodoKind): string | null {
-    return kind === 'update_kernel' || kind === 'config_checks' || kind === 'update_agent'
+    return kind === 'update_kernel' || kind === 'config_checks' || kind === 'update_agent' || kind === 'silent_monitoring'
         ? `wazuh.todo.${kind}_how`
         : null;
 }
