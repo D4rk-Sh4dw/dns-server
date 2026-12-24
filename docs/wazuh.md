@@ -201,7 +201,37 @@ Hat jemand die Datei `agent.conf` in Wazuh von Hand bearbeitet, zeigt das
 Dashboard die Schalter nur lesend an und überschreibt nichts. Bearbeite die
 Datei dann direkt in Wazuh oder setze sie auf die leere Vorlage zurück.
 
-## 6. Benutzer und Rechte
+## 6. Funde, Aufgaben und Meldungen
+
+Unter **Übersicht** siehst du zuerst, was du tun solltest. Die Liste ist kurz und
+nach Dringlichkeit sortiert: Kernel und Programme aktualisieren, wichtige Funde
+ansehen, schweigende Geräte prüfen, Sicherheitseinstellungen verbessern und
+veraltete Agenten aktualisieren. Zu jedem Punkt steht eine kurze Zeile, wie du
+vorgehst. Gibt es gerade nichts zu tun, sagt die Liste das – aber nur, wenn
+Manager und Indexer erreichbar sind. Sonst steht dort, dass Daten fehlen.
+
+Unter **Meldungen der letzten 7 Tage** stehen die Funde nach Regel und Ordner
+zusammengefasst, nicht jede einzelne Zeile. Ein Klick auf **Details** zeigt die
+Originalmeldung, die Regel-ID, die Technik und Beispielpfade. **Ist normal**
+blendet genau diese Gruppe aus: nur den gezeigten Ordner, bei einem
+abgeschnittenen Ordner oder einem Docker-Datenordner alles darunter. Kritische
+Funde lassen sich nie ausblenden. Unter **Von dir als normal markiert** kannst du
+das jederzeit mit **Wieder anzeigen** rückgängig machen.
+
+**Bekannte Nebenwirkungen** zählt nur mit, was sehr wahrscheinlich harmlos ist:
+Docker-Firewall-Regeln, virtuelle Netzwerkkarten, Docker- und Datenbankdateien
+sowie ein geprüftes Fehlalarm-Muster der Rootkit-Prüfung. Diese Meldungen werden
+nicht gelöscht, sondern nur getrennt gezählt. Wenn dich die Dateimeldungen
+stören, schließe den Datenordner in der Dateiüberwachung des Agenten aus.
+
+Das Dashboard legt bei wichtigen neuen Funden und bei schweigenden Geräten
+einen Sicherheitsvorfall an. Der allererste Lauf ist still: Er merkt
+sich nur, welche Geräte schon offline sind, und meldet sie nicht als neu. Ein
+Gerät gilt nach 24 Stunden ohne Meldung als schweigend. Diese Vorfälle
+erscheinen nur, wenn der Sicherheitsmonitor eingeschaltet ist. Das Dashboard
+blockiert dabei nichts.
+
+## 7. Benutzer und Rechte
 
 Der offizielle API-Benutzer `wazuh` ist ein Superuser, und der Indexer-Benutzer
 `admin` hat vollen Zugriff. Das ist für den Anfang einfach, aber mehr Rechte
@@ -214,7 +244,7 @@ Index-Muster). Die genauen Befehle hängen von deiner Wazuh-Version ab und
 stehen bewusst nicht hier; nutze dafür die Benutzer- und Rollenverwaltung im
 Wazuh-Dashboard.
 
-## 7. Ein Gerät entfernen
+## 8. Ein Gerät entfernen
 
 Im Wazuh-Dashboard unter **Endpoints** das Gerät auswählen und entfernen.
 Danach den Agenten auf dem Gerät deinstallieren:

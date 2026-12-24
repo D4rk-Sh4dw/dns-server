@@ -16,6 +16,7 @@ import { restoreDetectorState } from '@/lib/security-rules';
 import { loadSecurityState } from '@/lib/security-store';
 import { loadWazuhConfig } from '@/lib/wazuh-config';
 import { agentLightByAddress, peekWazuhOverview } from '@/lib/wazuh-client';
+import { loadWazuhInsightsState } from '@/lib/wazuh-insights-state';
 import type { WazuhLight } from '@/lib/wazuh-explain';
 
 export const dynamic = 'force-dynamic';
@@ -41,7 +42,10 @@ export async function GET() {
         const deviceLights = new Map<string, WazuhLight>();
         try {
             const wazuhConfig = await loadWazuhConfig();
-            const overview = wazuhConfig ? peekWazuhOverview(wazuhConfig) : null;
+            const mutes = await loadWazuhInsightsState()
+                .then(state => state.mutes)
+                .catch(() => []);
+            const overview = wazuhConfig ? peekWazuhOverview(wazuhConfig, now, { mutes }) : null;
             if (overview) {
                 for (const [address, entry] of agentLightByAddress(overview)) {
                     const owner = addressOwner(inventory, address, now);

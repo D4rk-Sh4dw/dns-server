@@ -1,15 +1,25 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { AlertTriangle, ChevronDown, Loader2, ShieldOff } from 'lucide-react';
 
-import { Badge, Button, Card, Skeleton } from '../components/ui';
+import { Button, Card, Skeleton, useConfirm, useToast } from '../components/ui';
 import { useTranslation } from '@/lib/i18n-context';
-import { findingExplanationKeys } from '@/lib/wazuh-explain';
-import type { WazuhFinding, WazuhLevel } from '@/lib/wazuh-types';
+import { isOldAgentVersion } from '@/lib/wazuh-explain';
+import type { WazuhFindingGroup } from '@/lib/wazuh-types';
 import type { AgentDetailResponse, OverviewAgent, WazuhOverview } from './types';
-import { LIGHT_DOT_CLASSES, LIGHT_TEXT_CLASSES, wazuhErrorText } from './helpers';
+import {
+    LIGHT_DOT_CLASSES,
+    LIGHT_TEXT_CLASSES,
+    wazuhErrorText,
+    type Translate,
+} from './helpers';
 import { relativeTime } from '../security/helpers';
+import GroupsCard from './GroupsCard';
+import KnownNoise from './KnownNoise';
+import LevelBadge from './LevelBadge';
+import TodosCard from './TodosCard';
+import WazuhGroupRow from './WazuhGroupRow';
 
 interface OverviewTabProps {
     overview: WazuhOverview | null;
@@ -20,99 +30,38 @@ interface OverviewTabProps {
 
 type DetailState = AgentDetailResponse | 'loading' | { error: string };
 
-function LevelBadge({ level }: { level: WazuhLevel }) {
+const VISIBLE_CHECKS = 10;
+
+function AgentDetails({
+    detail,
+    indexerConfigured,
+    onMute,
+    muteBusyKey,
+}: {
+    detail: AgentDetailResponse;
+    indexerConfigured: boolean;
+    onMute: (group: WazuhFindingGroup) => void;
+    muteBusyKey: string | null;
+}) {
     const { t } = useTranslation();
-    const variant =
-        level === 'critical' ? 'danger' : level === 'high' ? 'warning' : 'neutral';
-    return <Badge variant={variant}>{t(`wazuh.level.${level}`)}</Badge>;
-}
+    const [showAllChecks, setShowAllChecks] = useState(false);
 
-function FindingLine({ finding }: { finding: WazuhFinding }) {
-    const { t } = useTranslation();
-    const explanations = findingExplanationKeys(finding.techniques, finding.level);
-
-    return (
-        <li className="rounded-lg border border-gray-900 bg-gray-950/60 p-3">
-            <div className="flex flex-wrap items-center gap-2">
-                <LevelBadge level={finding.level} />
-                <span className="min-w-0 break-words text-sm font-medium text-white">
-                    {explanations[0] ? t(explanations[0].title) : t('wazuh.overview.unknown_rule')}
-                </span>
-            </div>
-            {explanations.map((explanation, index) => (
-                <div key={index} className="mt-1 space-y-0.5">
-                    {index > 0 && (
-                        <p className="text-xs text-gray-300">{t(explanation.title)}</p>
-                    )}
-                    <p className="text-xs text-gray-400">
-                        <span className="text-gray-500">{t('wazuh.overview.what_to_do')}: </span>
-                        {t(explanation.action)}
-                    </p>
-                </div>
-            ))}
-
-            <details className="mt-2">
-                <summary className="cursor-pointer text-xs text-gray-500 hover:text-gray-300">
-                    {t('wazuh.overview.technical')}
-                </summary>
-                <div className="mt-2 space-y-1 text-xs text-gray-400">
-                    <p>
-                        {t('wazuh.overview.rule')}:{' '}
-                        <span className="font-mono">{finding.ruleId || '—'}</span>
-                    </p>
-                    {finding.category && (
-                        <p>
-                            {t('wazuh.overview.category')}: {finding.category}
-                        </p>
-                    )}
-                    <p className="break-words">
-                        {t('wazuh.overview.original_title')}: {finding.title || '—'}
-                    </p>
-                    {finding.techniques.length > 0 && (
-                        <p className="break-words">
-                            {t('wazuh.overview.technique')}:{' '}
-                            {finding.techniques.join(', ')}
-                        </p>
-                    )}
-                    <p>
-                        {t('wazuh.overview.last_seen')}:{' '}
-                        {finding.time ? absoluteTime(finding.time) : '—'}
-                    </p>
-                </div>
-            </details>
-        </li>
-    );
-}
-
-function absoluteTime(ms: number): string {
-    return new Date(ms).toLocaleString();
-}
-
-function AgentDetails({ detail }: { detail: DetailState }) {
-    const { t } = useTranslation();
-
-    if (detail === 'loading') {
-        return (
-            <p className="mt-2 flex items-center gap-2 text-xs text-gray-400">
-                <Loader2 size={14} className="animate-spin" />
-                {t('wazuh.overview.loading_details')}
-            </p>
-        );
-    }
-    if ('error' in detail) {
-        return (
-            <p className="mt-2 flex items-center gap-2 text-xs text-red-300">
-                <AlertTriangle size={14} />
-                {wazuhErrorText(detail.error, t)}
-            </p>
-        );
-    }
+    const bannerKey = !detail.hasIndexerData
+        ? indexerConfigured
+            ? isOldAgentVersion(detail.agent.version)
+                ? 'wazuh.sentence.old_agent'
+                : 'wazuh.sentence.no_data'
+            : 'wazuh.sentence.no_indexer_data'
+        : null;
+    const checks = showAllChecks
+        ? detail.failedChecks
+        : detail.failedChecks.slice(0, VISIBLE_CHECKS);
 
     return (
         <div className="mt-3 space-y-4">
-            {!detail.hasIndexerData && (
-                <p className="rounded-lg border border-amber-900/60 bg-amber-950/30 px-3 py-2 text-xs text-amber-200">
-                    {t('wazuh.sentence.no_indexer_data')}
+            {bannerKey && (
+                <p className="break-words rounded-lg border border-amber-900/60 bg-amber-950/30 px-3 py-2 text-xs text-amber-200">
+                    {t(bannerKey)}
                 </p>
             )}
 
@@ -120,16 +69,21 @@ function AgentDetails({ detail }: { detail: DetailState }) {
                 <h4 className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                     {t('wazuh.overview.findings')}
                 </h4>
-                {detail.findings.length === 0 ? (
-                    <p className="mt-1 text-xs text-gray-500">
+                {detail.groups.length === 0 ? (
+                    <p className="mt-1 break-words text-xs text-gray-500">
                         {detail.findingsCode
                             ? wazuhErrorText(detail.findingsCode, t)
                             : t('wazuh.overview.no_findings')}
                     </p>
                 ) : (
                     <ul className="mt-2 space-y-2">
-                        {detail.findings.map(finding => (
-                            <FindingLine key={finding.id} finding={finding} />
+                        {detail.groups.map(group => (
+                            <WazuhGroupRow
+                                key={group.key}
+                                group={group}
+                                onMute={onMute}
+                                muteBusy={muteBusyKey === group.key}
+                            />
                         ))}
                     </ul>
                 )}
@@ -140,7 +94,7 @@ function AgentDetails({ detail }: { detail: DetailState }) {
                     {t('wazuh.overview.vulnerable_packages')}
                 </h4>
                 {detail.vulnerabilities.length === 0 ? (
-                    <p className="mt-1 text-xs text-gray-500">
+                    <p className="mt-1 break-words text-xs text-gray-500">
                         {detail.vulnerabilitiesCode
                             ? wazuhErrorText(detail.vulnerabilitiesCode, t)
                             : t('wazuh.overview.no_vulnerabilities')}
@@ -154,11 +108,11 @@ function AgentDetails({ detail }: { detail: DetailState }) {
                             >
                                 <div className="flex flex-wrap items-center gap-2">
                                     <LevelBadge level={pkg.worst} />
-                                    <span className="break-words text-sm text-white">
+                                    <span className="min-w-0 break-words text-sm text-white">
                                         {pkg.packageName}
                                     </span>
                                     {pkg.packageVersion && (
-                                        <span className="font-mono text-xs text-gray-400">
+                                        <span className="break-all font-mono text-xs text-gray-400">
                                             {pkg.packageVersion}
                                         </span>
                                     )}
@@ -167,7 +121,7 @@ function AgentDetails({ detail }: { detail: DetailState }) {
                                     </span>
                                 </div>
                                 {pkg.cveIds.length > 0 && (
-                                    <p className="mt-1 break-words font-mono text-xs text-gray-400">
+                                    <p className="mt-1 break-all font-mono text-xs text-gray-400">
                                         {pkg.cveIds.join(', ')}
                                     </p>
                                 )}
@@ -182,27 +136,45 @@ function AgentDetails({ detail }: { detail: DetailState }) {
                     {t('wazuh.overview.failed_checks')}
                 </h4>
                 {detail.failedChecks.length === 0 ? (
-                    <p className="mt-1 text-xs text-gray-500">
+                    <p className="mt-1 break-words text-xs text-gray-500">
                         {detail.scaCode
                             ? wazuhErrorText(detail.scaCode, t)
                             : t('wazuh.overview.no_checks')}
                     </p>
                 ) : (
-                    <ul className="mt-2 space-y-1">
-                        {detail.failedChecks.map((check, index) => (
-                            <li key={`${check.checkId}:${index}`} className="text-xs text-gray-400">
-                                <span className="font-mono text-gray-500">
-                                    {check.checkId || '—'}
-                                </span>{' '}
-                                {check.title}
-                                {check.remediation && (
-                                    <span className="block text-gray-500">
-                                        {t('wazuh.overview.what_to_do')}: {check.remediation}
-                                    </span>
-                                )}
-                            </li>
-                        ))}
-                    </ul>
+                    <>
+                        <ul className="mt-2 space-y-1">
+                            {checks.map((check, index) => (
+                                <li
+                                    key={`${check.checkId}:${index}`}
+                                    className="break-words text-xs text-gray-400"
+                                >
+                                    <span className="break-all font-mono text-gray-500">
+                                        {check.checkId || '—'}
+                                    </span>{' '}
+                                    {check.title}
+                                    {check.remediation && (
+                                        <span className="block text-gray-500">
+                                            {t('wazuh.overview.what_to_do')}: {check.remediation}
+                                        </span>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                        {detail.failedChecks.length > VISIBLE_CHECKS && (
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                className="mt-2"
+                                aria-expanded={showAllChecks}
+                                onClick={() => setShowAllChecks(value => !value)}
+                            >
+                                {showAllChecks
+                                    ? t('wazuh.groups.show_less')
+                                    : t('wazuh.groups.show_all')}
+                            </Button>
+                        )}
+                    </>
                 )}
             </div>
         </div>
@@ -212,11 +184,17 @@ function AgentDetails({ detail }: { detail: DetailState }) {
 function AgentRow({
     agent,
     detail,
+    indexerConfigured,
     onToggle,
+    onMute,
+    muteBusyKey,
 }: {
     agent: OverviewAgent;
     detail: DetailState | undefined;
+    indexerConfigured: boolean;
     onToggle: () => void;
+    onMute: (group: WazuhFindingGroup) => void;
+    muteBusyKey: string | null;
 }) {
     const { t } = useTranslation();
     const open = detail !== undefined;
@@ -240,17 +218,20 @@ function AgentRow({
                         <p className={`mt-1 break-words text-xs ${LIGHT_TEXT_CLASSES[agent.light]}`}>
                             {t(agent.sentenceKey, [agent.sentenceCount])}
                         </p>
-                        <p className="mt-1 text-xs text-gray-500">
+                        <p className="mt-1 break-words text-xs text-gray-500">
                             {t('wazuh.overview.agent')}: {t(`wazuh.status.${agent.status}`)}
                             {' · '}
                             {t('wazuh.overview.last_seen')}:{' '}
-                            {agent.lastSeen ? relativeTime(agent.lastSeen, t) : t('wazuh.overview.never')}
+                            {agent.lastSeen
+                                ? relativeTime(agent.lastSeen, t)
+                                : t('wazuh.overview.never')}
                         </p>
                     </div>
                 </div>
                 <Button
                     variant="secondary"
                     size="sm"
+                    aria-expanded={open}
                     icon={<ChevronDown size={14} className={open ? 'rotate-180' : ''} />}
                     onClick={onToggle}
                 >
@@ -258,15 +239,130 @@ function AgentRow({
                 </Button>
             </div>
 
-            {detail !== undefined && <AgentDetails detail={detail} />}
+            {detail === 'loading' && (
+                <p className="mt-2 flex items-center gap-2 text-xs text-gray-400">
+                    <Loader2 size={14} className="animate-spin" />
+                    {t('wazuh.overview.loading_details')}
+                </p>
+            )}
+            {detail !== undefined && detail !== 'loading' && 'error' in detail && (
+                <p className="mt-2 flex items-center gap-2 text-xs text-red-300">
+                    <AlertTriangle size={14} />
+                    {wazuhErrorText(detail.error, t)}
+                </p>
+            )}
+            {detail !== undefined && detail !== 'loading' && !('error' in detail) && (
+                <AgentDetails
+                    detail={detail}
+                    indexerConfigured={indexerConfigured}
+                    onMute={onMute}
+                    muteBusyKey={muteBusyKey}
+                />
+            )}
         </li>
     );
 }
 
-/** Plain summary, one line per device, technical details collapsed. */
+function PartBadge({
+    label,
+    part,
+    t,
+}: {
+    label: string;
+    part: { ok: boolean; code?: string; configured?: boolean; apiVersion?: string };
+    t: Translate;
+}) {
+    const unconfigured = part.configured === false;
+    return (
+        <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-gray-800 px-2 py-1">
+            <span className="text-gray-500">{label}</span>
+            {unconfigured ? (
+                <span className="break-words text-gray-400">
+                    {t('wazuh.overview.indexer_off')}
+                </span>
+            ) : part.ok ? (
+                <span className="break-words text-emerald-300">
+                    {t('wazuh.overview.ok')}
+                    {part.apiVersion ? ` ${part.apiVersion}` : ''}
+                </span>
+            ) : (
+                <span className="break-words text-red-300">
+                    {wazuhErrorText(part.code ?? 'invalid_response', t)}
+                </span>
+            )}
+        </span>
+    );
+}
+
+/** Overview: summary, to-dos, groups, known noise and the device list. */
 export default function OverviewTab({ overview, loading, error, onReload }: OverviewTabProps) {
     const { t } = useTranslation();
+    const askConfirm = useConfirm();
+    const toast = useToast();
     const [details, setDetails] = useState<Record<string, DetailState>>({});
+    const [muteBusyKey, setMuteBusyKey] = useState<string | null>(null);
+    const [focusKey, setFocusKey] = useState<string | null>(null);
+
+    const openGroup = useCallback((groupKey: string) => {
+        setFocusKey(groupKey);
+        window.setTimeout(() => {
+            setFocusKey(current => (current === groupKey ? null : current));
+        }, 1500);
+    }, []);
+
+    const muteGroup = useCallback(
+        async (group: WazuhFindingGroup) => {
+            const device = group.agentName || `#${group.agentId}`;
+            const scope =
+                group.folder === null
+                    ? t('wazuh.mute.scope_rule')
+                    : group.coversSubfolders
+                      ? t('wazuh.mute.scope_below', [group.folder])
+                      : t('wazuh.mute.scope_folder', [group.folder]);
+
+            const confirmed = await askConfirm({
+                title: t('wazuh.mute.title'),
+                confirmLabel: t('wazuh.mute.confirm'),
+                message: (
+                    <div className="space-y-2">
+                        <p className="break-words">
+                            {t('wazuh.mute.intro', [device, group.title || group.ruleId])}
+                        </p>
+                        <p className="break-all font-mono text-xs text-gray-400">{scope}</p>
+                        <p>{t('wazuh.mute.critical_note')}</p>
+                        <p>{t('wazuh.mute.undo_note')}</p>
+                    </div>
+                ),
+            });
+            if (!confirmed) return;
+
+            setMuteBusyKey(group.key);
+            try {
+                const res = await fetch('/api/wazuh/mutes', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        agentId: group.agentId,
+                        ruleId: group.ruleId,
+                        folder: group.folder,
+                    }),
+                });
+                if (!res.ok) {
+                    toast.error(t('wazuh.mute.failed'));
+                    return;
+                }
+                toast.success(t('wazuh.mute.saved'));
+                setFocusKey(null);
+                setDetails({});
+                await onReload();
+            } catch {
+                toast.error(t('wazuh.mute.failed'));
+            } finally {
+                setMuteBusyKey(null);
+            }
+        },
+        [askConfirm, t, toast, onReload]
+    );
 
     if (loading && !overview) {
         return (
@@ -280,7 +376,9 @@ export default function OverviewTab({ overview, loading, error, onReload }: Over
     if (!overview) {
         return (
             <Card>
-                <p className="text-sm text-gray-400">{error ?? t('wazuh.load_failed')}</p>
+                <p className="break-words text-sm text-gray-400">
+                    {error ?? t('wazuh.load_failed')}
+                </p>
                 <Button variant="secondary" className="mt-3" onClick={() => void onReload()}>
                     {t('wazuh.refresh')}
                 </Button>
@@ -330,7 +428,7 @@ export default function OverviewTab({ overview, loading, error, onReload }: Over
         <div className="space-y-4">
             <Card>
                 <div className="space-y-3">
-                    <p className="text-base font-medium text-white">
+                    <p className="break-words text-base font-medium text-white">
                         {overview.agents.length === 0
                             ? t('wazuh.overview.no_devices')
                             : allGreen
@@ -341,7 +439,7 @@ export default function OverviewTab({ overview, loading, error, onReload }: Over
                                     overview.counts.grey,
                                 ])}
                     </p>
-                    <p className="text-sm text-gray-400">
+                    <p className="break-words text-sm text-gray-400">
                         {t('wazuh.overview.counts', [
                             overview.counts.agents,
                             overview.agents.filter(agent => agent.status === 'active').length,
@@ -349,55 +447,41 @@ export default function OverviewTab({ overview, loading, error, onReload }: Over
                     </p>
 
                     <div className="flex flex-wrap gap-2 text-xs">
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-gray-800 px-2 py-1">
-                            <span className="text-gray-500">{t('wazuh.overview.manager')}</span>
-                            {overview.manager.ok ? (
-                                <span className="text-emerald-300">
-                                    {t('wazuh.overview.ok')}
-                                    {overview.manager.apiVersion
-                                        ? ` ${overview.manager.apiVersion}`
-                                        : ''}
-                                </span>
-                            ) : (
-                                <span className="text-red-300">
-                                    {wazuhErrorText(
-                                        overview.manager.code ?? 'invalid_response',
-                                        t
-                                    )}
-                                </span>
-                            )}
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-gray-800 px-2 py-1">
-                            <span className="text-gray-500">{t('wazuh.overview.indexer')}</span>
-                            {!overview.indexer.configured ? (
-                                <span className="text-gray-400">
-                                    {t('wazuh.overview.indexer_off')}
-                                </span>
-                            ) : overview.indexer.ok ? (
-                                <span className="text-emerald-300">
-                                    {t('wazuh.overview.ok')}
-                                </span>
-                            ) : (
-                                <span className="text-red-300">
-                                    {wazuhErrorText(
-                                        overview.indexer.code ?? 'invalid_response',
-                                        t
-                                    )}
-                                </span>
-                            )}
-                        </span>
+                        <PartBadge
+                            label={t('wazuh.overview.manager')}
+                            part={overview.manager}
+                            t={t}
+                        />
+                        <PartBadge
+                            label={t('wazuh.overview.indexer')}
+                            part={overview.indexer}
+                            t={t}
+                        />
                     </div>
 
-                    <p className="flex items-start gap-2 text-xs text-gray-500">
+                    <p className="flex items-start gap-2 break-words text-xs text-gray-500">
                         <ShieldOff size={14} className="mt-0.5 flex-shrink-0" />
                         {t('wazuh.overview.block_note')}
                     </p>
                 </div>
             </Card>
 
+            <TodosCard overview={overview} onOpenGroup={openGroup} />
+
+            <GroupsCard
+                overview={overview}
+                focusKey={focusKey}
+                onMute={group => void muteGroup(group)}
+                muteBusyKey={muteBusyKey}
+            />
+
+            <KnownNoise overview={overview} onReload={onReload} />
+
             {overview.agents.length === 0 ? (
                 <Card>
-                    <p className="text-sm text-gray-400">{t('wazuh.overview.no_devices')}</p>
+                    <p className="break-words text-sm text-gray-400">
+                        {t('wazuh.overview.no_devices')}
+                    </p>
                 </Card>
             ) : (
                 <ul className="space-y-3">
@@ -406,7 +490,10 @@ export default function OverviewTab({ overview, loading, error, onReload }: Over
                             key={agent.id}
                             agent={agent}
                             detail={details[agent.id]}
+                            indexerConfigured={overview.indexer.configured === true}
                             onToggle={() => void toggle(agent)}
+                            onMute={group => void muteGroup(group)}
+                            muteBusyKey={muteBusyKey}
                         />
                     ))}
                 </ul>

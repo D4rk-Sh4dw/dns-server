@@ -23,7 +23,9 @@ export type IncidentType =
     | 'newCertificate'
     | 'honeypotHit'
     | 'syslogLogin'
-    | 'uploadSpike';
+    | 'uploadSpike'
+    | 'wazuhFinding'
+    | 'wazuhOffline';
 
 export type Detector =
     | 'malware'

@@ -509,9 +509,9 @@ export default function IncidentsTab({
                                                     </dt>
                                                     <dd
                                                         className="min-w-0 break-all text-right font-mono text-gray-300"
-                                                        title={detailValue(value, t)}
+                                                        title={detailValue(key, value, t)}
                                                     >
-                                                        {detailValue(value, t)}
+                                                        {detailValue(key, value, t)}
                                                     </dd>
                                                 </div>
                                             ))}

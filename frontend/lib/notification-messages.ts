@@ -377,6 +377,17 @@ const INCIDENT_WORDINGS: Record<IncidentType, IncidentWording> = {
         title: { de: 'Ungewöhnlich viele gesendete Daten', en: 'Unusually high upload' },
         label: { de: 'gesendete Daten', en: 'uploaded data' },
     },
+    wazuhFinding: {
+        title: { de: 'Wazuh: wichtiger Fund', en: 'Wazuh: important finding' },
+        label: { de: 'wichtiger Fund', en: 'important finding' },
+    },
+    wazuhOffline: {
+        title: {
+            de: 'Wazuh: Gerät meldet sich nicht mehr',
+            en: 'Wazuh: agent silent',
+        },
+        label: { de: 'Gerät meldet sich nicht mehr', en: 'agent silent' },
+    },
 };
 
 const FALLBACK_WORDING: IncidentWording = {

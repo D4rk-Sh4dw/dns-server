@@ -18,6 +18,15 @@ export interface ReportPartInput {
     lastError: string | null;
 }
 
+/** Counters of the Wazuh part; `read:false` means it could not be read. */
+export interface WazuhReportLine {
+    read: boolean;
+    devices: number;
+    silent: number;
+    importantGroups: number;
+    vulnerablePrograms: number;
+}
+
 export interface WeeklyReportData {
     weekKey: string;
     incidentsRead: boolean;
@@ -33,6 +42,8 @@ export interface WeeklyReportData {
     newPortForwards: number;
     expiringCertificates: number;
     uploads: Array<{ name: string; bytes: number }>;
+    /** null = Wazuh is not configured; then there is no line at all. */
+    wazuh: WazuhReportLine | null;
     /** Parts that are disabled or not working; the report lists them plainly. */
     notChecked: string[];
 }
@@ -40,6 +51,39 @@ export interface WeeklyReportData {
 export interface RenderedWeeklyReport {
     title: string;
     message: string;
+}
+
+/** The parts of the overview the report line counts. */
+export interface WazuhReportCounters {
+    agents: ReadonlyArray<{ status: string; lastSeen: number | null }>;
+    groups: ReadonlyArray<{ level: string }>;
+    vulnerablePackages: ReadonlyArray<unknown>;
+}
+
+/**
+ * Counters of one readable Wazuh answer: only critical/high groups are
+ * "important", and the programs are counted once (the per-severity counts
+ * overlap).
+ */
+export function buildWazuhReportLine(
+    counters: WazuhReportCounters,
+    now: number
+): WazuhReportLine {
+    const silent = counters.agents.filter(
+        agent =>
+            agent.status === 'disconnected' &&
+            agent.lastSeen !== null &&
+            now - agent.lastSeen > 24 * 60 * 60 * 1000
+    ).length;
+    return {
+        read: true,
+        devices: counters.agents.length,
+        silent,
+        importantGroups: counters.groups.filter(
+            group => group.level === 'critical' || group.level === 'high'
+        ).length,
+        vulnerablePrograms: counters.vulnerablePackages.length,
+    };
 }
 
 export type ReportLanguage = 'de' | 'en';
@@ -146,6 +190,18 @@ export function buildWeeklyReport(
                 ? 'Gesendete Daten (über die Firewall): keine Messwerte'
                 : 'Data sent (through the firewall): no measurements'
         );
+    }
+
+    if (data.wazuh) {
+        if (!data.wazuh.read) {
+            lines.push(unread('Wazuh'));
+        } else {
+            lines.push(
+                de
+                    ? `Wazuh: ${data.wazuh.devices} Geräte, ${data.wazuh.silent} ohne Verbindung, ${data.wazuh.importantGroups} wichtige Funde, ${data.wazuh.vulnerablePrograms} Programme mit Sicherheitslücken`
+                    : `Wazuh: ${data.wazuh.devices} devices, ${data.wazuh.silent} without connection, ${data.wazuh.importantGroups} important findings, ${data.wazuh.vulnerablePrograms} programs with security holes`
+            );
+        }
     }
 
     if (data.notChecked.length > 0) {

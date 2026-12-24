@@ -9,6 +9,7 @@ import { runSecurityCheck } from './security-monitor';
 import { runExposureDueChecks } from './exposure-runner';
 import { isBuildPhase } from './build-phase';
 import { runSensorsReconcile, stopSensors } from './sensors-runner';
+import { runWazuhWatch } from './wazuh-watch-runner';
 
 const PAUSE_FILE = '/tmp/pause_state.json';
 
@@ -104,6 +105,8 @@ type BackgroundJobsState = {
     exposureJobTimeout: NodeJS.Timeout | null;
     sensorsJobInterval: NodeJS.Timeout | null;
     sensorsJobTimeout: NodeJS.Timeout | null;
+    wazuhJobInterval: NodeJS.Timeout | null;
+    wazuhJobTimeout: NodeJS.Timeout | null;
     blockJobInterval: NodeJS.Timeout | null;
     blockJobTimeout: NodeJS.Timeout | null;
     isInitialized: boolean;
@@ -127,6 +130,8 @@ function getBackgroundJobsState(): BackgroundJobsState {
             exposureJobTimeout: null,
             sensorsJobInterval: null,
             sensorsJobTimeout: null,
+            wazuhJobInterval: null,
+            wazuhJobTimeout: null,
             blockJobInterval: null,
             blockJobTimeout: null,
             isInitialized: false,
@@ -156,6 +161,7 @@ export function initBackgroundJobs() {
     console.log('[Background Jobs] Starting security monitor (every 60 seconds, first run in 20 seconds)');
     console.log('[Background Jobs] Starting exposure check (every 5 minutes, first run in 2 minutes)');
     console.log('[Background Jobs] Starting sensors (every 10 seconds, first run in 15 seconds)');
+    console.log('[Background Jobs] Starting Wazuh watch (every 5 minutes, first run in 90 seconds)');
     console.log('[Background Jobs] Starting block reconcile (every 60 seconds)');
 
     // Check immediately on startup
@@ -199,6 +205,15 @@ export function initBackgroundJobs() {
     state.sensorsJobInterval = setInterval(() => {
         void runSensorsReconcile();
     }, 10 * 1000);
+
+    // Wazuh insights: first run after 90 s, then every five minutes.
+    state.wazuhJobTimeout = setTimeout(() => {
+        state.wazuhJobTimeout = null;
+        void runWazuhWatch();
+    }, 90 * 1000);
+    state.wazuhJobInterval = setInterval(() => {
+        void runWazuhWatch();
+    }, 5 * 60 * 1000);
 
     // Expiry, retries and DHCP changes of manual blocks.
     state.blockJobTimeout = setTimeout(() => {
@@ -254,6 +269,14 @@ export function stopBackgroundJobs() {
     if (state.sensorsJobTimeout) {
         clearTimeout(state.sensorsJobTimeout);
         state.sensorsJobTimeout = null;
+    }
+    if (state.wazuhJobInterval) {
+        clearInterval(state.wazuhJobInterval);
+        state.wazuhJobInterval = null;
+    }
+    if (state.wazuhJobTimeout) {
+        clearTimeout(state.wazuhJobTimeout);
+        state.wazuhJobTimeout = null;
     }
     if (state.blockJobInterval) {
         clearInterval(state.blockJobInterval);

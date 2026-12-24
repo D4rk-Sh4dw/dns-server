@@ -50,6 +50,8 @@ const INCIDENT_TYPE_NAMES = [
     'honeypotHit',
     'syslogLogin',
     'uploadSpike',
+    'wazuhFinding',
+    'wazuhOffline',
 ] as const satisfies readonly IncidentType[];
 
 const SEVERITIES: readonly Severity[] = ['low', 'medium', 'high'];
