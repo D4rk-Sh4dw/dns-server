@@ -63,7 +63,25 @@ die Ausgabe und sagt dir, falls ein Neustart nötig ist. Bei unbekanntem
 Ergebnis prüfe zuerst PatchMon, bevor du es nochmal versuchst – das Update
 hat vielleicht schon begonnen.
 
-## 4. Grenzen
+## 4. Neustart, Details und Verlauf
+
+- Nach einem Update lädt die Seite eine Weile selbst neu, weil der PatchMon-Agent
+  seinen Bericht erst einige Sekunden bis Minuten nach dem Lauf meldet. So wird
+  ein nötiger Neustart von selbst sichtbar.
+- Ein Host mit nötigem Neustart steht direkt hinter den Hosts mit
+  Sicherheitsupdates. Klappst du den Host auf, siehst du einen gelben Hinweis
+  **„Neustart nötig“** mit dem Grund. Der Neustart muss auf dem Gerät selbst
+  gemacht werden – das Dashboard kann Geräte nicht neu starten. Der Link im
+  Hinweis öffnet den Host in PatchMon; dort kannst du im Tab „Terminal“ den
+  Neustart starten.
+- Unter **Details** siehst du nur zum Lesen: Kernel, Laufzeit, letzten Start,
+  Prozessor, Arbeitsspeicher und Speicher. Ab 85 % belegt ist der Wert gelb
+  markiert, ab 95 % rot.
+- Unter **Verlauf** siehst du die letzten 20 Läufe dieses Hosts, nur zum Lesen.
+  Für den Verlauf brauchst du einen PatchMon-Benutzer. Läufe lassen sich hier
+  nicht abbrechen.
+
+## 5. Grenzen
 
 - Nur Linux-Hosts, die PatchMon kennt.
 - Bei Arch- oder pacman-Hosts kannst du keine einzelnen Pakete auswählen;
@@ -78,7 +96,7 @@ hat vielleicht schon begonnen.
 - Geprüft wurde die Schnittstelle von PatchMon 2.1.8 anhand des Quellcodes,
   nicht anhand jeder Version.
 
-## 5. Vor großen Updates
+## 6. Vor großen Updates
 
 Mach vor einem großen Update ein Backup oder einen Snapshot des Hosts.
 Gerade wenn das Dashboard oder die DNS-Server auf dem Host laufen, ist das

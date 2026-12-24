@@ -99,6 +99,54 @@ export interface PatchmonRun {
     packagesAffected: number;
 }
 
+export interface PatchmonDisk {
+    mountpoint: string;
+    name: string;
+    /** Raw size text from PatchMon, e.g. "65.72GB (9.61GB used, …)". */
+    sizeText: string;
+    /** Percentage used parsed from sizeText, or null when not parseable. */
+    usedPercent: number | null;
+}
+
+export interface PatchmonHostDetails {
+    architecture: string;
+    kernelVersion: string;
+    installedKernelVersion: string;
+    systemUptime: string;
+    /** Epoch ms of the last boot, or null when unknown. */
+    bootTime: number | null;
+    cpuModel: string;
+    cpuCores: number;
+    /** Installed RAM in GB (float), 0 when unknown. */
+    ramInstalled: number;
+    needsReboot: boolean;
+    /** Raw, cleaned reboot_reason; parse it with parseRebootReason. */
+    rebootReason: string;
+    disks: PatchmonDisk[];
+}
+
+export type PatchmonPatchType = 'patch_all' | 'patch_package' | 'unknown';
+
+export interface PatchmonHostRun {
+    id: string;
+    hostId: string;
+    patchType: PatchmonPatchType;
+    status: PatchmonRunStatus | 'unknown';
+    errorMessage: string;
+    createdAt: number | null;
+    startedAt: number | null;
+    completedAt: number | null;
+    scheduledAt: number | null;
+    triggeredByUsername: string;
+    /** Number of package_names, or null when PatchMon did not send them. */
+    packageCount: number | null;
+}
+
+export type RebootReasonPart =
+    | { kind: 'flag' }
+    | { kind: 'kernel'; running: string; installed: string }
+    | { kind: 'unknown'; text: string };
+
 export type PatchmonUpdateScope = 'security' | 'all';
 
 export interface PatchmonTriggerResult {

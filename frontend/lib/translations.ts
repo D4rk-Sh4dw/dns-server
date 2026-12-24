@@ -2447,7 +2447,40 @@ export type TranslationKeys =
     | 'patchmon.error.nothing_to_update'
     | 'patchmon.error.invalid_package'
     | 'patchmon.error.too_many_packages'
-    | 'patchmon.error.unknown_result';
+    | 'patchmon.error.unknown_result'
+    | 'patchmon.reboot.title'
+    | 'patchmon.reboot.reason_flag'
+    | 'patchmon.reboot.reason_kernel'
+    | 'patchmon.reboot.on_device'
+    | 'patchmon.reboot.open_host'
+    | 'patchmon.reboot.terminal_hint'
+    | 'patchmon.details.title'
+    | 'patchmon.details.architecture'
+    | 'patchmon.details.running_kernel'
+    | 'patchmon.details.installed_kernel'
+    | 'patchmon.details.uptime'
+    | 'patchmon.details.last_boot'
+    | 'patchmon.details.cpu'
+    | 'patchmon.details.core_one'
+    | 'patchmon.details.cores'
+    | 'patchmon.details.ram'
+    | 'patchmon.details.ram_value'
+    | 'patchmon.details.disks'
+    | 'patchmon.details.used'
+    | 'patchmon.details.no_data'
+    | 'patchmon.history.title'
+    | 'patchmon.history.none'
+    | 'patchmon.history.not_configured'
+    | 'patchmon.history.type_all'
+    | 'patchmon.history.type_package'
+    | 'patchmon.history.type_unknown'
+    | 'patchmon.history.scheduled_for'
+    | 'patchmon.history.triggered_by'
+    | 'patchmon.history.packages'
+    | 'patchmon.history.packages_one'
+    | 'patchmon.history.duration_label'
+    | 'patchmon.history.duration_seconds'
+    | 'patchmon.history.duration_minutes';
 
 export const translations: Record<Language, Record<string, string>> = {
     en: {
@@ -4815,6 +4848,39 @@ export const translations: Record<Language, Record<string, string>> = {
         'patchmon.error.invalid_package': 'A package name is not allowed.',
         'patchmon.error.too_many_packages': 'Too many packages at once. At most 100 are allowed.',
         'patchmon.error.unknown_result': 'The result is unknown. Check PatchMon before you try again. The update may already have started.',
+        'patchmon.reboot.title': 'Reboot needed',
+        'patchmon.reboot.reason_flag': 'The system reports: a reboot is needed.',
+        'patchmon.reboot.reason_kernel': 'New kernel installed: {0} (still running: {1})',
+        'patchmon.reboot.on_device': 'The reboot has to be done on the device itself. The dashboard does not reboot the device.',
+        'patchmon.reboot.open_host': 'Open host in PatchMon',
+        'patchmon.reboot.terminal_hint': 'In PatchMon, you can start the reboot from the “Terminal” tab.',
+        'patchmon.details.title': 'Details',
+        'patchmon.details.architecture': 'Architecture',
+        'patchmon.details.running_kernel': 'Running kernel',
+        'patchmon.details.installed_kernel': 'Installed kernel',
+        'patchmon.details.uptime': 'Uptime',
+        'patchmon.details.last_boot': 'Last boot',
+        'patchmon.details.cpu': 'CPU',
+        'patchmon.details.core_one': '1 core',
+        'patchmon.details.cores': '{0} cores',
+        'patchmon.details.ram': 'RAM',
+        'patchmon.details.ram_value': '{0} GB',
+        'patchmon.details.disks': 'Disks',
+        'patchmon.details.used': '{0}% used',
+        'patchmon.details.no_data': 'No details available.',
+        'patchmon.history.title': 'History',
+        'patchmon.history.none': 'No runs yet.',
+        'patchmon.history.not_configured': 'The history needs a PatchMon user. Set it up in the Connection tab.',
+        'patchmon.history.type_all': 'All updates',
+        'patchmon.history.type_package': 'Selected packages',
+        'patchmon.history.type_unknown': 'Update',
+        'patchmon.history.scheduled_for': 'Scheduled for {0}',
+        'patchmon.history.triggered_by': 'Started by {0}',
+        'patchmon.history.packages': '{0} packages',
+        'patchmon.history.packages_one': '1 package',
+        'patchmon.history.duration_label': 'Duration',
+        'patchmon.history.duration_seconds': '{0} s',
+        'patchmon.history.duration_minutes': '{0} min {1} s',
         'wazuh.light.red': 'Critical',
         'wazuh.light.yellow': 'Check',
         'wazuh.light.green': 'Good',
@@ -7775,6 +7841,39 @@ export const translations: Record<Language, Record<string, string>> = {
         'patchmon.error.invalid_package': 'Ein Paketname ist nicht erlaubt.',
         'patchmon.error.too_many_packages': 'Zu viele Pakete auf einmal. Es sind höchstens 100 erlaubt.',
         'patchmon.error.unknown_result': 'Das Ergebnis ist unbekannt. Prüfe PatchMon, bevor du es nochmal versuchst. Das Update hat vielleicht schon begonnen.',
+        'patchmon.reboot.title': 'Neustart nötig',
+        'patchmon.reboot.reason_flag': 'Das System meldet: Ein Neustart ist nötig.',
+        'patchmon.reboot.reason_kernel': 'Neuer Kernel installiert: {0} (läuft noch: {1})',
+        'patchmon.reboot.on_device': 'Der Neustart muss auf dem Gerät selbst gemacht werden. Das Dashboard startet das Gerät nicht neu.',
+        'patchmon.reboot.open_host': 'Host in PatchMon öffnen',
+        'patchmon.reboot.terminal_hint': 'In PatchMon kannst du im Tab „Terminal“ den Neustart starten.',
+        'patchmon.details.title': 'Details',
+        'patchmon.details.architecture': 'Architektur',
+        'patchmon.details.running_kernel': 'Laufender Kernel',
+        'patchmon.details.installed_kernel': 'Installierter Kernel',
+        'patchmon.details.uptime': 'Laufzeit',
+        'patchmon.details.last_boot': 'Letzter Start',
+        'patchmon.details.cpu': 'Prozessor',
+        'patchmon.details.core_one': '1 Kern',
+        'patchmon.details.cores': '{0} Kerne',
+        'patchmon.details.ram': 'Arbeitsspeicher',
+        'patchmon.details.ram_value': '{0} GB',
+        'patchmon.details.disks': 'Speicher',
+        'patchmon.details.used': '{0}% belegt',
+        'patchmon.details.no_data': 'Keine Details verfügbar.',
+        'patchmon.history.title': 'Verlauf',
+        'patchmon.history.none': 'Noch keine Läufe.',
+        'patchmon.history.not_configured': 'Für den Verlauf brauchst du einen PatchMon-Benutzer. Richte ihn im Tab „Verbindung“ ein.',
+        'patchmon.history.type_all': 'Alle Updates',
+        'patchmon.history.type_package': 'Ausgewählte Pakete',
+        'patchmon.history.type_unknown': 'Update',
+        'patchmon.history.scheduled_for': 'Geplant für {0}',
+        'patchmon.history.triggered_by': 'Gestartet von {0}',
+        'patchmon.history.packages': '{0} Pakete',
+        'patchmon.history.packages_one': '1 Paket',
+        'patchmon.history.duration_label': 'Dauer',
+        'patchmon.history.duration_seconds': '{0} Sek.',
+        'patchmon.history.duration_minutes': '{0} Min. {1} Sek.',
         'wazuh.light.red': 'Kritisch',
         'wazuh.light.yellow': 'Prüfen',
         'wazuh.light.green': 'Gut',

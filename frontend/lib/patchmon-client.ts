@@ -20,9 +20,12 @@ import { createHash } from 'node:crypto';
 
 import type {
     PatchmonConfig,
+    PatchmonDisk,
     PatchmonErrorCode,
     PatchmonHost,
+    PatchmonHostDetails,
     PatchmonHostPackages,
+    PatchmonHostRun,
     PatchmonPackage,
     PatchmonRun,
     PatchmonRunStatus,
@@ -33,6 +36,7 @@ import {
     PATCHMON_RUN_STATUSES,
     PATCHMON_RUN_TERMINAL_STATUSES,
 } from './patchmon-types.ts';
+import { parseDiskUsedPercent } from './patchmon-parse.ts';
 
 let requestTimeoutMs = 10_000;
 const MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
@@ -587,6 +591,74 @@ export function parseRunResponse(raw: unknown): PatchmonRun | null {
     };
 }
 
+export function parseHostDetailsResponse(raw: unknown): PatchmonHostDetails | null {
+    const root = asRecord(raw);
+    if (!root) return null;
+    const disks: PatchmonDisk[] = [];
+    if (Array.isArray(root.disk_details)) {
+        for (const item of root.disk_details) {
+            const row = asRecord(item);
+            if (!row) continue;
+            const mountpoint = cleanText(row.mountpoint, 200);
+            const name = cleanText(row.name, 200);
+            if (!mountpoint && !name) continue;
+            disks.push({
+                mountpoint,
+                name,
+                sizeText: cleanText(row.size, 200),
+                usedPercent: parseDiskUsedPercent(row.size),
+            });
+        }
+    }
+    return {
+        architecture: cleanText(root.architecture, 120),
+        kernelVersion: cleanText(root.kernel_version, 120),
+        installedKernelVersion: cleanText(root.installed_kernel_version, 120),
+        systemUptime: cleanText(root.system_uptime, 200),
+        bootTime: parseTime(root.boot_time),
+        cpuModel: cleanText(root.cpu_model, 200),
+        cpuCores: numberOrZero(root.cpu_cores),
+        ramInstalled:
+            typeof root.ram_installed === 'number' &&
+            Number.isFinite(root.ram_installed) &&
+            root.ram_installed >= 0
+                ? root.ram_installed
+                : 0,
+        needsReboot: root.needs_reboot === true,
+        rebootReason: cleanText(root.reboot_reason, 1000),
+        disks,
+    };
+}
+
+export function parseHostRunsResponse(raw: unknown): PatchmonHostRun[] {
+    const root = asRecord(raw);
+    if (!root || !Array.isArray(root.runs)) return [];
+    const runs: PatchmonHostRun[] = [];
+    for (const item of root.runs) {
+        const row = asRecord(item);
+        if (!row) continue;
+        const id = cleanText(row.id, 64);
+        if (!id) continue;
+        runs.push({
+            id,
+            hostId: cleanText(row.host_id, 64),
+            patchType:
+                row.patch_type === 'patch_all' || row.patch_type === 'patch_package'
+                    ? row.patch_type
+                    : 'unknown',
+            status: normalizePatchmonRunStatus(row.status),
+            errorMessage: cleanText(row.error_message, 500),
+            createdAt: parseTime(row.created_at),
+            startedAt: parseTime(row.started_at),
+            completedAt: parseTime(row.completed_at),
+            scheduledAt: parseTime(row.scheduled_at),
+            triggeredByUsername: cleanText(row.triggered_by_username, 120),
+            packageCount: Array.isArray(row.package_names) ? row.package_names.length : null,
+        });
+    }
+    return runs;
+}
+
 export function parseTriggerResponse(raw: unknown): PatchmonTriggerResult {
     const root = asRecord(raw);
     if (!root) throw new PatchmonError('invalid_response');
@@ -670,6 +742,35 @@ export async function fetchPatchmonPackages(
     const root = asRecord(raw);
     if (!root || !Array.isArray(root.packages)) throw new PatchmonError('invalid_response');
     return parsePackagesResponse(raw);
+}
+
+export async function fetchPatchmonHostDetails(
+    config: PatchmonConfig,
+    hostId: string
+): Promise<PatchmonHostDetails> {
+    const response = await basicRequest(
+        config,
+        `/api/hosts/${encodeURIComponent(hostId)}/system`
+    );
+    const details = parseHostDetailsResponse(parseJson(response.body));
+    if (!details) throw new PatchmonError('invalid_response');
+    return details;
+}
+
+export async function fetchPatchmonHostRuns(
+    config: PatchmonConfig,
+    hostId: string
+): Promise<PatchmonHostRun[]> {
+    const response = await bearerRequest(
+        config,
+        'GET',
+        `/patching/runs?host_id=${encodeURIComponent(hostId)}&limit=20`
+    );
+    const raw = parseJson(response.body);
+    const root = asRecord(raw);
+    if (!root || !Array.isArray(root.runs)) throw new PatchmonError('invalid_response');
+    // shell_output is deliberately never returned by this list call.
+    return parseHostRunsResponse(raw);
 }
 
 export async function triggerPatchmonUpdate(

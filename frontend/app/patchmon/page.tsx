@@ -1,12 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ExternalLink, PackageCheck, RefreshCw } from 'lucide-react';
 
 import PageLayout, { PageHeader } from '../components/PageLayout';
 import { Badge, Button, Card, Modal, Skeleton } from '../components/ui';
 import { useTranslation } from '@/lib/i18n-context';
 import PatchmonConnectionForm from './ConnectionForm';
+import HostDetails from './HostDetails';
+import HostHistory from './HostHistory';
+import RebootNotice from './RebootNotice';
+import { findChangedHosts, sortPatchmonHosts } from '@/lib/patchmon-parse';
 import {
     formatLastReport,
     hostDisplayName,
@@ -18,6 +22,8 @@ import {
 import type {
     OverviewResponse,
     PatchmonHost,
+    PatchmonHostDetails,
+    PatchmonHostRun,
     PatchmonPackage,
     PatchmonRun,
     PublicPatchmonConfig,
@@ -55,6 +61,12 @@ export default function PatchmonPage() {
     const [packagesByHost, setPackagesByHost] = useState<Record<string, PatchmonPackage[]>>({});
     const [packagesLoading, setPackagesLoading] = useState<Record<string, boolean>>({});
     const [packagesError, setPackagesError] = useState<Record<string, string>>({});
+    const [detailsByHost, setDetailsByHost] = useState<Record<string, PatchmonHostDetails>>({});
+    const [detailsLoading, setDetailsLoading] = useState<Record<string, boolean>>({});
+    const [detailsError, setDetailsError] = useState<Record<string, string>>({});
+    const [historyByHost, setHistoryByHost] = useState<Record<string, PatchmonHostRun[]>>({});
+    const [historyLoading, setHistoryLoading] = useState<Record<string, boolean>>({});
+    const [historyError, setHistoryError] = useState<Record<string, string>>({});
     const [confirm, setConfirm] = useState<ConfirmState | null>(null);
     const [starting, setStarting] = useState(false);
     const [activeRuns, setActiveRuns] = useState<Record<string, string>>({});
@@ -63,44 +75,23 @@ export default function PatchmonPage() {
     // Hosts whose package list was loaded; kept in a ref so loadPackages
     // never closes over a stale packagesByHost snapshot.
     const loadedHostsRef = useRef<Set<string>>(new Set());
-
-    const loadOverview = useCallback(async () => {
-        setOverviewLoading(true);
-        try {
-            const res = await fetch('/api/patchmon/overview', { cache: 'no-store' });
-            const data = (await res.json().catch(() => null)) as OverviewResponse | null;
-            if (!data) {
-                setOverviewError(t('patchmon.load_failed'));
-                return;
-            }
-            if (data.config) setConfig(data.config);
-            if (data.error) {
-                setOverviewError(patchmonErrorText(data.error, t));
-            } else {
-                setOverviewError(null);
-            }
-            setOverview(data);
-        } catch {
-            setOverviewError(t('patchmon.load_failed'));
-        } finally {
-            setOverviewLoading(false);
-        }
-    }, [t]);
-
+    const loadedDetailsRef = useRef<Set<string>>(new Set());
+    const loadedHistoryRef = useRef<Set<string>>(new Set());
+    // Latest translator + expanded host, kept in refs so the callbacks and
+    // timers below stay stable across language switches.
+    const tRef = useRef(t);
+    const expandedIdRef = useRef<string | null>(null);
+    const overviewRequestRef = useRef<Promise<void> | null>(null);
+    const postRunTimersRef = useRef<number[]>([]);
+    // Last seen lastUpdate per host; a change means a new agent report has
+    // arrived, so cached packages/details/history for that host are stale.
+    const lastUpdateRef = useRef<Map<string, number | null>>(new Map());
     useEffect(() => {
-        let cancelled = false;
-        void (async () => {
-            const res = await fetch('/api/patchmon/config', { cache: 'no-store' }).catch(() => null);
-            const data = (await res?.json().catch(() => null)) as { config?: PublicPatchmonConfig } | null;
-            if (cancelled) return;
-            if (data?.config) setConfig(data.config);
-            setLoaded(true);
-            await loadOverview();
-        })();
-        return () => {
-            cancelled = true;
-        };
-    }, [loadOverview]);
+        tRef.current = t;
+    }, [t]);
+    useEffect(() => {
+        expandedIdRef.current = expandedId;
+    }, [expandedId]);
 
     const loadPackages = useCallback(
         async (hostId: string, force = false) => {
@@ -139,27 +130,192 @@ export default function PatchmonPage() {
         []
     );
 
+    const loadDetails = useCallback(async (hostId: string, force = false) => {
+        if (!force && loadedDetailsRef.current.has(hostId)) return;
+        setDetailsLoading(prev => ({ ...prev, [hostId]: true }));
+        setDetailsError(prev => {
+            const next = { ...prev };
+            delete next[hostId];
+            return next;
+        });
+        try {
+            const res = await fetch(`/api/patchmon/hosts/${encodeURIComponent(hostId)}/details`, {
+                cache: 'no-store',
+            });
+            const data = (await res.json().catch(() => null)) as
+                | (PatchmonHostDetails & { error?: string })
+                | null;
+            if (!res.ok || !data || typeof data !== 'object' || 'error' in data || !('disks' in data)) {
+                setDetailsError(prev => ({
+                    ...prev,
+                    [hostId]: String((data as { error?: unknown } | null)?.error ?? 'invalid_response'),
+                }));
+                return;
+            }
+            loadedDetailsRef.current.add(hostId);
+            setDetailsByHost(prev => ({ ...prev, [hostId]: data as PatchmonHostDetails }));
+        } catch {
+            setDetailsError(prev => ({ ...prev, [hostId]: 'invalid_response' }));
+        } finally {
+            setDetailsLoading(prev => ({ ...prev, [hostId]: false }));
+        }
+    }, []);
+
+    const loadHistory = useCallback(async (hostId: string, force = false) => {
+        if (!force && loadedHistoryRef.current.has(hostId)) return;
+        setHistoryLoading(prev => ({ ...prev, [hostId]: true }));
+        setHistoryError(prev => {
+            const next = { ...prev };
+            delete next[hostId];
+            return next;
+        });
+        try {
+            const res = await fetch(`/api/patchmon/hosts/${encodeURIComponent(hostId)}/runs`, {
+                cache: 'no-store',
+            });
+            const data = (await res.json().catch(() => null)) as
+                | { runs?: PatchmonHostRun[]; error?: string }
+                | null;
+            if (!res.ok || !data || !Array.isArray(data.runs)) {
+                setHistoryError(prev => ({
+                    ...prev,
+                    [hostId]: String(data?.error ?? 'invalid_response'),
+                }));
+                return;
+            }
+            loadedHistoryRef.current.add(hostId);
+            setHistoryByHost(prev => ({ ...prev, [hostId]: data.runs as PatchmonHostRun[] }));
+        } catch {
+            setHistoryError(prev => ({ ...prev, [hostId]: 'invalid_response' }));
+        } finally {
+            setHistoryLoading(prev => ({ ...prev, [hostId]: false }));
+        }
+    }, []);
+
+    // Background refreshes keep the last good overview: no loading state,
+    // no hidden summary tiles, no error overwrite on failure.
+    const loadOverview = useCallback(async (options?: { background?: boolean }) => {
+        if (overviewRequestRef.current) return overviewRequestRef.current;
+        const background = options?.background === true;
+        const promise = (async () => {
+            if (!background) setOverviewLoading(true);
+            try {
+                const res = await fetch('/api/patchmon/overview', { cache: 'no-store' });
+                const data = (await res.json().catch(() => null)) as OverviewResponse | null;
+                if (!data) {
+                    if (!background) setOverviewError(tRef.current('patchmon.load_failed'));
+                    return;
+                }
+                if (data.config) setConfig(data.config);
+                if (data.error) {
+                    if (!background) {
+                        setOverviewError(patchmonErrorText(data.error, tRef.current));
+                        setOverview(data);
+                    }
+                    return;
+                }
+                setOverviewError(null);
+                const hosts = data.hosts ?? [];
+                const changed = findChangedHosts(lastUpdateRef.current, hosts);
+                for (const hostId of changed) {
+                    loadedHostsRef.current.delete(hostId);
+                    loadedDetailsRef.current.delete(hostId);
+                    loadedHistoryRef.current.delete(hostId);
+                }
+                lastUpdateRef.current = new Map(
+                    hosts.map(host => [host.id, host.lastUpdate])
+                );
+                if (changed.includes(expandedIdRef.current ?? '')) {
+                    const hostId = expandedIdRef.current as string;
+                    void Promise.all([
+                        loadPackages(hostId, true),
+                        loadDetails(hostId, true),
+                        loadHistory(hostId, true),
+                    ]);
+                }
+                setOverview(data);
+            } catch {
+                if (!background) setOverviewError(tRef.current('patchmon.load_failed'));
+            } finally {
+                if (!background) setOverviewLoading(false);
+            }
+        })();
+        overviewRequestRef.current = promise;
+        try {
+            await promise;
+        } finally {
+            if (overviewRequestRef.current === promise) overviewRequestRef.current = null;
+        }
+    }, [loadPackages, loadDetails, loadHistory]);
+
+
+    useEffect(() => {
+        let cancelled = false;
+        void (async () => {
+            const res = await fetch('/api/patchmon/config', { cache: 'no-store' }).catch(() => null);
+            const data = (await res?.json().catch(() => null)) as { config?: PublicPatchmonConfig } | null;
+            if (cancelled) return;
+            if (data?.config) setConfig(data.config);
+            setLoaded(true);
+            await loadOverview();
+        })();
+        return () => {
+            cancelled = true;
+        };
+    }, [loadOverview]);
+
     const refresh = useCallback(async () => {
         setRefreshing(true);
         setPackagesByHost({});
         loadedHostsRef.current.clear();
         setPackagesError({});
+        loadedDetailsRef.current.clear();
+        loadedHistoryRef.current.clear();
+        setDetailsError({});
+        setHistoryError({});
         try {
             await loadOverview();
-            if (expandedId) await loadPackages(expandedId, true);
+            if (expandedId) {
+                await Promise.all([
+                    loadPackages(expandedId, true),
+                    loadDetails(expandedId, true),
+                    loadHistory(expandedId, true),
+                ]);
+            }
         } finally {
             setRefreshing(false);
         }
-    }, [loadOverview, loadPackages, expandedId]);
+    }, [loadOverview, loadPackages, loadDetails, loadHistory, expandedId]);
 
     const toggleHost = (host: PatchmonHost) => {
         if (expandedId === host.id) {
             setExpandedId(null);
+            expandedIdRef.current = null;
             return;
         }
         setExpandedId(host.id);
+        expandedIdRef.current = host.id;
         void loadPackages(host.id);
+        void loadDetails(host.id);
+        void loadHistory(host.id);
     };
+
+    // The agent reports (and sets needs_reboot) only after the run ends,
+    // so reload the overview again at 10 s, 30 s, 60 s and 120 s.
+    const schedulePostRunRefresh = useCallback(() => {
+        postRunTimersRef.current.forEach(timer => window.clearTimeout(timer));
+        postRunTimersRef.current = [10_000, 30_000, 60_000, 120_000].map(delay =>
+            window.setTimeout(() => void loadOverview({ background: true }), delay)
+        );
+    }, [loadOverview]);
+
+    useEffect(
+        () => () => {
+            postRunTimersRef.current.forEach(timer => window.clearTimeout(timer));
+            postRunTimersRef.current = [];
+        },
+        []
+    );
 
     const pollRun = useCallback(
         async (hostId: string, runId: string) => {
@@ -189,14 +345,19 @@ export default function PatchmonPage() {
                         delete next[hostId];
                         return next;
                     });
-                    void loadOverview();
+                    void loadOverview({ background: true });
                     void loadPackages(hostId, true);
+                    if (expandedIdRef.current === hostId) {
+                        void loadDetails(hostId, true);
+                        void loadHistory(hostId, true);
+                    }
+                    schedulePostRunRefresh();
                 }
             } catch {
                 // Polling is best effort; the next tick retries.
             }
         },
-        [loadOverview, loadPackages]
+        [loadOverview, loadPackages, loadDetails, loadHistory, schedulePostRunRefresh]
     );
 
     const activeKey = JSON.stringify(activeRuns);
@@ -212,6 +373,18 @@ export default function PatchmonPage() {
         return () => window.clearInterval(timer);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [activeKey, pollRun]);
+
+    // Stable on `configured` (a boolean) only, so a language switch cannot
+    // multiply the interval.
+    const overviewConfigured = !!overview?.configured;
+    useEffect(() => {
+        if (!overviewConfigured) return;
+        const timer = window.setInterval(() => {
+            if (document.hidden) return;
+            void loadOverview({ background: true });
+        }, 60_000);
+        return () => window.clearInterval(timer);
+    }, [overviewConfigured, loadOverview]);
 
     const askInstall = (host: PatchmonHost, scope: Scope) => {
         const packages = packagesByHost[host.id] ?? [];
@@ -271,6 +444,8 @@ export default function PatchmonPage() {
         }
     };
 
+    const hosts = useMemo(() => sortPatchmonHosts(overview?.hosts ?? []), [overview]);
+
     const header = (
         <PageHeader
             icon={<PackageCheck size={22} />}
@@ -319,7 +494,6 @@ export default function PatchmonPage() {
 
     const configured = !!overview?.configured;
     const canUpdate = !!overview?.canUpdate;
-    const hosts = overview?.hosts ?? [];
     const hostsWithSecurity = hosts.filter(host => host.securityUpdatesCount > 0).length;
     const openSecurity = hosts.reduce((sum, host) => sum + host.securityUpdatesCount, 0);
     const rebootHosts = hosts.filter(host => host.needsReboot).length;
@@ -463,13 +637,18 @@ export default function PatchmonPage() {
 
                                         {expanded && (
                                             <div className="border-t border-gray-700 px-5 py-4">
-                                                {packagesLoading[host.id] && (
+                                                <RebootNotice
+                                                    host={host}
+                                                    details={detailsByHost[host.id]}
+                                                    configUrl={config?.url ?? null}
+                                                />
+                                                {packagesLoading[host.id] && !packages && (
                                                     <p className="text-sm text-gray-400">{t('common.loading')}</p>
                                                 )}
                                                 {packagesError[host.id] && (
                                                     <p className="text-sm text-red-300">{patchmonErrorText(packagesError[host.id], t)}</p>
                                                 )}
-                                                {packages && packages.length === 0 && (
+                                                {packages && packages.length === 0 && !host.needsReboot && (
                                                     <p className="text-sm text-gray-400">{t('patchmon.packages.no_updates')}</p>
                                                 )}
                                                 {packages && packages.length > 0 && (
@@ -568,6 +747,17 @@ export default function PatchmonPage() {
                                                         </pre>
                                                     </div>
                                                 )}
+
+                                                <HostDetails
+                                                    details={detailsByHost[host.id]}
+                                                    loading={!!detailsLoading[host.id]}
+                                                    error={detailsError[host.id]}
+                                                />
+                                                <HostHistory
+                                                    runs={historyByHost[host.id]}
+                                                    loading={!!historyLoading[host.id]}
+                                                    error={historyError[host.id]}
+                                                />
                                             </div>
                                         )}
                                     </Card>

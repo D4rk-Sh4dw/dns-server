@@ -1,18 +1,24 @@
 // Client-side mirrors of the PatchMon API. Only types, no server import.
 
 import type {
+    PatchmonDisk,
     PatchmonErrorCode,
     PatchmonHost,
+    PatchmonHostDetails,
     PatchmonHostPackages,
+    PatchmonHostRun,
     PatchmonPackage,
     PatchmonRun,
     PatchmonRunStatus,
 } from '@/lib/patchmon-types';
 
 export type {
+    PatchmonDisk,
     PatchmonErrorCode,
     PatchmonHost,
+    PatchmonHostDetails,
     PatchmonHostPackages,
+    PatchmonHostRun,
     PatchmonPackage,
     PatchmonRun,
     PatchmonRunStatus,

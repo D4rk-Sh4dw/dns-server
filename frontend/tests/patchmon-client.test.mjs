@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 
 import {
+    fetchPatchmonHostDetails,
+    fetchPatchmonHostRuns,
     fetchPatchmonHosts,
     fetchPatchmonPackages,
     getPatchmonRun,
@@ -10,6 +12,8 @@ import {
     mapPatchmonError,
     mapTriggerNetworkError,
     normalizePatchmonRunStatus,
+    parseHostDetailsResponse,
+    parseHostRunsResponse,
     parseHostsResponse,
     parsePackagesResponse,
     parseRunResponse,
@@ -20,6 +24,13 @@ import {
     triggerPatchmonUpdate,
     PatchmonError,
 } from '../lib/patchmon-client.ts';
+import {
+    findChangedHosts,
+    parseDiskUsedPercent,
+    parseRebootReason,
+    sortPatchmonHostRuns,
+    sortPatchmonHosts,
+} from '../lib/patchmon-parse.ts';
 
 const UUID_1 = '11111111-1111-4111-8111-111111111111';
 const UUID_2 = '22222222-2222-4222-8222-222222222222';
@@ -606,6 +617,248 @@ test('responses larger than 5 MB are refused', async () => {
     } finally {
         await server.close();
     }
+});
+
+test('host details parsing handles a full payload and garbage input', () => {
+    const details = parseHostDetailsResponse({
+        architecture: 'x86_64',
+        kernel_version: '6.1.0-1',
+        installed_kernel_version: '6.1.0-2',
+        system_uptime: '3 days',
+        boot_time: '2026-12-24T10:00:00Z',
+        cpu_model: 'Example CPU',
+        cpu_cores: 4,
+        ram_installed: 15.5,
+        needs_reboot: true,
+        reboot_reason: 'Reboot flag file exists (/var/run/reboot-required)',
+        disk_details: [
+            {
+                mountpoint: '/',
+                name: 'sda1',
+                size: '65.72GB (9.61GB used, 53.18GB free, 15.3% used)',
+            },
+            { mountpoint: '/data', name: '', size: 'not parseable' },
+            'garbage',
+            { name: '', mountpoint: '' },
+        ],
+    });
+    assert.equal(details.architecture, 'x86_64');
+    assert.equal(details.kernelVersion, '6.1.0-1');
+    assert.equal(details.installedKernelVersion, '6.1.0-2');
+    assert.equal(details.systemUptime, '3 days');
+    assert.equal(details.bootTime, Date.parse('2026-12-24T10:00:00Z'));
+    assert.equal(details.cpuCores, 4);
+    assert.equal(details.ramInstalled, 15.5);
+    assert.equal(details.needsReboot, true);
+    assert.equal(details.disks.length, 2);
+    assert.equal(details.disks[0].usedPercent, 15.3);
+    assert.equal(details.disks[1].usedPercent, null);
+    assert.equal(details.disks[1].sizeText, 'not parseable');
+
+    const empty = parseHostDetailsResponse({});
+    assert.equal(empty.kernelVersion, '');
+    assert.equal(empty.bootTime, null);
+    assert.equal(empty.cpuCores, 0);
+    assert.equal(empty.ramInstalled, 0);
+    assert.equal(empty.needsReboot, false);
+    assert.deepEqual(empty.disks, []);
+    assert.equal(parseHostDetailsResponse(null), null);
+    assert.equal(parseHostDetailsResponse('nope'), null);
+    assert.equal(parseHostDetailsResponse({}).ramInstalled, 0);
+});
+
+test('disk percentage parser handles examples and garbage', () => {
+    assert.equal(
+        parseDiskUsedPercent('65.72GB (9.61GB used, 53.18GB free, 15.3% used)'),
+        15.3
+    );
+    assert.equal(parseDiskUsedPercent('100% used'), 100);
+    assert.equal(parseDiskUsedPercent('0% used'), 0);
+    assert.equal(parseDiskUsedPercent('42%'), 42);
+    assert.equal(parseDiskUsedPercent('garbage'), null);
+    assert.equal(parseDiskUsedPercent(''), null);
+    assert.equal(parseDiskUsedPercent(null), null);
+    assert.equal(parseDiskUsedPercent(42), null);
+    assert.equal(parseDiskUsedPercent('150% used'), null);
+    assert.equal(parseDiskUsedPercent({ size: '12.5% used' }), 12.5);
+    assert.equal(parseDiskUsedPercent({}), null);
+});
+
+test('reboot reason parser structures known parts and keeps unknown text', () => {
+    assert.deepEqual(parseRebootReason('Reboot flag file exists (/var/run/reboot-required)'), [
+        { kind: 'flag' },
+    ]);
+    assert.deepEqual(
+        parseRebootReason('Running kernel: 6.1.0-1, Installed kernel: 6.1.0-2'),
+        [{ kind: 'kernel', running: '6.1.0-1', installed: '6.1.0-2' }]
+    );
+    assert.deepEqual(
+        parseRebootReason(
+            'Reboot flag file exists (/var/run/reboot-required) | Running kernel: 6.1.0-1, Installed kernel: 6.1.0-2 | Something else happened'
+        ),
+        [
+            { kind: 'flag' },
+            { kind: 'kernel', running: '6.1.0-1', installed: '6.1.0-2' },
+            { kind: 'unknown', text: 'Something else happened' },
+        ]
+    );
+    assert.deepEqual(parseRebootReason(''), []);
+    assert.deepEqual(parseRebootReason(null), []);
+    assert.deepEqual(parseRebootReason(42), []);
+    assert.deepEqual(parseRebootReason('   |  '), []);
+    assert.deepEqual(parseRebootReason(['Reboot flag file exists', 42]), [{ kind: 'flag' }]);
+});
+
+test('host runs parsing keeps fields, drops shell_output and handles garbage', () => {
+    const runs = parseHostRunsResponse({
+        runs: [
+            {
+                id: UUID_2,
+                host_id: UUID_1,
+                patch_type: 'patch_package',
+                status: 'completed',
+                error_message: '',
+                created_at: '2026-12-24T09:00:00Z',
+                started_at: '2026-12-24T09:01:00Z',
+                completed_at: '2026-12-24T09:05:00Z',
+                scheduled_at: null,
+                triggered_by_username: 'dash',
+                package_names: ['openssl', 'curl'],
+                shell_output: 'secret output',
+            },
+            {
+                id: UUID_1,
+                patch_type: 'patch_all',
+                status: 'scheduled',
+                scheduled_at: '2026-12-25T10:00:00Z',
+            },
+            'garbage',
+            { status: 'completed' },
+        ],
+    });
+    assert.equal(runs.length, 2);
+    assert.equal(runs[0].patchType, 'patch_package');
+    assert.equal(runs[0].packageCount, 2);
+    assert.equal(runs[0].triggeredByUsername, 'dash');
+    assert.equal(runs[0].startedAt, Date.parse('2026-12-24T09:01:00Z'));
+    assert.equal('shellOutput' in runs[0], false);
+    assert.equal(runs[1].packageCount, null);
+    assert.equal(runs[1].patchType, 'patch_all');
+    assert.equal(runs[1].startedAt, null);
+    assert.deepEqual(parseHostRunsResponse(null), []);
+    assert.deepEqual(parseHostRunsResponse({ runs: 'nope' }), []);
+    assert.equal(parseHostRunsResponse({ runs: [{ id: UUID_1, patch_type: 'weird' }] })[0].patchType, 'unknown');
+});
+
+test('details use Basic auth, host runs use Bearer auth with exact paths', async () => {
+    resetPatchmonCaches();
+    const server = await startServer((req, res) => {
+        if (req.url === `/api/v1/api/hosts/${UUID_1}/system`) {
+            assert.equal(req.headers.authorization, basic('key', 'secret'));
+            json(res, 200, {
+                architecture: 'x86_64',
+                kernel_version: '6.1.0-1',
+                installed_kernel_version: '6.1.0-1',
+                needs_reboot: false,
+                disk_details: [],
+            });
+            return;
+        }
+        if (req.url === '/api/v1/auth/login') {
+            json(res, 200, { token: 'tok-1', expires_in: 3600 });
+            return;
+        }
+        if (req.url === `/api/v1/patching/runs?host_id=${UUID_1}&limit=20`) {
+            assert.equal(req.headers.authorization, 'Bearer tok-1');
+            json(res, 200, {
+                runs: [
+                    {
+                        id: UUID_2,
+                        host_id: UUID_1,
+                        patch_type: 'patch_all',
+                        status: 'completed',
+                        started_at: '2026-12-24T09:01:00Z',
+                        completed_at: '2026-12-24T09:05:00Z',
+                        shell_output: 'must not leak',
+                    },
+                ],
+            });
+            return;
+        }
+        json(res, 404, {});
+    });
+    try {
+        const details = await fetchPatchmonHostDetails(config(server.url), UUID_1);
+        assert.equal(details.architecture, 'x86_64');
+        assert.equal(details.needsReboot, false);
+        const runs = await fetchPatchmonHostRuns(config(server.url), UUID_1);
+        assert.equal(runs.length, 1);
+        assert.equal(runs[0].patchType, 'patch_all');
+        assert.equal('shellOutput' in runs[0], false);
+        assert.equal(server.calls.filter(call => call.url === '/api/v1/auth/login').length, 1);
+    } finally {
+        await server.close();
+    }
+});
+
+test('host sorting puts security first, then reboot hosts, then the rest', () => {
+    const sorted = sortPatchmonHosts([
+        { id: 'a', needsReboot: true, securityUpdatesCount: 0, updatesCount: 0 },
+        { id: 'b', needsReboot: false, securityUpdatesCount: 0, updatesCount: 9 },
+        { id: 'c', needsReboot: false, securityUpdatesCount: 2, updatesCount: 1 },
+        { id: 'd', needsReboot: true, securityUpdatesCount: 1, updatesCount: 0 },
+        { id: 'e', needsReboot: true, securityUpdatesCount: 0, updatesCount: 5 },
+    ]);
+    assert.deepEqual(sorted.map(host => host.id), ['c', 'd', 'e', 'a', 'b']);
+});
+
+test('host run sorting puts scheduled, not started runs first', () => {
+    const sorted = sortPatchmonHostRuns([
+        { id: 'done', status: 'completed', startedAt: 1 },
+        { id: 'later', status: 'scheduled', startedAt: null },
+        { id: 'running', status: 'running', startedAt: 2 },
+        { id: 'earlier', status: 'scheduled', startedAt: null },
+    ]);
+    assert.deepEqual(sorted.map(run => run.id), ['later', 'earlier', 'done', 'running']);
+});
+
+test('findChangedHosts reports only remembered hosts whose lastUpdate changed', () => {
+    // First load: nothing remembered yet.
+    assert.deepEqual(findChangedHosts(new Map(), [{ id: UUID_1, lastUpdate: 1000 }]), []);
+    const previous = new Map([
+        [UUID_1, 1000],
+        [UUID_2, null],
+    ]);
+    // Unchanged.
+    assert.deepEqual(
+        findChangedHosts(previous, [
+            { id: UUID_1, lastUpdate: 1000 },
+            { id: UUID_2, lastUpdate: null },
+        ]),
+        []
+    );
+    // Changed value, and a null -> value transition.
+    assert.deepEqual(
+        findChangedHosts(previous, [
+            { id: UUID_1, lastUpdate: 2000 },
+            { id: UUID_2, lastUpdate: 3000 },
+        ]),
+        [UUID_1, UUID_2]
+    );
+    // null -> null is unchanged; value -> null is a change.
+    assert.deepEqual(findChangedHosts(previous, [{ id: UUID_2, lastUpdate: null }]), []);
+    assert.deepEqual(
+        findChangedHosts(new Map([[UUID_1, 1000]]), [{ id: UUID_1, lastUpdate: null }]),
+        [UUID_1]
+    );
+    // New host with no remembered value is not reported.
+    assert.deepEqual(
+        findChangedHosts(previous, [
+            { id: UUID_1, lastUpdate: 1000 },
+            { id: '33333333-3333-4333-8333-333333333333', lastUpdate: 9999 },
+        ]),
+        []
+    );
 });
 
 test('selection: security vs all, changed, empty, invalid, too many', () => {
