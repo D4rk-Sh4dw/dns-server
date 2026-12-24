@@ -29,6 +29,7 @@ import {
     enqueue,
     loadNotificationState,
     saveNotificationState,
+    updateNotificationState,
 } from './notification-store';
 import { loadSecurityConfig } from './security-config';
 import { createRoundGuard, type RoundGuard } from './round-guard.ts';
@@ -296,45 +297,55 @@ export async function enqueueWeeklyReport(
         const channels = enabledChannels(config);
         if (channels.length === 0) return 'notifications_off';
 
-        const state = await loadNotificationState();
         const event = { kind: 'weeklyReport' as const, report };
         let sequence = 0;
-        const outbox = enqueue({
-            outbox: state.outbox,
-            events: [event],
-            channels,
-            now,
-            render: () => {
-                const rendered = renderMessage(event, config.language);
-                return {
-                    id: `${now}-report-${sequence++}`,
-                    kind: 'weeklyReport',
-                    status: 'alert',
-                    title: rendered.title,
-                    message: rendered.message,
-                    priority: rendered.priority,
-                    tags: rendered.tags,
-                    timestamp: now,
-                };
-            },
+        const enqueued = await updateNotificationState(state => {
+            const outbox = enqueue({
+                outbox: state.outbox,
+                events: [event],
+                channels,
+                now,
+                render: () => {
+                    const rendered = renderMessage(event, config.language);
+                    return {
+                        id: `${now}-report-${sequence++}`,
+                        kind: 'weeklyReport',
+                        status: 'alert',
+                        title: rendered.title,
+                        message: rendered.message,
+                        priority: rendered.priority,
+                        tags: rendered.tags,
+                        timestamp: now,
+                    };
+                },
+            });
+            return { rules: state.rules, outbox, delivery: state.delivery };
         });
-
-        await saveNotificationState({ rules: state.rules, outbox, delivery: state.delivery });
+        if (!enqueued) return 'error';
+        const state = enqueued;
 
         // Delivery is best effort and retried by the regular notification round;
         // the outbox (and therefore the "sent" mark) already exists.
         try {
             const delivered = await deliverOutbox({
-                outbox,
+                outbox: state.outbox,
                 delivery: state.delivery,
                 send: (channel, payload) => sendToChannel(channel, config, payload),
                 now,
                 language: config.language,
             });
-            await saveNotificationState({
-                rules: state.rules,
-                outbox: delivered.outbox,
-                delivery: delivered.delivery,
+            await updateNotificationState(current => {
+                // Entries queued while delivering must survive.
+                const known = new Set([
+                    ...state.outbox.map(entry => entry.id),
+                    ...delivered.outbox.map(entry => entry.id),
+                ]);
+                const extras = current.outbox.filter(entry => !known.has(entry.id));
+                return {
+                    rules: current.rules,
+                    outbox: extras.length > 0 ? [...delivered.outbox, ...extras] : delivered.outbox,
+                    delivery: delivered.delivery,
+                };
             });
         } catch {
             // A delivery problem must not turn an enqueued report into a retry.
@@ -373,6 +384,7 @@ export async function runNotificationCheck(): Promise<void> {
             deliverOutbox,
             loadState: loadNotificationState,
             saveState: saveNotificationState,
+            updateState: updateNotificationState,
             collectSnapshot: snapshotNow => collectSnapshot(snapshotNow, guard),
             send: (channel, payload) => sendToChannel(channel, config, payload),
             render: renderMessage,

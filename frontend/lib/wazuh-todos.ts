@@ -26,6 +26,7 @@ const LEVEL_RANK: Record<WazuhLevel, number> = {
     medium: 2,
     low: 3,
     info: 4,
+    informational: 5,
 };
 
 export interface WazuhTodosInput {
@@ -41,7 +42,7 @@ export interface WazuhTodosInput {
 }
 
 function worstLevel(levels: readonly WazuhLevel[]): WazuhLevel {
-    let worst: WazuhLevel = 'info';
+    let worst: WazuhLevel = 'informational';
     for (const level of levels) {
         if (LEVEL_RANK[level] < LEVEL_RANK[worst]) worst = level;
     }

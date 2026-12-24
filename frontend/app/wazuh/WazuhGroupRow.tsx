@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { ChevronDown, EyeOff } from 'lucide-react';
+import { ChevronDown, EyeOff, MoreHorizontal } from 'lucide-react';
 
 import { Button } from '../components/ui';
 import { useTranslation } from '@/lib/i18n-context';
@@ -14,6 +14,8 @@ interface WazuhGroupRowProps {
     group: WazuhFindingGroup;
     /** Omitted = no "Ist normal" button (e.g. inside the device details). */
     onMute?: (group: WazuhFindingGroup) => void;
+    onException?: (group: WazuhFindingGroup) => void;
+    onIgnoreFolder?: (group: WazuhFindingGroup) => void;
     muteBusy?: boolean;
     highlighted?: boolean;
     /** Anchor for the to-do "Ansehen" jump. */
@@ -24,12 +26,16 @@ interface WazuhGroupRowProps {
 export default function WazuhGroupRow({
     group,
     onMute,
+    onException,
+    onIgnoreFolder,
     muteBusy = false,
     highlighted = false,
     id,
 }: WazuhGroupRowProps) {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
+    const [menuOpen, setMenuOpen] = useState(false);
+    const menuId = useId();
     const panelId = useId();
     const explanations = findingExplanationKeys(group.techniques, group.level);
     const primary = explanations[0];
@@ -80,6 +86,58 @@ export default function WazuhGroupRow({
                         >
                             {t('wazuh.groups.is_normal')}
                         </Button>
+                    )}
+                    {((onException && group.level !== 'critical' && group.level !== 'high') ||
+                        (onIgnoreFolder && group.folder && group.integration === 'wazuh-fim')) && (
+                        <div className="relative">
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                aria-expanded={menuOpen}
+                                aria-haspopup="menu"
+                                aria-controls={menuId}
+                                icon={<MoreHorizontal size={14} />}
+                                onClick={() => setMenuOpen(value => !value)}
+                            >
+                                {t('wazuh.groups.more_actions')}
+                            </Button>
+                            {menuOpen && (
+                                <div
+                                    id={menuId}
+                                    role="menu"
+                                    className="absolute right-0 top-full z-20 mt-1 w-56 overflow-hidden rounded-lg border border-gray-700 bg-gray-800 py-1 shadow-xl"
+                                >
+                                    {onException &&
+                                        group.level !== 'critical' &&
+                                        group.level !== 'high' && (
+                                            <button
+                                                type="button"
+                                                role="menuitem"
+                                                className="block w-full px-3 py-2 text-left text-xs text-gray-200 hover:bg-gray-700"
+                                                onClick={() => {
+                                                    setMenuOpen(false);
+                                                    onException(group);
+                                                }}
+                                            >
+                                                {t('wazuh.groups.stop_recording')}
+                                            </button>
+                                        )}
+                                    {onIgnoreFolder && group.folder && group.integration === 'wazuh-fim' && (
+                                        <button
+                                            type="button"
+                                            role="menuitem"
+                                            className="block w-full px-3 py-2 text-left text-xs text-gray-200 hover:bg-gray-700"
+                                            onClick={() => {
+                                                setMenuOpen(false);
+                                                onIgnoreFolder(group);
+                                            }}
+                                        >
+                                            {t('wazuh.groups.stop_monitoring_folder')}
+                                        </button>
+                                    )}
+                                </div>
+                            )}
+                        </div>
                     )}
                     <Button
                         variant="ghost"

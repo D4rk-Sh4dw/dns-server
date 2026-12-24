@@ -131,6 +131,58 @@ function createHarness(config = CONFIG) {
     };
 }
 
+test('outbox entries queued after load survive the round via updateState', async () => {
+    let stored = JSON.stringify(createEmptyNotificationState());
+    const automationEntry = {
+        id: 'automation-entry',
+        channel: 'ntfy',
+        payload: {
+            id: 'automation-entry',
+            kind: 'automationAction',
+            status: 'alert',
+            title: 'Automation',
+            message: 'blocked',
+            priority: 'default',
+            tags: [],
+            timestamp: T0,
+        },
+        createdAt: T0,
+        attempts: 0,
+        nextAttemptAt: T0,
+    };
+    await runRound({
+        evaluate,
+        restoreState,
+        enqueue,
+        deliverOutbox,
+        loadState: async () => JSON.parse(stored),
+        saveState: async state => {
+            stored = JSON.stringify(state);
+        },
+        updateState: async fn => {
+            const next = await fn(JSON.parse(stored));
+            if (next === null) return null;
+            stored = JSON.stringify(next);
+            return next;
+        },
+        collectSnapshot: async () => {
+            // Simulates the automation queueing an entry after the load.
+            const current = JSON.parse(stored);
+            stored = JSON.stringify({ ...current, outbox: [...current.outbox, automationEntry] });
+            return snapshot();
+        },
+        send: async () => {},
+        render: renderMessage,
+        config: CONFIG,
+        now: T0 + 3 * MINUTE,
+        firstRun: false,
+    });
+    assert.ok(
+        JSON.parse(stored).outbox.some(entry => entry.id === 'automation-entry'),
+        'entry queued during the round must not be overwritten'
+    );
+});
+
 test('backend alert: silent for 3 minutes, one alert, then one resolved', async () => {
     const harness = createHarness();
 

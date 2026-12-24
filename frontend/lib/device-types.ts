@@ -61,7 +61,8 @@ export interface DeviceObservation {
 export type BlockKind =
     | 'domain' // AdGuard custom rule for everybody
     | 'deviceDns' // AdGuard access list: no DNS answers for the device
-    | 'deviceInternet'; // address added to one fixed OPNsense alias
+    | 'deviceInternet' // address added to one fixed OPNsense alias
+    | 'remoteIp'; // public attacker address added to the attacker alias
 
 export interface ActiveBlock {
     id: string;

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Lock } from 'lucide-react';
 
-import { Button, Card, Skeleton, Switch } from '../components/ui';
+import { Button, Card, Input, Skeleton, Switch } from '../components/ui';
 import { useToast } from '../components/ui/Toast';
 import { useTranslation } from '@/lib/i18n-context';
 import { WAZUH_FEATURES, type WazuhFeatureSettings } from '@/lib/wazuh-types';
@@ -24,6 +24,24 @@ export default function MonitoringTab({ features, loading, onReload }: Monitorin
     const [settings, setSettings] = useState<WazuhFeatureSettings | null>(null);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [ignoreDraft, setIgnoreDraft] = useState('');
+
+    const addIgnorePath = () => {
+        const value = ignoreDraft.trim();
+        if (!value || !settings) return;
+        setIgnoreDraft('');
+        setSettings(prev =>
+            prev && !prev.ignorePaths.includes(value)
+                ? { ...prev, ignorePaths: [...prev.ignorePaths, value] }
+                : prev
+        );
+    };
+
+    const removeIgnorePath = (value: string) => {
+        setSettings(prev =>
+            prev ? { ...prev, ignorePaths: prev.ignorePaths.filter(path => path !== value) } : prev
+        );
+    };
 
     useEffect(() => {
         setSettings(features ? { ...features.settings } : null);
@@ -127,6 +145,61 @@ export default function MonitoringTab({ features, loading, onReload }: Monitorin
                             />
                         </div>
                     ))}
+                </div>
+
+                <div className="space-y-2 rounded-lg border border-gray-800 bg-gray-800/40 p-3">
+                    <p className="text-sm font-medium text-white">
+                        {t('wazuh.features.ignore_title')}
+                    </p>
+                    <p className="text-xs text-gray-500">{t('wazuh.features.ignore_hint')}</p>
+                    {settings.ignorePaths.length === 0 ? (
+                        <p className="text-xs text-gray-500">{t('wazuh.features.ignore_empty')}</p>
+                    ) : (
+                        <ul className="space-y-1.5">
+                            {settings.ignorePaths.map(path => (
+                                <li
+                                    key={path}
+                                    className="flex flex-wrap items-center justify-between gap-2"
+                                >
+                                    <span className="break-all font-mono text-xs text-gray-300">
+                                        {path}
+                                    </span>
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        disabled={foreign || saving}
+                                        onClick={() => removeIgnorePath(path)}
+                                    >
+                                        {t('wazuh.features.ignore_remove')}
+                                    </Button>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    <div className="flex flex-wrap items-end gap-2">
+                        <div className="min-w-0 flex-1">
+                            <Input
+                                value={ignoreDraft}
+                                disabled={foreign || saving}
+                                placeholder={t('wazuh.features.ignore_placeholder')}
+                                onChange={event => setIgnoreDraft(event.target.value)}
+                                onKeyDown={event => {
+                                    if (event.key === 'Enter') {
+                                        event.preventDefault();
+                                        addIgnorePath();
+                                    }
+                                }}
+                            />
+                        </div>
+                        <Button
+                            variant="secondary"
+                            size="sm"
+                            disabled={foreign || saving || !ignoreDraft.trim()}
+                            onClick={addIgnorePath}
+                        >
+                            {t('wazuh.features.ignore_add')}
+                        </Button>
+                    </div>
                 </div>
 
                 {foreign && <p className="text-xs text-gray-500">{t('wazuh.features.read_only')}</p>}

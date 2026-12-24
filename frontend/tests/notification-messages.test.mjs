@@ -341,6 +341,19 @@ test('strips control characters from security incident fields', () => {
     assert.match(rendered.message, /evil name \[31m/);
 });
 
+test('automation unknown outcome renders unclear in en and de', () => {
+    const event = {
+        kind: 'automationAction',
+        status: 'unknown',
+        ruleName: 'Wazuh',
+        action: 'wazuhBlockIp',
+        value: '203.0.113.9',
+        minutes: 60,
+    };
+    assert.match(renderMessage(event, 'en').message, /[Uu]nclear/);
+    assert.match(renderMessage(event, 'de').message, /Unklar/);
+});
+
 test('a successful login after failures is named as such', () => {
     const incident = {
         type: 'syslogLogin', severity: 'high', deviceName: 'nas',

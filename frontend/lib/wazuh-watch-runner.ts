@@ -33,6 +33,7 @@ import {
     updateWazuhDeviceState,
 } from './wazuh-device-state.ts';
 import { planDeviceChanges } from './wazuh-device-watch.ts';
+import { getWazuhExceptionStore } from './wazuh-exceptions.ts';
 import {
     planWazuhWatch,
     WAZUH_WATCH_LAG_MS,
@@ -221,12 +222,70 @@ export async function runWazuhWatch(now: number = Date.now()): Promise<void> {
             );
         }
 
+        // Safety watch for dashboard exceptions: a failing query changes
+        // nothing and never stops the rest of the round.
+        if (indexerReady(config)) {
+            // Settle pending entries first: found -> active, not found and
+            // older than 15 minutes -> dropped.
+            try {
+                await (await getWazuhExceptionStore()).settlePending(now);
+            } catch {
+                console.warn('[Wazuh] Exception settle failed');
+            }
+            try {
+                const exceptions = await getWazuhExceptionStore();
+                const safety = await exceptions.runSafetyWatch(
+                    now,
+                    (agents ?? []).some(agent => agent.status === 'active')
+                );
+                if (safety.removedIds.length > 0 || safety.failingIds.length > 0) {
+                    await updateSecurityState(restoreDetectorState, current =>
+                        applyFindings({
+                            state: current,
+                            findings: [
+                                {
+                                    type: 'wazuhExceptionRemoved',
+                                    severity: safety.failingIds.length > 0 ? 'high' : 'medium',
+                                    deviceKey: 'wazuh:exceptions',
+                                    deviceName: '',
+                                    ip: '',
+                                    subject: 'wazuh exceptions',
+                                    details: {
+                                        count: safety.removedIds.length,
+                                        failing: safety.failingIds.length,
+                                        reason: 'auto_removed',
+                                    },
+                                    timeMs: now,
+                                    count: safety.removedIds.length,
+                                },
+                            ],
+                            newDomains: [],
+                            retentionDays: security.retentionDays,
+                            now,
+                            createId: () => randomUUID(),
+                        })
+                    );
+                }
+            } catch {
+                console.warn('[Wazuh] Exception safety watch failed');
+            }
+        }
+
         // Geräteakte: own try/catch, never stops the findings part above.
         // Incidents are stored BEFORE the device state file.
         try {
             await runDeviceWatch(config, agents, inventory, now, security);
         } catch {
             console.warn('[Wazuh] Device watch failed');
+        }
+
+        // Settle unclear active responses ('pending'/'unknown' older than
+        // 15 minutes). A failure here never stops the rest of the round.
+        try {
+            const { settleWazuhResponses } = await import('./wazuh-response.ts');
+            await settleWazuhResponses(now);
+        } catch {
+            console.warn('[Wazuh] Response settle failed');
         }
 
         // Then the cursor. Mutes of a concurrent request stay untouched.

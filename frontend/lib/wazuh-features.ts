@@ -37,11 +37,192 @@ export function defaultWazuhFeatureSettings(): WazuhFeatureSettings {
         configCheck: true,
         inventory: true,
         docker: false,
+        ignorePaths: [],
     };
 }
 
+// ==================== ignorePaths validation ====================
+
+export type IgnorePathsError =
+    | 'invalid_ignore_path'
+    | 'protected_path'
+    | 'too_many_ignore_paths';
+
+export type IgnorePathsResult =
+    | { ok: true; ignorePaths: string[] }
+    | { ok: false; error: IgnorePathsError };
+
+export const MAX_IGNORE_PATHS = 100;
+const MAX_IGNORE_PATH_LENGTH = 200;
+const CONTROL_CHARS = /[\u0000-\u001F\u007F-\u009F]/;
+const FORBIDDEN_IGNORE_CHARS = /[<>&"'*?|,]/;
+
+const PROTECTED_EXACT = new Set([
+    '/',
+    '/etc',
+    '/bin',
+    '/sbin',
+    '/lib',
+    '/lib64',
+    '/usr',
+    '/usr/bin',
+    '/usr/sbin',
+    '/usr/local',
+    '/usr/local/bin',
+    '/usr/local/sbin',
+    '/boot',
+    '/root',
+    '/home',
+    '/var',
+    '/opt',
+    '/srv',
+    '/mnt',
+    '/proc',
+    '/sys',
+    '/dev',
+    '/var/ossec',
+    'c:',
+    'c:\\',
+    'c:\\windows',
+    'c:\\windows\\system32',
+    'c:\\program files',
+    'c:\\program files (x86)',
+    'c:\\programdata',
+    'c:\\users',
+]);
+
+/** Exact roots plus everything below these prefixes is never excludable. */
+const PROTECTED_BELOW = [
+    '/etc',
+    '/bin',
+    '/sbin',
+    '/usr/bin',
+    '/usr/sbin',
+    '/boot',
+    '/proc',
+    '/sys',
+    '/dev',
+    '/var/ossec',
+    '/root/.ssh',
+    'c:\\windows\\system32',
+    'c:\\program files (x86)',
+    'c:\\programdata',
+] as const;
+
+function isWindowsPath(path: string): boolean {
+    return /^[A-Za-z]:($|[\\/])/.test(path);
+}
+
+/**
+ * Canonical form, computed BEFORE any validation or storage: POSIX paths
+ * collapse repeated slashes, drive paths use single backslashes and an
+ * upper-case drive letter. Returns null when the value is not an absolute
+ * POSIX or drive path.
+ */
+export function canonicalizeIgnorePath(value: unknown): string | null {
+    if (typeof value !== 'string' || !value) return null;
+    const drive = /^([A-Za-z]):(.*)$/.exec(value);
+    if (drive) {
+        if (drive[2] !== '' && drive[2][0] !== '/' && drive[2][0] !== '\\') return null;
+        const segments = drive[2].split(/[\\/]/).filter(Boolean);
+        return segments.length === 0 ? `${drive[1].toUpperCase()}:` : `${drive[1].toUpperCase()}:\\${segments.join('\\')}`;
+    }
+    if (!value.startsWith('/')) return null;
+    const segments = value.split('/').filter(Boolean);
+    return segments.length === 0 ? '/' : `/${segments.join('/')}`;
+}
+
+function ignoreSegments(path: string): string[] {
+    return path.split(/[\\/]/).filter(Boolean);
+}
+
+function normalizedForCompare(path: string): string {
+    return isWindowsPath(path) ? path.toLowerCase() : path;
+}
+
+/**
+ * True when the (canonicalised) path is a protected system location.
+ * The protection check always runs on the canonical value, so `//etc`,
+ * `C:/Windows/System32` or mixed-case drive paths cannot slip through.
+ */
+export function isProtectedIgnorePath(path: string): boolean {
+    const canonical = canonicalizeIgnorePath(path);
+    if (canonical === null) return false;
+    const key = normalizedForCompare(canonical);
+    if (PROTECTED_EXACT.has(key)) return true;
+    const windows = isWindowsPath(canonical);
+    const segments = ignoreSegments(canonical).map(segment =>
+        windows ? segment.toLowerCase() : segment
+    );
+    if (segments.includes('.ssh')) return true;
+    for (const prefix of PROTECTED_BELOW) {
+        if (isWindowsPath(prefix) !== windows) continue;
+        if (key === prefix || key.startsWith(`${prefix}/`) || key.startsWith(`${prefix}\\`)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function isValidIgnorePathEntry(value: unknown): string | null {
+    if (typeof value !== 'string' || !value) return null;
+    const canonical = canonicalizeIgnorePath(value);
+    if (canonical === null || canonical.length > MAX_IGNORE_PATH_LENGTH) return null;
+    if (CONTROL_CHARS.test(canonical) || FORBIDDEN_IGNORE_CHARS.test(canonical)) return null;
+    const segments = ignoreSegments(canonical);
+    // The root itself is a valid shape; isProtectedIgnorePath refuses it.
+    if (segments.length === 0 && canonical !== '/') return null;
+    if (segments.some(segment => segment === '.' || segment === '..')) return null;
+    if (isWindowsPath(canonical) && segments[0].length !== 2) return null;
+    return canonical;
+}
+
+function isChildIgnorePath(candidate: string, parent: string): boolean {
+    const candidateKey = normalizedForCompare(candidate);
+    const parentKey = normalizedForCompare(parent);
+    if (candidateKey === parentKey) return true;
+    return (
+        candidateKey.startsWith(`${parentKey}/`) || candidateKey.startsWith(`${parentKey}\\`)
+    );
+}
+
+/**
+ * Validates a list of ignore paths. Trailing slashes are removed, duplicates
+ * and children of an already listed parent are dropped. System locations are
+ * refused with `protected_path` and nothing is partially accepted.
+ */
+export function validateIgnorePaths(value: unknown): IgnorePathsResult {
+    if (!Array.isArray(value)) return { ok: false, error: 'invalid_ignore_path' };
+    if (value.length > MAX_IGNORE_PATHS) {
+        return { ok: false, error: 'too_many_ignore_paths' };
+    }
+    const normalized: string[] = [];
+    for (const item of value) {
+        const entry = isValidIgnorePathEntry(item);
+        if (entry === null) return { ok: false, error: 'invalid_ignore_path' };
+        if (isProtectedIgnorePath(entry)) return { ok: false, error: 'protected_path' };
+        normalized.push(entry);
+    }
+    // A child is dropped even when its parent comes later in the list, and
+    // only the first of duplicates is kept.
+    const kept: string[] = [];
+    normalized.forEach((entry, index) => {
+        if (normalized.slice(0, index).some(other => isChildIgnorePath(entry, other) && normalizedForCompare(other) === normalizedForCompare(entry))) {
+            return;
+        }
+        if (normalized.some((other, otherIndex) => otherIndex !== index && isChildIgnorePath(entry, other) && normalizedForCompare(entry) !== normalizedForCompare(other))) {
+            return;
+        }
+        kept.push(entry);
+    });
+    return { ok: true, ignorePaths: kept };
+}
+
 /** Runtime guard for API input: only known switches with boolean values. */
-export function parseWazuhFeatureSettings(value: unknown): WazuhFeatureSettings | null {
+export function parseWazuhFeatureSettings(
+    value: unknown,
+    fallbackIgnorePaths?: readonly string[]
+): WazuhFeatureSettings | null {
     if (value === null || typeof value !== 'object' || Array.isArray(value)) return null;
 
     const data = value as Record<string, unknown>;
@@ -53,6 +234,17 @@ export function parseWazuhFeatureSettings(value: unknown): WazuhFeatureSettings 
         if (typeof item !== 'boolean') return null;
         settings[name] = item;
     }
+    // An omitted ignorePaths keeps the stored list; older browser tabs must
+    // never clear it by saving only the switches.
+    if (data.ignorePaths === undefined) {
+        const fallback = validateIgnorePaths([...(fallbackIgnorePaths ?? [])]);
+        if (!fallback.ok) return null;
+        settings.ignorePaths = fallback.ignorePaths;
+        return settings;
+    }
+    const parsed = validateIgnorePaths(data.ignorePaths);
+    if (!parsed.ok) return null;
+    settings.ignorePaths = parsed.ignorePaths;
     return settings;
 }
 
@@ -69,6 +261,11 @@ function osBlock(
 
     lines.push('  <syscheck>');
     lines.push(`    <disabled>${yesNo(!settings.fileIntegrity)}</disabled>`);
+    // POSIX paths belong to Linux and Darwin, drive paths to Windows.
+    for (const ignorePath of settings.ignorePaths ?? []) {
+        if ((os === 'Windows') !== isWindowsPath(ignorePath)) continue;
+        lines.push(`    <ignore>${ignorePath}</ignore>`);
+    }
     if (settings.watchDownloads) {
         lines.push(`    <directories realtime="yes">${downloads}</directories>`);
     }
@@ -232,6 +429,13 @@ export function parseAgentConf(xml: string): WazuhFeatureSettings {
 
     const dockerDisabled = wodleDisabled(xml, 'docker-listener');
     settings.docker = dockerDisabled !== null && !dockerDisabled;
+
+    const ignorePaths: string[] = [];
+    for (const match of xml.matchAll(/<ignore\b[^>]*>([\s\S]*?)<\/ignore>/gi)) {
+        const entry = match[1].trim();
+        if (entry && !ignorePaths.includes(entry)) ignorePaths.push(entry);
+    }
+    settings.ignorePaths = ignorePaths;
 
     return settings;
 }

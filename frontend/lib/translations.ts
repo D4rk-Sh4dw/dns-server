@@ -107,6 +107,9 @@ export type TranslationKeys =
     | 'settings.opnsense_alias'
     | 'settings.opnsense_alias_placeholder'
     | 'settings.opnsense_alias_hint'
+    | 'settings.opnsense_attacker_alias'
+    | 'settings.opnsense_attacker_alias_placeholder'
+    | 'settings.opnsense_attacker_alias_hint'
     | 'settings.opnsense_test'
     | 'settings.opnsense_testing'
     | 'settings.opnsense_test_success'
@@ -121,6 +124,7 @@ export type TranslationKeys =
     | 'settings.opnsense_error.invalid_url'
     | 'settings.opnsense_error.invalid_backend'
     | 'settings.opnsense_error.invalid_alias'
+    | 'settings.opnsense_error.alias_conflict'
     | 'settings.opnsense_error.opnsense_not_configured'
     | 'settings.opnsense_error.opnsense_unreachable'
     | 'dashboard.title'
@@ -795,6 +799,32 @@ export type TranslationKeys =
     | 'security.incidents.reopened_toast'
     | 'security.incidents.muted_toast'
     | 'security.incidents.action_failed'
+    | 'security.incidents.actions'
+    | 'security.incidents.disable_ids_rule'
+    | 'security.incidents.disable_ids_rule_title'
+    | 'security.incidents.disable_ids_rule_message'
+    | 'security.incidents.disable_ids_rule_toast'
+    | 'security.incidents.block_remote'
+    | 'security.incidents.block_dns'
+    | 'security.incidents.block_internet'
+    | 'security.incidents.opnsense_not_configured_reason'
+    | 'security.incidents.attacker_alias_missing_reason'
+    | 'security.ids_rules.title'
+    | 'security.ids_rules.mode_detect'
+    | 'security.ids_rules.mode_off'
+    | 'security.ids_rules.mode_prevent'
+    | 'security.ids_rules.mode_unknown'
+    | 'security.ids_rules.empty'
+    | 'security.ids_rules.reenable'
+    | 'security.ids_rules.reapply'
+    | 'security.ids_rules.current_enabled'
+    | 'security.ids_rules.current_disabled'
+    | 'security.ids_rules.current_unknown'
+    | 'security.ids_rules.disabled_by'
+    | 'security.ids_rules.load_failed'
+    | 'security.ids_rules.reenabled_toast'
+    | 'security.ids_rules.reapplied_toast'
+    | 'security.ids_rules.action_failed'
     | 'security.incidents.last_seen'
     | 'security.incidents.event_count'
     | 'security.incidents.details'
@@ -863,6 +893,9 @@ export type TranslationKeys =
     | 'security.incident_type.wazuhNewPort_hint'
     | 'security.incident_type.wazuhNewUser'
     | 'security.incident_type.wazuhNewUser_hint'
+    | 'security.incident_type.wazuhExceptionRemoved'
+    | 'security.incident_type.wazuhExceptionRemoved_hint'
+    | 'security.detail.reason'
     | 'security.detail.transport'
     | 'security.detail.process'
     | 'security.detail.user'
@@ -953,6 +986,9 @@ export type TranslationKeys =
     | 'security.audit.summary.id'
     | 'security.audit.summary.scope'
     | 'security.audit.summary.otherFields'
+    | 'security.audit.summary.incidentId'
+    | 'security.audit.summary.sid'
+    | 'security.audit.summary.attackerAlias'
     | 'security.audit.action.adguard.cache_clear'
     | 'security.audit.action.adguard.client'
     | 'security.audit.action.adguard.config'
@@ -977,6 +1013,8 @@ export type TranslationKeys =
     | 'security.audit.action.security.config'
     | 'security.audit.action.security.incidents'
     | 'security.audit.action.security.mutes'
+    | 'security.audit.action.security.ids_rule'
+    | 'security.audit.action.security.ids_rule_enable'
     | 'security.audit.action.system.backup'
     | 'security.audit.action.system.cloudflare_config'
     | 'security.audit.action.system.dyndns'
@@ -1074,6 +1112,138 @@ export type TranslationKeys =
     | 'nav.devices'
     | 'nav.exposure'
     | 'security.tab_blocks'
+    | 'security.tab_automation'
+    | 'wazuh.response.block_ip'
+    | 'wazuh.response.lock_user'
+    | 'wazuh.response.duration'
+    | 'wazuh.response.duration_60'
+    | 'wazuh.response.duration_480'
+    | 'wazuh.response.duration_1440'
+    | 'wazuh.response.confirm_title'
+    | 'wazuh.response.confirm_block'
+    | 'wazuh.response.confirm_lock'
+    | 'wazuh.response.private_warning'
+    | 'wazuh.response.private_confirm'
+    | 'wazuh.response.handed_over'
+    | 'wazuh.response.failed'
+    | 'wazuh.response.note'
+    | 'security.blocks.wazuh_title'
+    | 'security.blocks.wazuh_empty'
+    | 'security.blocks.wazuh_sent'
+    | 'security.blocks.wazuh_pending'
+    | 'security.blocks.wazuh_error'
+    | 'security.blocks.wazuh_remaining'
+    | 'security.blocks.wazuh_block_ip'
+    | 'security.blocks.wazuh_lock'
+    | 'security.blocks.wazuh_note'
+    | 'security.automation.state_off'
+    | 'security.automation.state_on'
+    | 'security.automation.master_hint'
+    | 'security.automation.enable'
+    | 'security.automation.disable'
+    | 'security.automation.enable_confirm'
+    | 'security.automation.disable_confirm'
+    | 'security.automation.no_rules'
+    | 'security.automation.rules_title'
+    | 'security.automation.add_rule'
+    | 'security.automation.edit'
+    | 'security.automation.delete'
+    | 'security.automation.delete_confirm'
+    | 'security.automation.dry_run'
+    | 'security.automation.active'
+    | 'security.automation.activate'
+    | 'security.automation.activate_confirm'
+    | 'security.automation.deactivate'
+    | 'security.automation.emergency'
+    | 'security.automation.emergency_confirm'
+    | 'security.automation.emergency_done'
+    | 'security.automation.next_allowed'
+    | 'security.automation.log_empty'
+    | 'security.automation.log_dry_run'
+    | 'security.automation.log_applied'
+    | 'security.automation.log_refused'
+    | 'security.automation.log_limit'
+    | 'security.automation.log_unknown'
+    | 'security.automation.log_error'
+    | 'security.automation.log_started'
+    | 'security.automation.action_device_internet'
+    | 'security.automation.action_device_dns'
+    | 'security.automation.action_remote_ip'
+    | 'security.automation.action_wazuh_block_ip'
+    | 'security.automation.sentence'
+    | 'security.automation.duration_60'
+    | 'security.automation.duration_480'
+    | 'security.automation.duration_1440'
+    | 'security.automation.form_name'
+    | 'security.automation.form_types'
+    | 'security.automation.form_severity'
+    | 'security.automation.form_action'
+    | 'security.automation.form_device'
+    | 'security.automation.form_subject'
+    | 'security.automation.form_duration'
+    | 'security.automation.form_save'
+    | 'security.automation.form_cancel'
+    | 'security.automation.save_failed'
+    | 'security.automation.load_failed'
+    | 'security.automation.account_lock_note'
+    | 'security.automation.all_devices'
+    | 'security.automation.log_title'
+    | 'security.automation.emergency_failed'
+    | 'security.automation.error_invalid_enabled'
+    | 'security.automation.error_invalid_rules'
+    | 'security.automation.error_too_many_rules'
+    | 'security.automation.error_duplicate_rule_id'
+    | 'security.automation.error_invalid_rule'
+    | 'security.automation.error_invalid_action'
+    | 'security.automation.error_invalid_types'
+    | 'security.automation.error_invalid_severity'
+    | 'security.automation.error_invalid_device'
+    | 'security.automation.error_invalid_subject'
+    | 'security.automation.error_invalid_duration'
+    | 'security.automation.error_invalid_combination'
+    | 'security.automation.error_new_rule_not_dry_run'
+    | 'security.automation.error_unknown_rule_id'
+    | 'security.automation.error_activation_not_confirmed'
+    | 'security.automation.error_unknown_field'
+    | 'security.automation.error_unknown_rule_field'
+    | 'security.automation.error_rules_file_invalid'
+    | 'security.automation.log_reason_invalid_kind'
+    | 'security.automation.log_reason_invalid_target'
+    | 'security.automation.log_reason_invalid_duration'
+    | 'security.automation.log_reason_unknown_device'
+    | 'security.automation.log_reason_no_addresses'
+    | 'security.automation.log_reason_not_configured'
+    | 'security.automation.log_reason_allowlist_mode'
+    | 'security.automation.log_reason_already_blocked'
+    | 'security.automation.log_reason_already_blocked_elsewhere'
+    | 'security.automation.log_reason_protected_device'
+    | 'security.automation.log_reason_requester_unknown'
+    | 'security.automation.log_reason_backend_failed'
+    | 'security.automation.log_reason_protection_unavailable'
+    | 'security.automation.log_reason_invalid_action'
+    | 'security.automation.log_reason_invalid_index'
+    | 'security.automation.log_reason_invalid_id'
+    | 'security.automation.log_reason_finding_not_found'
+    | 'security.automation.log_reason_finding_too_old'
+    | 'security.automation.log_reason_agent_not_found'
+    | 'security.automation.log_reason_agent_inactive'
+    | 'security.automation.log_reason_agent_version'
+    | 'security.automation.log_reason_invalid_address'
+    | 'security.automation.log_reason_protected_address'
+    | 'security.automation.log_reason_private_requires_confirm'
+    | 'security.automation.log_reason_invalid_user'
+    | 'security.automation.log_reason_unknown_user'
+    | 'security.automation.log_reason_system_account'
+    | 'security.automation.log_reason_last_admin'
+    | 'security.automation.log_reason_inventory_unknown'
+    | 'security.automation.log_reason_duplicate'
+    | 'security.automation.log_reason_rate_limited'
+    | 'security.automation.log_reason_no_finding'
+    | 'security.automation.log_reason_limit_reached'
+    | 'security.automation.log_reason_unconfirmed'
+    | 'security.automation.log_reason_write_failed'
+    | 'security.automation.log_reason_unknown'
+    | 'security.blocks.wazuh_unknown'
     | 'devices.title'
     | 'devices.subtitle'
     | 'devices.load_failed'
@@ -1159,9 +1329,11 @@ export type TranslationKeys =
     | 'blocks.create_domain'
     | 'blocks.create_dns'
     | 'blocks.create_internet'
+    | 'blocks.create_remote'
     | 'blocks.explain_domain'
     | 'blocks.explain_dns'
     | 'blocks.explain_internet'
+    | 'blocks.explain_remote'
     | 'blocks.target'
     | 'blocks.duration'
     | 'blocks.duration_1h'
@@ -1171,9 +1343,11 @@ export type TranslationKeys =
     | 'blocks.created'
     | 'blocks.internet_off'
     | 'blocks.internet_off_link'
+    | 'blocks.remote_off'
     | 'blocks.kind_domain'
     | 'blocks.kind_deviceDns'
     | 'blocks.kind_deviceInternet'
+    | 'blocks.kind_remoteIp'
     | 'blocks.state_active'
     | 'blocks.state_applying'
     | 'blocks.state_remove_failed'
@@ -1184,6 +1358,8 @@ export type TranslationKeys =
     | 'blocks.remaining_hours'
     | 'blocks.remaining_days'
     | 'blocks.empty'
+    | 'blocks.empty_automation_on'
+    | 'blocks.automation_by'
     | 'blocks.load_failed'
     | 'blocks.count'
     | 'blocks.col_kind'
@@ -1199,6 +1375,7 @@ export type TranslationKeys =
     | 'blocks.unblock_failed'
     | 'blocks.error_invalid_kind'
     | 'blocks.error_invalid_target'
+    | 'blocks.error_invalid_target_remote'
     | 'blocks.error_invalid_duration'
     | 'blocks.error_unknown_device'
     | 'blocks.error_no_addresses'
@@ -1209,6 +1386,8 @@ export type TranslationKeys =
     | 'blocks.error_protected_device'
     | 'blocks.error_requester_unknown'
     | 'blocks.error_backend_failed'
+    | 'blocks.error_protection_unavailable'
+    | 'blocks.error_not_found'
     | 'blocks.error_block_file_invalid'
     | 'blocks.error_unknown_block'
     | 'blocks.error_unknown'
@@ -1285,6 +1464,21 @@ export type TranslationKeys =
     | 'wazuh.error.foreign_config'
     | 'wazuh.error.unknown_agent'
     | 'wazuh.error.invalid_id'
+    | 'wazuh.error.invalid_input'
+    | 'wazuh.error.no_findings'
+    | 'wazuh.error.not_uniform'
+    | 'wazuh.error.level_too_high'
+    | 'wazuh.error.unknown_level'
+    | 'wazuh.error.protected_source'
+    | 'wazuh.error.unsupported_value'
+    | 'wazuh.error.missing_folder'
+    | 'wazuh.error.covers_important'
+    | 'wazuh.error.limit_reached'
+    | 'wazuh.error.name_mismatch'
+    | 'wazuh.error.invalid_state_file'
+    | 'wazuh.error.invalid_ignore_path'
+    | 'wazuh.error.protected_path'
+    | 'wazuh.error.too_many_ignore_paths'
     | 'wazuh.light.red'
     | 'wazuh.light.yellow'
     | 'wazuh.light.green'
@@ -1314,6 +1508,7 @@ export type TranslationKeys =
     | 'wazuh.level.medium'
     | 'wazuh.level.low'
     | 'wazuh.level.info'
+    | 'wazuh.level.informational'
     | 'wazuh.overview.all_good'
     | 'wazuh.overview.summary'
     | 'wazuh.overview.counts'
@@ -1334,6 +1529,7 @@ export type TranslationKeys =
     | 'wazuh.overview.technique'
     | 'wazuh.overview.what_to_do'
     | 'wazuh.overview.findings'
+    | 'wazuh.overview.respond'
     | 'wazuh.overview.vulnerable_packages'
     | 'wazuh.overview.failed_checks'
     | 'wazuh.overview.no_findings'
@@ -1394,6 +1590,12 @@ export type TranslationKeys =
     | 'wazuh.features.foreign_text'
     | 'wazuh.features.read_only'
     | 'wazuh.features.never_written'
+    | 'wazuh.features.ignore_title'
+    | 'wazuh.features.ignore_hint'
+    | 'wazuh.features.ignore_empty'
+    | 'wazuh.features.ignore_placeholder'
+    | 'wazuh.features.ignore_add'
+    | 'wazuh.features.ignore_remove'
     | 'wazuh.connection.title'
     | 'wazuh.connection.desc'
     | 'wazuh.connection.saved'
@@ -1403,6 +1605,7 @@ export type TranslationKeys =
     | 'wazuh.todo.update_kernel'
     | 'wazuh.todo.update_kernel_how'
     | 'wazuh.todo.update_packages'
+    | 'wazuh.todo.update_packages_one'
     | 'wazuh.todo.check_finding'
     | 'wazuh.todo.agent_offline'
     | 'wazuh.todo.agent_offline_one'
@@ -1419,6 +1622,9 @@ export type TranslationKeys =
     | 'wazuh.groups.count'
     | 'wazuh.groups.truncated'
     | 'wazuh.groups.is_normal'
+    | 'wazuh.groups.more_actions'
+    | 'wazuh.groups.stop_recording'
+    | 'wazuh.groups.stop_monitoring_folder'
     | 'wazuh.groups.folder'
     | 'wazuh.groups.first_seen'
     | 'wazuh.groups.examples'
@@ -1442,6 +1648,31 @@ export type TranslationKeys =
     | 'wazuh.noise.efi_rootcheck'
     | 'wazuh.noise.file_tip'
     | 'wazuh.noise.count'
+    | 'wazuh.exception.title'
+    | 'wazuh.exception.intro'
+    | 'wazuh.exception.count_24h'
+    | 'wazuh.exception.other_rules'
+    | 'wazuh.exception.other_rules_none'
+    | 'wazuh.exception.other_rule'
+    | 'wazuh.exception.only_program'
+    | 'wazuh.exception.only_user'
+    | 'wazuh.exception.warning'
+    | 'wazuh.exception.covers_important'
+    | 'wazuh.exception.confirm'
+    | 'wazuh.exception.saved'
+    | 'wazuh.exception.failed'
+    | 'wazuh.exception.loading'
+    | 'wazuh.ignore_folder.title'
+    | 'wazuh.ignore_folder.intro'
+    | 'wazuh.ignore_folder.warning'
+    | 'wazuh.ignore_folder.confirm'
+    | 'wazuh.ignore_folder.saved'
+    | 'wazuh.ignore_folder.failed'
+    | 'wazuh.exceptions.title'
+    | 'wazuh.exceptions.record_again'
+    | 'wazuh.exceptions.removed'
+    | 'wazuh.exceptions.failed'
+    | 'wazuh.exceptions.since'
     | 'wazuh.mutes.title'
     | 'wazuh.mutes.since'
     | 'wazuh.mutes.show_again'
@@ -1505,6 +1736,8 @@ export type TranslationKeys =
     | 'wazuh.generic.low.action'
     | 'wazuh.generic.info.title'
     | 'wazuh.generic.info.action'
+    | 'wazuh.generic.informational.title'
+    | 'wazuh.generic.informational.action'
     | 'wazuh.device.tab_overview'
     | 'wazuh.device.tab_ports'
     | 'wazuh.device.tab_logins'
@@ -1564,6 +1797,7 @@ export type TranslationKeys =
     | 'wazuh.device.summary_failed'
     | 'wazuh.device.summary_enabled'
     | 'wazuh.device.software_count'
+    | 'wazuh.device.software_count_one'
     | 'wazuh.device.software_recent'
     | 'wazuh.device.change.port_opened'
     | 'wazuh.device.change.port_closed'
@@ -1652,6 +1886,9 @@ export const translations: Record<Language, Record<string, string>> = {
         'settings.opnsense_alias': 'Block alias',
         'settings.opnsense_alias_placeholder': 'e.g. DASHBOARD_BLOCKED',
         'settings.opnsense_alias_hint': 'Optional: name of an OPNsense alias that device blocks may add addresses to. The dashboard never creates the alias or a firewall rule - create both by hand first. Leave empty to switch internet blocks off.',
+        'settings.opnsense_attacker_alias': 'Attacker alias',
+        'settings.opnsense_attacker_alias_placeholder': 'e.g. DASHBOARD_ATTACKER',
+        'settings.opnsense_attacker_alias_hint': 'Optional: name of an OPNsense alias for remote (attacker) addresses from IDS incidents. It must differ from the block alias. The dashboard never creates the alias or a firewall rule - create both by hand first. Leave empty to switch remote blocks off.',
         'settings.opnsense_test': 'Test Connection',
         'settings.opnsense_testing': 'Testing...',
         'settings.opnsense_test_success': 'Success! Found {0} leases.',
@@ -1666,6 +1903,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'settings.opnsense_error.invalid_url': 'The URL must be a valid http(s) URL without credentials.',
         'settings.opnsense_error.invalid_backend': 'Choose Kea or Dnsmasq as the DHCP backend.',
         'settings.opnsense_error.invalid_alias': 'The alias must start with a letter and may only contain letters, digits and _ (max. 32 characters).',
+        'settings.opnsense_error.alias_conflict': 'The attacker alias must differ from the block alias.',
         'settings.opnsense_error.opnsense_not_configured': 'OPNsense is not configured yet, or the stored credentials do not belong to this URL.',
         'settings.opnsense_error.opnsense_unreachable': 'OPNsense could not be reached or rejected the request.',
         // Dashboard
@@ -2728,6 +2966,138 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.tab_incidents': 'Incidents',
         'security.tab_new_domains': 'New domains',
         'security.tab_blocks': 'Blocks',
+        'security.tab_automation': 'Automation',
+        'wazuh.response.block_ip': 'Block address on this device',
+        'wazuh.response.lock_user': 'Lock user',
+        'wazuh.response.duration': 'Duration',
+        'wazuh.response.duration_60': '1 hour',
+        'wazuh.response.duration_480': '8 hours',
+        'wazuh.response.duration_1440': '24 hours',
+        'wazuh.response.confirm_title': 'Hand over to Wazuh?',
+        'wazuh.response.confirm_block': 'The address {0} will be blocked on this device for {1}. The block ends by itself; before that it can only be lifted on the device.',
+        'wazuh.response.confirm_lock': 'The user {0} will be locked on this device for {1}. The block ends by itself; before that it can only be lifted on the device.',
+        'wazuh.response.private_warning': 'This is an internal address. The block also affects devices inside the network.',
+        'wazuh.response.private_confirm': 'I understand this is an internal address',
+        'wazuh.response.handed_over': 'Handed over to Wazuh',
+        'wazuh.response.failed': 'Wazuh refused the request.',
+        'wazuh.response.note': 'Wazuh will carry out the request as soon as the device picks it up.',
+        'security.blocks.wazuh_title': 'Wazuh device blocks',
+        'security.blocks.wazuh_empty': 'No Wazuh blocks.',
+        'security.blocks.wazuh_sent': 'Handed over to Wazuh',
+        'security.blocks.wazuh_pending': 'Being sent',
+        'security.blocks.wazuh_error': 'Error',
+        'security.blocks.wazuh_remaining': '{0}',
+        'security.blocks.wazuh_block_ip': 'Block address',
+        'security.blocks.wazuh_lock': 'Lock user',
+        'security.blocks.wazuh_note': 'Ends by itself after the time; before that only on the device.',
+        'security.automation.state_off': 'Automation is off',
+        'security.automation.state_on': 'Automation is on',
+        'security.automation.master_hint': 'Off by default. New rules start as trial runs.',
+        'security.automation.enable': 'Turn on',
+        'security.automation.disable': 'Turn off',
+        'security.automation.enable_confirm': 'Turn the automation on? Active rules may then block automatically.',
+        'security.automation.disable_confirm': 'Turn the automation off?',
+        'security.automation.no_rules': 'No rules yet.',
+        'security.automation.rules_title': 'Rules',
+        'security.automation.add_rule': 'New rule',
+        'security.automation.edit': 'Edit',
+        'security.automation.delete': 'Delete',
+        'security.automation.delete_confirm': 'Delete this rule?',
+        'security.automation.dry_run': 'Trial run',
+        'security.automation.active': 'Active',
+        'security.automation.activate': 'Activate',
+        'security.automation.activate_confirm': 'Activate this rule? It may then block automatically.',
+        'security.automation.deactivate': 'Back to trial run',
+        'security.automation.emergency': 'Turn automation off and lift automatic blocks',
+        'security.automation.emergency_confirm': 'This turns the automation off and lifts all automatic blocks. Wazuh blocks end by themselves.',
+        'security.automation.emergency_done': 'Automation off, {0} automatic blocks lifted.',
+        'security.automation.next_allowed': 'Still possible: {0} blocks this hour, {1} today',
+        'security.automation.log_empty': 'Nothing happened yet.',
+        'security.automation.log_dry_run': 'Would have blocked {0} for {1} (rule: {2}).',
+        'security.automation.log_applied': 'Blocked {0} for {1} (rule: {2}).',
+        'security.automation.log_refused': 'Not blocked: {0} (rule: {1}, reason: {2}).',
+        'security.automation.log_limit': 'Not executed (rule: {0}, reason: {1}).',
+        'security.automation.log_unknown': 'Unknown result (rule: {0}).',
+        'security.automation.log_error': 'Error (rule: {0}, reason: {1}).',
+        'security.automation.log_started': 'Started (rule: {0}).',
+        'security.automation.action_device_internet': 'internet access of the device',
+        'security.automation.action_device_dns': 'DNS of the device',
+        'security.automation.action_remote_ip': 'attacker address',
+        'security.automation.action_wazuh_block_ip': 'attacker address on the device',
+        'security.automation.sentence': 'On {0} at {1} or higher: block the {2} for {3}.',
+        'security.automation.duration_60': '1 hour',
+        'security.automation.duration_480': '8 hours',
+        'security.automation.duration_1440': '24 hours',
+        'security.automation.form_name': 'Name',
+        'security.automation.form_types': 'Incident types',
+        'security.automation.form_severity': 'Minimum severity',
+        'security.automation.form_action': 'Action',
+        'security.automation.form_device': 'Only this device',
+        'security.automation.form_subject': 'Subject contains (empty = any)',
+        'security.automation.form_duration': 'Duration',
+        'security.automation.form_save': 'Save',
+        'security.automation.form_cancel': 'Cancel',
+        'security.automation.save_failed': 'Saving failed.',
+        'security.automation.load_failed': 'The automation could not be loaded.',
+        'security.automation.account_lock_note': 'Account locking is never automated.',
+        'security.automation.all_devices': 'All devices',
+        'security.automation.log_title': 'Log',
+        'security.automation.emergency_failed': 'Automation off. {0} automatic blocks lifted, {1} could not be lifted.',
+        'security.automation.error_invalid_enabled': 'The on/off switch is missing or invalid.',
+        'security.automation.error_invalid_rules': 'The rules are missing or invalid.',
+        'security.automation.error_too_many_rules': 'Too many rules. Keep at most 20.',
+        'security.automation.error_duplicate_rule_id': 'Two rules have the same id.',
+        'security.automation.error_invalid_rule': 'A rule is incomplete or invalid.',
+        'security.automation.error_invalid_action': 'The action is unknown.',
+        'security.automation.error_invalid_types': 'The incident types are missing or invalid.',
+        'security.automation.error_invalid_severity': 'The minimum severity is invalid.',
+        'security.automation.error_invalid_device': 'The device is invalid.',
+        'security.automation.error_invalid_subject': 'The subject filter is invalid.',
+        'security.automation.error_invalid_duration': 'The duration is invalid.',
+        'security.automation.error_invalid_combination': 'This combination of action, types and severity is not allowed.',
+        'security.automation.error_new_rule_not_dry_run': 'A new rule must start as a trial run.',
+        'security.automation.error_unknown_rule_id': 'The rule id is unknown.',
+        'security.automation.error_activation_not_confirmed': 'Activation was not confirmed.',
+        'security.automation.error_unknown_field': 'An unknown field was sent.',
+        'security.automation.error_unknown_rule_field': 'A rule has an unknown field.',
+        'security.automation.error_rules_file_invalid': 'The saved automation file is damaged.',
+        'security.automation.log_reason_invalid_kind': 'The kind of block is unknown.',
+        'security.automation.log_reason_invalid_target': 'The target cannot be blocked.',
+        'security.automation.log_reason_invalid_duration': 'The duration is invalid.',
+        'security.automation.log_reason_unknown_device': 'The device is unknown.',
+        'security.automation.log_reason_no_addresses': 'The device has no address.',
+        'security.automation.log_reason_not_configured': 'Blocking is not set up.',
+        'security.automation.log_reason_allowlist_mode': 'The DNS filter is in allowlist mode.',
+        'security.automation.log_reason_already_blocked': 'It is already blocked.',
+        'security.automation.log_reason_already_blocked_elsewhere': 'It is already blocked elsewhere.',
+        'security.automation.log_reason_protected_device': 'This device must not be blocked.',
+        'security.automation.log_reason_requester_unknown': 'The requester is unknown.',
+        'security.automation.log_reason_backend_failed': 'The backend did not accept the request.',
+        'security.automation.log_reason_protection_unavailable': 'Protection could not be checked, so nothing was blocked.',
+        'security.automation.log_reason_invalid_action': 'The action is unknown.',
+        'security.automation.log_reason_invalid_index': 'The finding index is invalid.',
+        'security.automation.log_reason_invalid_id': 'The finding id is invalid.',
+        'security.automation.log_reason_finding_not_found': 'The finding was not found.',
+        'security.automation.log_reason_finding_too_old': 'The finding is too old.',
+        'security.automation.log_reason_agent_not_found': 'The device was not found in Wazuh.',
+        'security.automation.log_reason_agent_inactive': 'The device is not connected.',
+        'security.automation.log_reason_agent_version': 'The device version is not supported.',
+        'security.automation.log_reason_invalid_address': 'The address is invalid.',
+        'security.automation.log_reason_protected_address': 'The address must not be blocked.',
+        'security.automation.log_reason_private_requires_confirm': 'An internal address needs confirmation.',
+        'security.automation.log_reason_invalid_user': 'The user name is invalid.',
+        'security.automation.log_reason_unknown_user': 'The user is unknown.',
+        'security.automation.log_reason_system_account': 'System accounts must not be locked.',
+        'security.automation.log_reason_last_admin': 'The last admin must not be locked.',
+        'security.automation.log_reason_inventory_unknown': 'The device inventory is unknown.',
+        'security.automation.log_reason_duplicate': 'It already exists.',
+        'security.automation.log_reason_rate_limited': 'Too many requests in a short time.',
+        'security.automation.log_reason_no_finding': 'No finding with an address was found.',
+        'security.automation.log_reason_limit_reached': 'The limit for this hour or day is reached.',
+        'security.automation.log_reason_unconfirmed': 'Wazuh did not confirm the request.',
+        'security.automation.log_reason_write_failed': 'Wazuh did not accept the request.',
+        'security.automation.log_reason_unknown': 'Something went wrong.',
+        'security.blocks.wazuh_unknown': 'Unclear whether Wazuh received the request',
         'security.tab_audit': 'Change log',
         'security.tab_posture': 'Check',
         'security.tab_settings': 'Settings',
@@ -2768,6 +3138,36 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.incidents.reopened_toast': 'Incident reopened.',
         'security.incidents.muted_toast': 'Ignore rule saved.',
         'security.incidents.action_failed': 'The action failed.',
+        'security.incidents.actions': 'Actions',
+        'security.incidents.disable_ids_rule': 'Switch rule off in OPNsense',
+        'security.incidents.disable_ids_rule_title': 'Switch rule {0} off?',
+        'security.incidents.disable_ids_rule_message':
+            'This applies to all devices. The firewall will no longer report this attack, and you can switch the rule back on here.',
+        'security.incidents.disable_ids_rule_toast': 'Rule switched off.',
+        'security.incidents.block_remote': 'Block attacker address',
+        'security.incidents.block_dns': 'Block DNS',
+        'security.incidents.block_internet': 'Block internet',
+        'security.incidents.opnsense_not_configured_reason':
+            'OPNsense is not set up yet, so this is not available.',
+        'security.incidents.attacker_alias_missing_reason':
+            'No attacker alias is set up, so this is not available.',
+        'security.ids_rules.title': 'Disabled IDS rules',
+        'security.ids_rules.mode_detect':
+            'The OPNsense only reports attacks, it does not block them.',
+        'security.ids_rules.mode_off': 'The IDS is off.',
+        'security.ids_rules.mode_prevent': 'The IDS blocks attacks.',
+        'security.ids_rules.mode_unknown': 'The IDS mode could not be read.',
+        'security.ids_rules.empty': 'No rule is switched off by the dashboard.',
+        'security.ids_rules.reenable': 'Switch back on',
+        'security.ids_rules.reapply': 'Apply again',
+        'security.ids_rules.current_enabled': 'On',
+        'security.ids_rules.current_disabled': 'Off',
+        'security.ids_rules.current_unknown': 'Unknown',
+        'security.ids_rules.disabled_by': 'Switched off by {0}',
+        'security.ids_rules.load_failed': 'The disabled rules could not be loaded.',
+        'security.ids_rules.reenabled_toast': 'Rule switched back on.',
+        'security.ids_rules.reapplied_toast': 'Rules applied again.',
+        'security.ids_rules.action_failed': 'The action failed.',
         'security.incidents.last_seen': 'Last seen {0}',
         'security.incidents.event_count': '{0} events',
         'security.incidents.details': 'Details',
@@ -2862,6 +3262,10 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.incident_type.wazuhNewUser': 'Wazuh: new user',
         'security.incident_type.wazuhNewUser_hint':
             'A new account that can log in appeared on a device, or an existing account became an admin. This can be a new user. Check whether you or someone else created it, and remove it if you do not recognise it. This is not proof of an attack.',
+        'security.incident_type.wazuhExceptionRemoved': 'Wazuh: exceptions removed automatically',
+        'security.incident_type.wazuhExceptionRemoved_hint':
+            'The dashboard removed its exceptions in Wazuh because event traffic dropped to zero. Recording is on again. Check the Wazuh page to see what was removed.',
+        'security.detail.reason': 'Reason',
         'security.detail.transport': 'Transport',
         'security.detail.process': 'Process',
         'security.detail.user': 'User',
@@ -3010,12 +3414,15 @@ export const translations: Record<Language, Record<string, string>> = {
         'blocks.create_domain': 'Block domain',
         'blocks.create_dns': 'Block DNS',
         'blocks.create_internet': 'Block internet',
+        'blocks.create_remote': 'Block attacker address',
         'blocks.explain_domain':
             'The domain and all its subdomains are blocked for every device.',
         'blocks.explain_dns':
             'The device stops getting answers from the DNS server. Connections straight to IP addresses still work.',
         'blocks.explain_internet':
             'The firewall blocks the device. For this, a block rule for the alias must be set up on the OPNsense.',
+        'blocks.explain_remote':
+            'The firewall blocks this address for everyone. For this, a block rule for the attacker alias must be set up on the OPNsense.',
         'blocks.target': 'Applies to',
         'blocks.duration': 'Duration',
         'blocks.duration_1h': '1 hour',
@@ -3026,9 +3433,12 @@ export const translations: Record<Language, Record<string, string>> = {
         'blocks.internet_off':
             'Internet blocks are off. Set up the block alias in the OPNsense settings first.',
         'blocks.internet_off_link': 'Open settings',
+        'blocks.remote_off':
+            'Remote blocks are off. Set up the attacker alias in the OPNsense settings first.',
         'blocks.kind_domain': 'Domain',
         'blocks.kind_deviceDns': 'DNS',
         'blocks.kind_deviceInternet': 'Internet',
+        'blocks.kind_remoteIp': 'Attacker address',
         'blocks.state_active': 'Active',
         'blocks.state_applying': 'Being applied',
         'blocks.state_remove_failed': 'Lifting failed, will retry',
@@ -3039,6 +3449,8 @@ export const translations: Record<Language, Record<string, string>> = {
         'blocks.remaining_hours': '{0} h left',
         'blocks.remaining_days': '{0} d left',
         'blocks.empty': 'No active blocks. Nothing is blocked automatically.',
+        'blocks.empty_automation_on': 'No active blocks.',
+        'blocks.automation_by': 'Automation: {0}',
         'blocks.load_failed': 'The blocks could not be loaded.',
         'blocks.count': 'Active blocks: {0}',
         'blocks.col_kind': 'Kind',
@@ -3055,6 +3467,8 @@ export const translations: Record<Language, Record<string, string>> = {
         'blocks.error_invalid_kind': 'This kind of block is not known. Nothing was changed.',
         'blocks.error_invalid_target':
             'This target cannot be blocked. Check the name and try again.',
+        'blocks.error_invalid_target_remote':
+            'This address cannot be blocked (internal or reserved address).',
         'blocks.error_invalid_duration':
             'This duration is not allowed. Pick one of the choices.',
         'blocks.error_unknown_device':
@@ -3074,6 +3488,9 @@ export const translations: Record<Language, Record<string, string>> = {
             'The address of this request is unknown. Reload the page and try again.',
         'blocks.error_backend_failed':
             'The backend did not answer. The block was not set. Check the connection and try again.',
+        'blocks.error_protection_unavailable':
+            'The protection data could not be checked. Nothing was blocked.',
+        'blocks.error_not_found': 'This incident is no longer available. Reload the page.',
         'blocks.error_block_file_invalid':
             'The block list is damaged and could not be read. Nothing was changed.',
         'blocks.error_unknown_block': 'This block no longer exists. Reload the page.',
@@ -3112,6 +3529,9 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.audit.summary.id': 'ID',
         'security.audit.summary.scope': 'Scope',
         'security.audit.summary.otherFields': 'Other fields',
+        'security.audit.summary.incidentId': 'Incident',
+        'security.audit.summary.sid': 'Rule',
+        'security.audit.summary.attackerAlias': 'Attacker alias',
         'security.audit.action.adguard.cache_clear': 'Clear cache',
         'security.audit.action.adguard.client': 'Client settings',
         'security.audit.action.adguard.config': 'AdGuard settings',
@@ -3136,6 +3556,8 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.audit.action.security.config': 'Security settings',
         'security.audit.action.security.incidents': 'Security incidents',
         'security.audit.action.security.mutes': 'Ignore rules',
+        'security.audit.action.security.ids_rule': 'IDS rule',
+        'security.audit.action.security.ids_rule_enable': 'IDS rule back on',
         'security.audit.action.system.backup': 'Backup',
         'security.audit.action.system.cloudflare_config': 'Cloudflare settings',
         'security.audit.action.system.dyndns': 'DynDNS',
@@ -3332,6 +3754,21 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.error.foreign_config': 'The Wazuh configuration was edited by hand. The dashboard will not overwrite it.',
         'wazuh.error.unknown_agent': 'This device is not known to Wazuh.',
         'wazuh.error.invalid_id': 'Invalid device number.',
+        'wazuh.error.invalid_input': 'Please check the entry and try again.',
+        'wazuh.error.no_findings': 'No matching findings were found.',
+        'wazuh.error.not_uniform': 'The findings are not all the same. No exception can be built.',
+        'wazuh.error.level_too_high': 'High and critical findings can never be stopped.',
+        'wazuh.error.unknown_level': 'The severity of some findings is unknown. No exception can be built.',
+        'wazuh.error.protected_source': 'This source is protected. No exception can be built.',
+        'wazuh.error.unsupported_value': 'A value contains characters that are not allowed.',
+        'wazuh.error.missing_folder': 'A folder is needed for file findings.',
+        'wazuh.error.covers_important': 'This would also hide high or critical findings.',
+        'wazuh.error.limit_reached': 'There are already 20 exceptions.',
+        'wazuh.error.name_mismatch': 'The filter in Wazuh does not match. Nothing was changed.',
+        'wazuh.error.invalid_state_file': 'The saved exceptions are damaged.',
+        'wazuh.error.invalid_ignore_path': 'This folder is not allowed.',
+        'wazuh.error.protected_path': 'This folder is a system folder and can never be excluded.',
+        'wazuh.error.too_many_ignore_paths': 'Too many folders. At most 100 are allowed.',
         'wazuh.light.red': 'Critical',
         'wazuh.light.yellow': 'Check',
         'wazuh.light.green': 'Good',
@@ -3362,6 +3799,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.level.medium': 'medium',
         'wazuh.level.low': 'low',
         'wazuh.level.info': 'info',
+        'wazuh.level.informational': 'informational',
         'wazuh.overview.all_good': 'Everything is fine. All devices are green.',
         'wazuh.overview.summary': 'Not everything is fine: {0} red, {1} yellow, {2} grey.',
         'wazuh.overview.counts': '{0} devices with an agent, {1} of them active.',
@@ -3382,6 +3820,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.overview.technique': 'Attack technique',
         'wazuh.overview.what_to_do': 'What to do',
         'wazuh.overview.findings': 'Findings (last 7 days)',
+        'wazuh.overview.respond': 'Respond',
         'wazuh.overview.vulnerable_packages': 'Vulnerable programs',
         'wazuh.overview.failed_checks': 'Failed security checks',
         'wazuh.overview.no_findings': 'No findings in the last 7 days.',
@@ -3396,7 +3835,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.overview.unknown_rule': 'Unknown rule',
         'wazuh.overview.never': 'never',
         'wazuh.overview.disconnected_note': 'The agent is not connected. Findings can be out of date.',
-        'wazuh.overview.block_note': 'Wazuh only watches. It never blocks a device or a program.',
+        'wazuh.overview.block_note': 'Wazuh does not block anything on its own. Only you block, or the automation if you switch it on.',
         'wazuh.overview.error_part': 'This part has a problem: {0}',
         'wazuh.add.title': 'Add a device',
         'wazuh.add.desc': 'Choose the system, give the device a name and run the command once on that device.',
@@ -3442,6 +3881,13 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.features.foreign_text': 'The dashboard does not overwrite hand-edited Wazuh configurations. Edit the file in Wazuh, or reset it to the empty template, to use these switches.',
         'wazuh.features.read_only': 'Read only',
         'wazuh.features.never_written': 'Not saved yet.',
+        'wazuh.features.ignore_title': 'Folders not monitored',
+        'wazuh.features.ignore_hint':
+            'Applies to all devices. Findings that are already collected stay visible.',
+        'wazuh.features.ignore_empty': 'No folders excluded yet.',
+        'wazuh.features.ignore_placeholder': '/mnt/volumes/docker_data',
+        'wazuh.features.ignore_add': 'Add folder',
+        'wazuh.features.ignore_remove': 'Remove',
         'wazuh.connection.title': 'Connection to Wazuh',
         'wazuh.connection.desc': 'Change the addresses, users or certificates. A new address drops the saved password for the old address.',
         'wazuh.connection.saved': 'Connection saved.',
@@ -3453,6 +3899,7 @@ export const translations: Record<Language, Record<string, string>> = {
             'Install the updates, reboot, then remove unused old kernels. Keep one old kernel as a fallback and never remove the running one.',
         'wazuh.todo.update_kernel_detail': 'Running now: {0}. Not in use: {1}.',
         'wazuh.todo.update_packages': 'Update {0} programs on {1}: {2}.',
+        'wazuh.todo.update_packages_one': 'Update 1 program on {1}: {2}.',
         'wazuh.todo.check_finding': 'Check “{0}” on {1} ({2} times).',
         'wazuh.todo.agent_offline': '{0} has not reported for {1} days.',
         'wazuh.todo.agent_offline_one': '{0} has not reported for a day.',
@@ -3470,6 +3917,9 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.groups.count': '{0} times',
         'wazuh.groups.truncated': 'Not all findings are listed.',
         'wazuh.groups.is_normal': 'This is normal',
+        'wazuh.groups.more_actions': 'More actions',
+        'wazuh.groups.stop_recording': 'Stop recording in Wazuh',
+        'wazuh.groups.stop_monitoring_folder': 'Stop monitoring this folder',
         'wazuh.groups.folder': 'Folder',
         'wazuh.groups.first_seen': 'First seen',
         'wazuh.groups.examples': 'Examples',
@@ -3537,6 +3987,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.device.summary_failed': '{0} failed',
         'wazuh.device.summary_enabled': '{0} start automatically',
         'wazuh.device.software_count': '{0} programs installed',
+        'wazuh.device.software_count_one': '1 program installed',
         'wazuh.device.software_recent': 'Recent software changes',
         'wazuh.device.change.port_opened': 'Port {0} opened',
         'wazuh.device.change.port_closed': 'Port {0} closed',
@@ -3573,6 +4024,34 @@ export const translations: Record<Language, Record<string, string>> = {
             'The rootkit check reports hidden files in the EFI directory. On this device that is verified and a known false-positive pattern.',
         'wazuh.noise.file_tip': 'Tip: exclude the data folder from file monitoring in the agent.',
         'wazuh.noise.count': '{0} findings',
+        'wazuh.exception.title': 'Stop recording in Wazuh?',
+        'wazuh.exception.intro': 'Matching events are then not stored and not analysed in Wazuh.',
+        'wazuh.exception.count_24h': '{0} matching findings in the last 24 hours.',
+        'wazuh.exception.other_rules': 'The same conditions also cover these rules:',
+        'wazuh.exception.other_rules_none': 'No other rule is covered.',
+        'wazuh.exception.other_rule': '{0} ({1} times)',
+        'wazuh.exception.only_program': 'Only for this program: {0}',
+        'wazuh.exception.only_user': 'Only for this user: {0}',
+        'wazuh.exception.warning':
+            'These events are then missing in Wazuh too. You can undo this later.',
+        'wazuh.exception.covers_important':
+            'Warning: these conditions also cover high or critical findings.',
+        'wazuh.exception.confirm': 'Stop recording',
+        'wazuh.exception.saved': 'Exception saved in Wazuh.',
+        'wazuh.exception.failed': 'Could not be saved.',
+        'wazuh.exception.loading': 'Checking…',
+        'wazuh.ignore_folder.title': 'Stop monitoring this folder?',
+        'wazuh.ignore_folder.intro': 'Choose the folder that should no longer be monitored:',
+        'wazuh.ignore_folder.warning':
+            'Changes there are then not noticed - also by an attacker. Findings already collected stay visible.',
+        'wazuh.ignore_folder.confirm': 'Stop monitoring',
+        'wazuh.ignore_folder.saved': 'Folder will no longer be monitored.',
+        'wazuh.ignore_folder.failed': 'Could not be saved.',
+        'wazuh.exceptions.title': 'Stopped in Wazuh by you ({0})',
+        'wazuh.exceptions.record_again': 'Record again',
+        'wazuh.exceptions.removed': 'Recording again.',
+        'wazuh.exceptions.failed': 'Could not be changed.',
+        'wazuh.exceptions.since': 'since {0}',
         'wazuh.mutes.title': 'Marked as normal by you ({0})',
         'wazuh.mutes.since': 'since {0}',
         'wazuh.mutes.show_again': 'Show again',
@@ -3636,6 +4115,8 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.generic.low.action': 'No rush. Look at it when you have time.',
         'wazuh.generic.info.title': 'This is information only.',
         'wazuh.generic.info.action': 'Nothing to do.',
+        'wazuh.generic.informational.title': 'This is information only.',
+        'wazuh.generic.informational.action': 'Nothing to do.',
         'devices.col_wazuh': 'Protection',
         'devices.private_mac': 'Private MAC',
         'devices.wazuh_display_only': 'Display only. Wazuh never blocks anything.',
@@ -3711,6 +4192,9 @@ export const translations: Record<Language, Record<string, string>> = {
         'settings.opnsense_alias': 'Block-Alias',
         'settings.opnsense_alias_placeholder': 'z. B. DASHBOARD_BLOCKED',
         'settings.opnsense_alias_hint': 'Optional: Name eines OPNsense-Alias, in den Gerätesperren Adressen eintragen dürfen. Das Dashboard legt weder den Alias noch eine Firewall-Regel an – beides vorher von Hand erstellen. Leer lassen, um Internetsperren abzuschalten.',
+        'settings.opnsense_attacker_alias': 'Angreifer-Alias',
+        'settings.opnsense_attacker_alias_placeholder': 'z. B. DASHBOARD_ATTACKER',
+        'settings.opnsense_attacker_alias_hint': 'Optional: Name eines OPNsense-Alias für fremde Adressen aus IDS-Vorfällen. Er darf nicht gleich dem Sperr-Alias sein. Das Dashboard legt weder den Alias noch eine Firewall-Regel an – beides vorher von Hand erstellen. Leer lassen, um Sperren fremder Adressen abzuschalten.',
         'settings.opnsense_test': 'Verbindung testen',
         'settings.opnsense_testing': 'Wird getestet...',
         'settings.opnsense_test_success': 'Erfolg! {0} Leases gefunden.',
@@ -3725,6 +4209,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'settings.opnsense_error.invalid_url': 'Die URL muss eine gültige http(s)-URL ohne Zugangsdaten sein.',
         'settings.opnsense_error.invalid_backend': 'Wähle Kea oder Dnsmasq als DHCP-Backend.',
         'settings.opnsense_error.invalid_alias': 'Der Alias muss mit einem Buchstaben beginnen und darf nur Buchstaben, Ziffern und _ enthalten (max. 32 Zeichen).',
+        'settings.opnsense_error.alias_conflict': 'Der Angreifer-Alias muss sich vom Sperr-Alias unterscheiden.',
         'settings.opnsense_error.opnsense_not_configured': 'OPNsense ist noch nicht eingerichtet, oder die gespeicherten Zugangsdaten gehören nicht zu dieser URL.',
         'settings.opnsense_error.opnsense_unreachable': 'OPNsense war nicht erreichbar oder hat die Anfrage abgelehnt.',
         // Dashboard
@@ -4788,6 +5273,138 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.tab_incidents': 'Vorfälle',
         'security.tab_new_domains': 'Neue Domains',
         'security.tab_blocks': 'Sperren',
+        'security.tab_automation': 'Automatik',
+        'wazuh.response.block_ip': 'Adresse auf diesem Gerät sperren',
+        'wazuh.response.lock_user': 'Benutzer sperren',
+        'wazuh.response.duration': 'Dauer',
+        'wazuh.response.duration_60': '1 Stunde',
+        'wazuh.response.duration_480': '8 Stunden',
+        'wazuh.response.duration_1440': '24 Stunden',
+        'wazuh.response.confirm_title': 'An Wazuh übergeben?',
+        'wazuh.response.confirm_block': 'Die Adresse {0} wird auf diesem Gerät für {1} gesperrt. Die Sperre endet von selbst, vorher ist sie nur am Gerät aufhebbar.',
+        'wazuh.response.confirm_lock': 'Der Benutzer {0} wird auf diesem Gerät für {1} gesperrt. Die Sperre endet von selbst, vorher ist sie nur am Gerät aufhebbar.',
+        'wazuh.response.private_warning': 'Das ist eine interne Adresse. Die Sperre betrifft auch Geräte im eigenen Netz.',
+        'wazuh.response.private_confirm': 'Ich weiß, dass das eine interne Adresse ist',
+        'wazuh.response.handed_over': 'An Wazuh übergeben',
+        'wazuh.response.failed': 'Wazuh hat die Anfrage abgelehnt.',
+        'wazuh.response.note': 'Wazuh führt den Auftrag aus, sobald das Gerät ihn abholt.',
+        'security.blocks.wazuh_title': 'Wazuh-Gerätesperren',
+        'security.blocks.wazuh_empty': 'Keine Wazuh-Sperren.',
+        'security.blocks.wazuh_sent': 'An Wazuh übergeben',
+        'security.blocks.wazuh_pending': 'Wird übergeben',
+        'security.blocks.wazuh_error': 'Fehler',
+        'security.blocks.wazuh_remaining': '{0}',
+        'security.blocks.wazuh_block_ip': 'Adresse sperren',
+        'security.blocks.wazuh_lock': 'Benutzer sperren',
+        'security.blocks.wazuh_note': 'Endet von selbst nach der Zeit; vorher nur am Gerät aufhebbar.',
+        'security.automation.state_off': 'Automatik ist aus',
+        'security.automation.state_on': 'Automatik ist an',
+        'security.automation.master_hint': 'Standardmäßig aus. Neue Regeln starten als Probelauf.',
+        'security.automation.enable': 'Einschalten',
+        'security.automation.disable': 'Ausschalten',
+        'security.automation.enable_confirm': 'Automatik einschalten? Aktive Regeln dürfen dann automatisch sperren.',
+        'security.automation.disable_confirm': 'Automatik ausschalten?',
+        'security.automation.no_rules': 'Noch keine Regeln.',
+        'security.automation.rules_title': 'Regeln',
+        'security.automation.add_rule': 'Neue Regel',
+        'security.automation.edit': 'Bearbeiten',
+        'security.automation.delete': 'Löschen',
+        'security.automation.delete_confirm': 'Diese Regel löschen?',
+        'security.automation.dry_run': 'Probelauf',
+        'security.automation.active': 'Aktiv',
+        'security.automation.activate': 'Aktivieren',
+        'security.automation.activate_confirm': 'Diese Regel aktivieren? Sie darf dann automatisch sperren.',
+        'security.automation.deactivate': 'Zurück zum Probelauf',
+        'security.automation.emergency': 'Automatik ausschalten und automatische Sperren aufheben',
+        'security.automation.emergency_confirm': 'Das schaltet die Automatik aus und hebt alle automatischen Sperren auf. Wazuh-Sperren enden von selbst.',
+        'security.automation.emergency_done': 'Automatik aus, {0} automatische Sperren aufgehoben.',
+        'security.automation.next_allowed': 'Noch möglich: {0} Sperren in dieser Stunde, {1} heute',
+        'security.automation.log_empty': 'Noch nichts passiert.',
+        'security.automation.log_dry_run': 'Hätte {0} für {1} gesperrt (Regel: {2}).',
+        'security.automation.log_applied': 'Gesperrt: {0} für {1} (Regel: {2}).',
+        'security.automation.log_refused': 'Nicht gesperrt: {0} (Regel: {1}, Grund: {2}).',
+        'security.automation.log_limit': 'Nicht ausgeführt (Regel: {0}, Grund: {1}).',
+        'security.automation.log_unknown': 'Unbekanntes Ergebnis (Regel: {0}).',
+        'security.automation.log_error': 'Fehler (Regel: {0}, Grund: {1}).',
+        'security.automation.log_started': 'Gestartet (Regel: {0}).',
+        'security.automation.action_device_internet': 'Internet-Zugang des Geräts',
+        'security.automation.action_device_dns': 'DNS des Geräts',
+        'security.automation.action_remote_ip': 'Angreifer-Adresse',
+        'security.automation.action_wazuh_block_ip': 'Angreifer-Adresse auf dem Gerät',
+        'security.automation.sentence': 'Bei {0} ab {1}: {2} {3} sperren.',
+        'security.automation.duration_60': '1 Stunde',
+        'security.automation.duration_480': '8 Stunden',
+        'security.automation.duration_1440': '24 Stunden',
+        'security.automation.form_name': 'Name',
+        'security.automation.form_types': 'Vorfallsarten',
+        'security.automation.form_severity': 'Mindest-Schwere',
+        'security.automation.form_action': 'Aktion',
+        'security.automation.form_device': 'Nur dieses Gerät',
+        'security.automation.form_subject': 'Betreff enthält (leer = beliebig)',
+        'security.automation.form_duration': 'Dauer',
+        'security.automation.form_save': 'Speichern',
+        'security.automation.form_cancel': 'Abbrechen',
+        'security.automation.save_failed': 'Speichern fehlgeschlagen.',
+        'security.automation.load_failed': 'Die Automatik konnte nicht geladen werden.',
+        'security.automation.account_lock_note': 'Benutzer-Sperren werden nie automatisiert.',
+        'security.automation.all_devices': 'Alle Geräte',
+        'security.automation.log_title': 'Protokoll',
+        'security.automation.emergency_failed': 'Automatik aus. {0} automatische Sperren aufgehoben, {1} konnten nicht aufgehoben werden.',
+        'security.automation.error_invalid_enabled': 'Der Schalter fehlt oder ist ungültig.',
+        'security.automation.error_invalid_rules': 'Die Regeln fehlen oder sind ungültig.',
+        'security.automation.error_too_many_rules': 'Zu viele Regeln. Nimm höchstens 20.',
+        'security.automation.error_duplicate_rule_id': 'Zwei Regeln haben dieselbe ID.',
+        'security.automation.error_invalid_rule': 'Eine Regel ist unvollständig oder ungültig.',
+        'security.automation.error_invalid_action': 'Die Aktion ist unbekannt.',
+        'security.automation.error_invalid_types': 'Die Vorfallsarten fehlen oder sind ungültig.',
+        'security.automation.error_invalid_severity': 'Die Mindest-Schwere ist ungültig.',
+        'security.automation.error_invalid_device': 'Das Gerät ist ungültig.',
+        'security.automation.error_invalid_subject': 'Der Betreff-Filter ist ungültig.',
+        'security.automation.error_invalid_duration': 'Die Dauer ist ungültig.',
+        'security.automation.error_invalid_combination': 'Diese Kombination aus Aktion, Arten und Schwere ist nicht erlaubt.',
+        'security.automation.error_new_rule_not_dry_run': 'Eine neue Regel muss als Probelauf starten.',
+        'security.automation.error_unknown_rule_id': 'Die Regel-ID ist unbekannt.',
+        'security.automation.error_activation_not_confirmed': 'Die Aktivierung wurde nicht bestätigt.',
+        'security.automation.error_unknown_field': 'Es wurde ein unbekanntes Feld gesendet.',
+        'security.automation.error_unknown_rule_field': 'Eine Regel hat ein unbekanntes Feld.',
+        'security.automation.error_rules_file_invalid': 'Die gespeicherte Automatik-Datei ist beschädigt.',
+        'security.automation.log_reason_invalid_kind': 'Die Art der Sperre ist unbekannt.',
+        'security.automation.log_reason_invalid_target': 'Das Ziel lässt sich nicht sperren.',
+        'security.automation.log_reason_invalid_duration': 'Die Dauer ist ungültig.',
+        'security.automation.log_reason_unknown_device': 'Das Gerät ist unbekannt.',
+        'security.automation.log_reason_no_addresses': 'Das Gerät hat keine Adresse.',
+        'security.automation.log_reason_not_configured': 'Sperren sind nicht eingerichtet.',
+        'security.automation.log_reason_allowlist_mode': 'Der DNS-Filter läuft im Allowlist-Modus.',
+        'security.automation.log_reason_already_blocked': 'Es ist schon gesperrt.',
+        'security.automation.log_reason_already_blocked_elsewhere': 'Es ist schon woanders gesperrt.',
+        'security.automation.log_reason_protected_device': 'Dieses Gerät darf nicht gesperrt werden.',
+        'security.automation.log_reason_requester_unknown': 'Der Absender ist unbekannt.',
+        'security.automation.log_reason_backend_failed': 'Der Hintergrunddienst hat die Anfrage nicht angenommen.',
+        'security.automation.log_reason_protection_unavailable': 'Der Schutz konnte nicht geprüft werden, deshalb wurde nichts gesperrt.',
+        'security.automation.log_reason_invalid_action': 'Die Aktion ist unbekannt.',
+        'security.automation.log_reason_invalid_index': 'Der Meldungs-Index ist ungültig.',
+        'security.automation.log_reason_invalid_id': 'Die Meldungs-ID ist ungültig.',
+        'security.automation.log_reason_finding_not_found': 'Die Meldung wurde nicht gefunden.',
+        'security.automation.log_reason_finding_too_old': 'Die Meldung ist zu alt.',
+        'security.automation.log_reason_agent_not_found': 'Das Gerät wurde in Wazuh nicht gefunden.',
+        'security.automation.log_reason_agent_inactive': 'Das Gerät ist nicht verbunden.',
+        'security.automation.log_reason_agent_version': 'Die Geräteversion wird nicht unterstützt.',
+        'security.automation.log_reason_invalid_address': 'Die Adresse ist ungültig.',
+        'security.automation.log_reason_protected_address': 'Diese Adresse darf nicht gesperrt werden.',
+        'security.automation.log_reason_private_requires_confirm': 'Eine interne Adresse braucht eine Bestätigung.',
+        'security.automation.log_reason_invalid_user': 'Der Benutzername ist ungültig.',
+        'security.automation.log_reason_unknown_user': 'Der Benutzer ist unbekannt.',
+        'security.automation.log_reason_system_account': 'Systemkonten dürfen nicht gesperrt werden.',
+        'security.automation.log_reason_last_admin': 'Der letzte Admin darf nicht gesperrt werden.',
+        'security.automation.log_reason_inventory_unknown': 'Das Geräteinventar ist unbekannt.',
+        'security.automation.log_reason_duplicate': 'Es gibt das schon.',
+        'security.automation.log_reason_rate_limited': 'Zu viele Anfragen in kurzer Zeit.',
+        'security.automation.log_reason_no_finding': 'Keine Meldung mit Adresse gefunden.',
+        'security.automation.log_reason_limit_reached': 'Das Limit für diese Stunde oder diesen Tag ist erreicht.',
+        'security.automation.log_reason_unconfirmed': 'Wazuh hat die Anfrage nicht bestätigt.',
+        'security.automation.log_reason_write_failed': 'Wazuh hat die Anfrage nicht angenommen.',
+        'security.automation.log_reason_unknown': 'Etwas ist schiefgegangen.',
+        'security.blocks.wazuh_unknown': 'Unklar, ob Wazuh den Auftrag bekommen hat',
         'security.tab_audit': 'Änderungsprotokoll',
         'security.tab_posture': 'Prüfung',
         'security.tab_settings': 'Einstellungen',
@@ -4828,6 +5445,36 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.incidents.reopened_toast': 'Vorfall wieder geöffnet.',
         'security.incidents.muted_toast': 'Ignorier-Regel gespeichert.',
         'security.incidents.action_failed': 'Die Aktion ist fehlgeschlagen.',
+        'security.incidents.actions': 'Aktionen',
+        'security.incidents.disable_ids_rule': 'Regel in der OPNsense ausschalten',
+        'security.incidents.disable_ids_rule_title': 'Regel {0} ausschalten?',
+        'security.incidents.disable_ids_rule_message':
+            'Das gilt für alle Geräte. Die Firewall meldet diesen Angriff dann nicht mehr. Du kannst die Regel hier wieder einschalten.',
+        'security.incidents.disable_ids_rule_toast': 'Regel ausgeschaltet.',
+        'security.incidents.block_remote': 'Angreifer-Adresse sperren',
+        'security.incidents.block_dns': 'DNS sperren',
+        'security.incidents.block_internet': 'Internet sperren',
+        'security.incidents.opnsense_not_configured_reason':
+            'OPNsense ist noch nicht eingerichtet, deshalb geht das nicht.',
+        'security.incidents.attacker_alias_missing_reason':
+            'Es ist kein Angreifer-Alias eingerichtet, deshalb geht das nicht.',
+        'security.ids_rules.title': 'Ausgeschaltete IDS-Regeln',
+        'security.ids_rules.mode_detect':
+            'Die OPNsense meldet Angriffe nur, sie blockiert sie nicht.',
+        'security.ids_rules.mode_off': 'Die IDS ist aus.',
+        'security.ids_rules.mode_prevent': 'Die IDS blockiert Angriffe.',
+        'security.ids_rules.mode_unknown': 'Der IDS-Modus konnte nicht gelesen werden.',
+        'security.ids_rules.empty': 'Keine Regel ist durch das Dashboard ausgeschaltet.',
+        'security.ids_rules.reenable': 'Wieder einschalten',
+        'security.ids_rules.reapply': 'Erneut anwenden',
+        'security.ids_rules.current_enabled': 'An',
+        'security.ids_rules.current_disabled': 'Aus',
+        'security.ids_rules.current_unknown': 'Unbekannt',
+        'security.ids_rules.disabled_by': 'Ausgeschaltet von {0}',
+        'security.ids_rules.load_failed': 'Die ausgeschalteten Regeln konnten nicht geladen werden.',
+        'security.ids_rules.reenabled_toast': 'Regel wieder eingeschaltet.',
+        'security.ids_rules.reapplied_toast': 'Regeln erneut angewendet.',
+        'security.ids_rules.action_failed': 'Die Aktion ist fehlgeschlagen.',
         'security.incidents.last_seen': 'Zuletzt gesehen {0}',
         'security.incidents.event_count': '{0} Ereignisse',
         'security.incidents.details': 'Details',
@@ -4923,6 +5570,11 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.incident_type.wazuhNewUser': 'Wazuh: neuer Benutzer',
         'security.incident_type.wazuhNewUser_hint':
             'Auf einem Gerät ist ein neues Konto aufgetaucht, mit dem man sich anmelden kann, oder ein vorhandenes Konto wurde Admin. Das kann ein neuer Benutzer sein. Prüfe, ob du oder jemand anders das Konto angelegt hat, und entferne es, wenn du es nicht kennst. Ein Angriff ist damit nicht bewiesen.',
+        'security.incident_type.wazuhExceptionRemoved':
+            'Wazuh: Ausnahmen automatisch entfernt',
+        'security.incident_type.wazuhExceptionRemoved_hint':
+            'Das Dashboard hat seine Ausnahmen in Wazuh entfernt, weil der Ereignisverkehr auf null gefallen ist. Die Aufzeichnung läuft wieder. Sieh dir die Wazuh-Seite an, um zu sehen, was entfernt wurde.',
+        'security.detail.reason': 'Grund',
         'security.detail.transport': 'Übertragen',
         'security.detail.process': 'Programm',
         'security.detail.user': 'Benutzer',
@@ -5071,12 +5723,15 @@ export const translations: Record<Language, Record<string, string>> = {
         'blocks.create_domain': 'Domain sperren',
         'blocks.create_dns': 'DNS sperren',
         'blocks.create_internet': 'Internet sperren',
+        'blocks.create_remote': 'Angreifer-Adresse sperren',
         'blocks.explain_domain':
             'Die Domain und alle Subdomains werden für alle Geräte gesperrt.',
         'blocks.explain_dns':
             'Das Gerät bekommt keine Antworten mehr vom DNS-Server. Verbindungen direkt zu IP-Adressen bleiben möglich.',
         'blocks.explain_internet':
             'Die Firewall sperrt das Gerät. Dafür muss auf der OPNsense eine Sperrregel für den Alias eingerichtet sein.',
+        'blocks.explain_remote':
+            'Die Firewall sperrt diese Adresse für alle. Dafür muss auf der OPNsense eine Sperrregel für den Angreifer-Alias eingerichtet sein.',
         'blocks.target': 'Gilt für',
         'blocks.duration': 'Dauer',
         'blocks.duration_1h': '1 Stunde',
@@ -5087,9 +5742,12 @@ export const translations: Record<Language, Record<string, string>> = {
         'blocks.internet_off':
             'Internetsperren sind aus. Richte zuerst den Sperr-Alias in den OPNsense-Einstellungen ein.',
         'blocks.internet_off_link': 'Einstellungen öffnen',
+        'blocks.remote_off':
+            'Sperren fremder Adressen sind aus. Richte zuerst den Angreifer-Alias in den OPNsense-Einstellungen ein.',
         'blocks.kind_domain': 'Domain',
         'blocks.kind_deviceDns': 'DNS',
         'blocks.kind_deviceInternet': 'Internet',
+        'blocks.kind_remoteIp': 'Angreifer-Adresse',
         'blocks.state_active': 'Aktiv',
         'blocks.state_applying': 'Wird angewendet',
         'blocks.state_remove_failed': 'Aufheben fehlgeschlagen, wird wiederholt',
@@ -5100,6 +5758,8 @@ export const translations: Record<Language, Record<string, string>> = {
         'blocks.remaining_hours': 'Noch {0} Std.',
         'blocks.remaining_days': 'Noch {0} Tage',
         'blocks.empty': 'Keine aktiven Sperren. Es wird nichts automatisch gesperrt.',
+        'blocks.empty_automation_on': 'Keine aktiven Sperren.',
+        'blocks.automation_by': 'Automatik: {0}',
         'blocks.load_failed': 'Die Sperren konnten nicht geladen werden.',
         'blocks.count': 'Aktive Sperren: {0}',
         'blocks.col_kind': 'Art',
@@ -5117,6 +5777,8 @@ export const translations: Record<Language, Record<string, string>> = {
             'Diese Art von Sperre ist unbekannt. Es wurde nichts geändert.',
         'blocks.error_invalid_target':
             'Dieses Ziel lässt sich nicht sperren. Prüfe den Namen und versuche es erneut.',
+        'blocks.error_invalid_target_remote':
+            'Diese Adresse lässt sich nicht sperren (interne oder reservierte Adresse).',
         'blocks.error_invalid_duration':
             'Diese Dauer ist nicht erlaubt. Wähle eine der Möglichkeiten.',
         'blocks.error_unknown_device':
@@ -5136,6 +5798,9 @@ export const translations: Record<Language, Record<string, string>> = {
             'Die Adresse dieser Anfrage ist unbekannt. Lade die Seite neu und versuche es erneut.',
         'blocks.error_backend_failed':
             'Das Backend hat nicht geantwortet. Die Sperre wurde nicht gesetzt. Prüfe die Verbindung und versuche es erneut.',
+        'blocks.error_protection_unavailable':
+            'Die Schutzprüfung konnte nicht laufen. Es wurde nichts gesperrt.',
+        'blocks.error_not_found': 'Dieser Vorfall ist nicht mehr da. Lade die Seite neu.',
         'blocks.error_block_file_invalid':
             'Die Sperrliste ist beschädigt und konnte nicht gelesen werden. Es wurde nichts geändert.',
         'blocks.error_unknown_block': 'Diese Sperre gibt es nicht mehr. Lade die Seite neu.',
@@ -5174,6 +5839,9 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.audit.summary.id': 'ID',
         'security.audit.summary.scope': 'Umfang',
         'security.audit.summary.otherFields': 'Weitere Felder',
+        'security.audit.summary.incidentId': 'Vorfall',
+        'security.audit.summary.sid': 'Regel',
+        'security.audit.summary.attackerAlias': 'Angreifer-Alias',
         'security.audit.action.adguard.cache_clear': 'Cache leeren',
         'security.audit.action.adguard.client': 'Client-Einstellungen',
         'security.audit.action.adguard.config': 'AdGuard-Einstellungen',
@@ -5198,6 +5866,8 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.audit.action.security.config': 'Sicherheitseinstellungen',
         'security.audit.action.security.incidents': 'Sicherheitsvorfälle',
         'security.audit.action.security.mutes': 'Ignorier-Regeln',
+        'security.audit.action.security.ids_rule': 'IDS-Regel',
+        'security.audit.action.security.ids_rule_enable': 'IDS-Regel wieder an',
         'security.audit.action.system.backup': 'Sicherung',
         'security.audit.action.system.cloudflare_config': 'Cloudflare-Einstellungen',
         'security.audit.action.system.dyndns': 'DynDNS',
@@ -5398,6 +6068,22 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.error.foreign_config': 'Die Wazuh-Konfiguration wurde von Hand bearbeitet. Das Dashboard überschreibt sie nicht.',
         'wazuh.error.unknown_agent': 'Dieses Gerät kennt Wazuh nicht.',
         'wazuh.error.invalid_id': 'Ungültige Gerätenummer.',
+        'wazuh.error.invalid_input': 'Prüfe die Eingabe und versuch es nochmal.',
+        'wazuh.error.no_findings': 'Keine passenden Meldungen gefunden.',
+        'wazuh.error.not_uniform': 'Die Meldungen sind nicht alle gleich. Es gibt keine Ausnahme dafür.',
+        'wazuh.error.level_too_high': 'Hohe und kritische Meldungen lassen sich nie stoppen.',
+        'wazuh.error.unknown_level':
+            'Bei manchen Meldungen ist die Schwere unbekannt. Es gibt keine Ausnahme dafür.',
+        'wazuh.error.protected_source': 'Diese Quelle ist geschützt. Es gibt keine Ausnahme dafür.',
+        'wazuh.error.unsupported_value': 'Ein Wert enthält Zeichen, die nicht erlaubt sind.',
+        'wazuh.error.missing_folder': 'Bei Dateimeldungen brauchst du einen Ordner.',
+        'wazuh.error.covers_important': 'Das würde auch hohe oder kritische Meldungen verstecken.',
+        'wazuh.error.limit_reached': 'Es gibt schon 20 Ausnahmen.',
+        'wazuh.error.name_mismatch': 'Der Filter in Wazuh passt nicht. Es wurde nichts geändert.',
+        'wazuh.error.invalid_state_file': 'Die gespeicherten Ausnahmen sind beschädigt.',
+        'wazuh.error.invalid_ignore_path': 'Dieser Ordner ist nicht erlaubt.',
+        'wazuh.error.protected_path': 'Das ist ein Systemordner und darf nie ausgeschlossen werden.',
+        'wazuh.error.too_many_ignore_paths': 'Zu viele Ordner. Es sind höchstens 100 erlaubt.',
         'wazuh.light.red': 'Kritisch',
         'wazuh.light.yellow': 'Prüfen',
         'wazuh.light.green': 'Gut',
@@ -5428,6 +6114,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.level.medium': 'mittel',
         'wazuh.level.low': 'niedrig',
         'wazuh.level.info': 'Info',
+        'wazuh.level.informational': 'informativ',
         'wazuh.overview.all_good': 'Alles in Ordnung. Alle Geräte sind grün.',
         'wazuh.overview.summary': 'Noch nicht alles in Ordnung: {0} rot, {1} gelb, {2} grau.',
         'wazuh.overview.counts': '{0} Geräte mit Agent, davon {1} aktiv.',
@@ -5448,6 +6135,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.overview.technique': 'Angriffstechnik',
         'wazuh.overview.what_to_do': 'Was tun',
         'wazuh.overview.findings': 'Meldungen (letzte 7 Tage)',
+        'wazuh.overview.respond': 'Darauf reagieren',
         'wazuh.overview.vulnerable_packages': 'Verwundbare Programme',
         'wazuh.overview.failed_checks': 'Fehlgeschlagene Sicherheitsprüfungen',
         'wazuh.overview.no_findings': 'Keine Meldungen in den letzten 7 Tagen.',
@@ -5462,7 +6150,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.overview.unknown_rule': 'Unbekannte Regel',
         'wazuh.overview.never': 'nie',
         'wazuh.overview.disconnected_note': 'Der Agent ist nicht verbunden. Meldungen können veraltet sein.',
-        'wazuh.overview.block_note': 'Wazuh beobachtet nur. Es blockiert weder Geräte noch Programme.',
+        'wazuh.overview.block_note': 'Wazuh sperrt von sich aus nichts. Sperren löst nur du aus oder die Automatik, wenn du sie einschaltest.',
         'wazuh.overview.error_part': 'Dieser Teil hat ein Problem: {0}',
         'wazuh.add.title': 'Gerät hinzufügen',
         'wazuh.add.desc': 'Wähle das System, gib dem Gerät einen Namen und führe den Befehl einmal auf dem Gerät aus.',
@@ -5508,6 +6196,13 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.features.foreign_text': 'Das Dashboard überschreibt von Hand bearbeitete Wazuh-Konfigurationen nicht. Bearbeite die Datei in Wazuh oder setze sie auf die leere Vorlage zurück, um diese Schalter zu nutzen.',
         'wazuh.features.read_only': 'Nur lesen',
         'wazuh.features.never_written': 'Noch nicht gespeichert.',
+        'wazuh.features.ignore_title': 'Ordner nicht überwachen',
+        'wazuh.features.ignore_hint':
+            'Gilt für alle Geräte. Schon erfasste Meldungen bleiben sichtbar.',
+        'wazuh.features.ignore_empty': 'Noch keine Ordner ausgeschlossen.',
+        'wazuh.features.ignore_placeholder': '/mnt/volumes/docker_data',
+        'wazuh.features.ignore_add': 'Ordner hinzufügen',
+        'wazuh.features.ignore_remove': 'Entfernen',
         'wazuh.connection.title': 'Verbindung zu Wazuh',
         'wazuh.connection.desc': 'Ändere Adressen, Benutzer oder Zertifikate. Eine neue Adresse verwirft das gespeicherte Passwort der alten Adresse.',
         'wazuh.connection.saved': 'Verbindung gespeichert.',
@@ -5519,6 +6214,7 @@ export const translations: Record<Language, Record<string, string>> = {
             'Installiere die Updates, starte neu und entferne danach nicht benutzte alte Kernel. Behalte einen alten Kernel als Fallback und entferne den laufenden nie.',
         'wazuh.todo.update_kernel_detail': 'Läuft gerade: {0}. Nicht in Benutzung: {1}.',
         'wazuh.todo.update_packages': '{0} Programme auf {1} aktualisieren: {2}.',
+        'wazuh.todo.update_packages_one': '1 Programm auf {1} aktualisieren: {2}.',
         'wazuh.todo.check_finding': '„{0}“ auf {1} prüfen ({2}-mal).',
         'wazuh.todo.agent_offline': '{0} meldet sich seit {1} Tagen nicht.',
         'wazuh.todo.agent_offline_one': '{0} meldet sich seit einem Tag nicht.',
@@ -5536,6 +6232,9 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.groups.count': '{0}-mal',
         'wazuh.groups.truncated': 'Nicht alle Meldungen sind aufgeführt.',
         'wazuh.groups.is_normal': 'Ist normal',
+        'wazuh.groups.more_actions': 'Weitere Aktionen',
+        'wazuh.groups.stop_recording': 'In Wazuh nicht mehr aufzeichnen',
+        'wazuh.groups.stop_monitoring_folder': 'Ordner nicht mehr überwachen',
         'wazuh.groups.folder': 'Ordner',
         'wazuh.groups.first_seen': 'Zuerst gesehen',
         'wazuh.groups.examples': 'Beispiele',
@@ -5603,6 +6302,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.device.summary_failed': '{0} fehlerhaft',
         'wazuh.device.summary_enabled': '{0} starten automatisch',
         'wazuh.device.software_count': '{0} Programme installiert',
+        'wazuh.device.software_count_one': '1 Programm installiert',
         'wazuh.device.software_recent': 'Letzte Programmänderungen',
         'wazuh.device.change.port_opened': 'Port {0} geöffnet',
         'wazuh.device.change.port_closed': 'Port {0} geschlossen',
@@ -5640,6 +6340,35 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.noise.file_tip':
             'Tipp: Schließe den Datenordner in der Dateiüberwachung des Agenten aus.',
         'wazuh.noise.count': '{0} Meldungen',
+        'wazuh.exception.title': 'In Wazuh nicht mehr aufzeichnen?',
+        'wazuh.exception.intro':
+            'Passende Ereignisse werden dann in Wazuh nicht gespeichert und nicht ausgewertet.',
+        'wazuh.exception.count_24h': '{0} passende Meldungen in den letzten 24 Stunden.',
+        'wazuh.exception.other_rules': 'Die gleichen Bedingungen treffen auch diese Regeln:',
+        'wazuh.exception.other_rules_none': 'Keine andere Regel ist betroffen.',
+        'wazuh.exception.other_rule': '{0} ({1}-mal)',
+        'wazuh.exception.only_program': 'Nur für dieses Programm: {0}',
+        'wazuh.exception.only_user': 'Nur für diesen Benutzer: {0}',
+        'wazuh.exception.warning':
+            'Diese Ereignisse fehlen dann auch in Wazuh. Du kannst das später wieder rückgängig machen.',
+        'wazuh.exception.covers_important':
+            'Achtung: Diese Bedingungen treffen auch hohe oder kritische Meldungen.',
+        'wazuh.exception.confirm': 'Nicht mehr aufzeichnen',
+        'wazuh.exception.saved': 'Ausnahme in Wazuh gespeichert.',
+        'wazuh.exception.failed': 'Konnte nicht gespeichert werden.',
+        'wazuh.exception.loading': 'Prüfe …',
+        'wazuh.ignore_folder.title': 'Ordner nicht mehr überwachen?',
+        'wazuh.ignore_folder.intro': 'Wähle den Ordner, der nicht mehr überwacht werden soll:',
+        'wazuh.ignore_folder.warning':
+            'Änderungen dort werden dann nicht mehr bemerkt - auch nicht von einem Angreifer. Schon erfasste Meldungen bleiben sichtbar.',
+        'wazuh.ignore_folder.confirm': 'Nicht mehr überwachen',
+        'wazuh.ignore_folder.saved': 'Ordner wird nicht mehr überwacht.',
+        'wazuh.ignore_folder.failed': 'Konnte nicht gespeichert werden.',
+        'wazuh.exceptions.title': 'Von dir in Wazuh gestoppt ({0})',
+        'wazuh.exceptions.record_again': 'Wieder aufzeichnen',
+        'wazuh.exceptions.removed': 'Wird wieder aufgezeichnet.',
+        'wazuh.exceptions.failed': 'Konnte nicht geändert werden.',
+        'wazuh.exceptions.since': 'seit {0}',
         'wazuh.mutes.title': 'Von dir als normal markiert ({0})',
         'wazuh.mutes.since': 'seit {0}',
         'wazuh.mutes.show_again': 'Wieder anzeigen',
@@ -5703,6 +6432,8 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.generic.low.action': 'Keine Eile. Sieh es dir an, wenn du Zeit hast.',
         'wazuh.generic.info.title': 'Das ist nur eine Information.',
         'wazuh.generic.info.action': 'Nichts zu tun.',
+        'wazuh.generic.informational.title': 'Das ist nur eine Information.',
+        'wazuh.generic.informational.action': 'Nichts zu tun.',
         'devices.col_wazuh': 'Schutz',
         'devices.private_mac': 'Private MAC',
         'devices.wazuh_display_only': 'Nur Anzeige. Wazuh blockiert nichts.',

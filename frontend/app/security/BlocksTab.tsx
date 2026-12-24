@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, LockOpen, RotateCw } from 'lucide-react';
+import { AlertTriangle, LockOpen, Power, RotateCw } from 'lucide-react';
 
 import {
     Badge,
@@ -26,10 +26,24 @@ import {
     isBlockVisible,
     type BlockState,
 } from '../devices/helpers';
-import { absoluteTime, deleteJson, errorMessage, getJson } from './helpers';
+import { absoluteTime, deleteJson, errorMessage, getJson, postJson } from './helpers';
 
 interface BlocksTabProps {
     refreshToken: number;
+}
+
+type IdsMode = 'off' | 'detect' | 'prevent' | 'unknown';
+type IdsCurrent = 'enabled' | 'disabled' | 'unknown';
+
+interface IdsRuleEntryView {
+    sid: string;
+    msg: string;
+    source: string;
+    disabledAt: number;
+    disabledBy: string;
+    incidentId: string | null;
+    reloaded: boolean;
+    current: IdsCurrent;
 }
 
 const POLL_MS = 30_000;
@@ -42,6 +56,23 @@ const STATE_VARIANTS: Record<BlockState, BadgeVariant> = {
     expired: 'neutral',
 };
 
+interface WazuhResponseView {
+    id: string;
+    action: 'blockIp' | 'lockAccount';
+    agentId: string;
+    value: string;
+    minutes: number;
+    state: 'pending' | 'sent' | 'error' | 'unknown';
+    createdAt: number;
+    expiresAt: number;
+    createdBy: string;
+}
+
+function automationLabel(block: ActiveBlock, t: (key: string, args?: (string | number)[]) => string): string | null {
+    if (!block.createdBy.startsWith('automation:')) return null;
+    return t('blocks.automation_by', [block.createdBy.slice('automation:'.length)]);
+}
+
 export default function BlocksTab({ refreshToken }: BlocksTabProps) {
     const { t } = useTranslation();
     const toast = useToast();
@@ -50,7 +81,118 @@ export default function BlocksTab({ refreshToken }: BlocksTabProps) {
     const [blocks, setBlocks] = useState<ActiveBlock[] | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [automationEnabled, setAutomationEnabled] = useState(false);
     const [busy, setBusy] = useState<Record<string, boolean>>({});
+    const [wazuhResponses, setWazuhResponses] = useState<WazuhResponseView[] | null>(null);
+
+    const loadWazuhResponses = useCallback(async () => {
+        try {
+            const data = (await getJson('/api/wazuh/responses')) as {
+                responses?: WazuhResponseView[];
+            };
+            if (Array.isArray(data?.responses)) setWazuhResponses(data.responses);
+        } catch {
+            // Wazuh not set up yet: the card simply stays hidden.
+            setWazuhResponses(null);
+        }
+    }, []);
+
+    useEffect(() => {
+        void loadWazuhResponses();
+    }, [loadWazuhResponses, refreshToken]);
+
+    const loadAutomation = useCallback(async () => {
+        try {
+            const data = (await getJson('/api/security/automation')) as {
+                config?: { enabled?: unknown };
+            };
+            setAutomationEnabled(data?.config?.enabled === true);
+        } catch {
+            setAutomationEnabled(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        void loadAutomation();
+    }, [loadAutomation, refreshToken]);
+
+    const [idsRules, setIdsRules] = useState<{ mode: IdsMode; rules: IdsRuleEntryView[] } | null>(
+        null
+    );
+    const [idsBusy, setIdsBusy] = useState<Record<string, boolean>>({});
+
+    const loadIdsRules = useCallback(async () => {
+        try {
+            const data = (await getJson('/api/security/ids-rules')) as {
+                mode?: string;
+                rules?: unknown;
+            };
+            if (
+                data &&
+                (data.mode === 'off' ||
+                    data.mode === 'detect' ||
+                    data.mode === 'prevent' ||
+                    data.mode === 'unknown') &&
+                Array.isArray(data.rules)
+            ) {
+                setIdsRules({ mode: data.mode, rules: data.rules as IdsRuleEntryView[] });
+            } else {
+                setIdsRules(null);
+            }
+        } catch {
+            // OPNsense not set up yet: the card simply stays hidden.
+            setIdsRules(null);
+        }
+    }, []);
+
+    useEffect(() => {
+        void loadIdsRules();
+    }, [loadIdsRules, refreshToken]);
+
+    const reenableIdsRule = async (entry: IdsRuleEntryView) => {
+        const confirmed = await askConfirm({
+            title: t('security.ids_rules.reenable'),
+            message: t('security.incidents.disable_ids_rule_title', [entry.sid]),
+            confirmLabel: t('security.ids_rules.reenable'),
+        });
+        if (!confirmed) return;
+        setIdsBusy(prev => ({ ...prev, [entry.sid]: true }));
+        try {
+            const res = await fetch(
+                `/api/security/ids-rules?sid=${encodeURIComponent(entry.sid)}`,
+                { method: 'DELETE' }
+            );
+            const data = (await res.json().catch(() => null)) as { error?: string } | null;
+            if (!res.ok) throw new Error(data?.error ?? `HTTP ${res.status}`);
+            toast.success(t('security.ids_rules.reenabled_toast'));
+            await loadIdsRules();
+        } catch (err) {
+            toast.error(errorMessage(err, t('security.ids_rules.action_failed')));
+        } finally {
+            setIdsBusy(prev => {
+                const next = { ...prev };
+                delete next[entry.sid];
+                return next;
+            });
+        }
+    };
+
+    const reapplyIdsRules = async (entry: IdsRuleEntryView) => {
+        setIdsBusy(prev => ({ ...prev, [entry.sid]: true }));
+        try {
+            await postJson('/api/security/ids-rules', { action: 'reload' });
+            toast.success(t('security.ids_rules.reapplied_toast'));
+            await loadIdsRules();
+        } catch (err) {
+            toast.error(errorMessage(err, t('security.ids_rules.action_failed')));
+        } finally {
+            setIdsBusy(prev => {
+                const next = { ...prev };
+                delete next[entry.sid];
+                return next;
+            });
+        }
+    };
 
     const load = useCallback(
         async (silent: boolean) => {
@@ -171,7 +313,9 @@ export default function BlocksTab({ refreshToken }: BlocksTabProps) {
             header: t('blocks.col_created_by'),
             hideBelow: 'md',
             render: block => (
-                <span className="break-words text-sm text-gray-300">{block.createdBy}</span>
+                <span className="break-words text-sm text-gray-300">
+                    {automationLabel(block, t) ?? block.createdBy}
+                </span>
             ),
         },
         {
@@ -254,7 +398,11 @@ export default function BlocksTab({ refreshToken }: BlocksTabProps) {
                         empty={
                             <EmptyState
                                 icon={<LockOpen size={32} />}
-                                title={t('blocks.empty')}
+                                title={t(
+                                    automationEnabled
+                                        ? 'blocks.empty_automation_on'
+                                        : 'blocks.empty'
+                                )}
                             />
                         }
                     />
@@ -266,7 +414,11 @@ export default function BlocksTab({ refreshToken }: BlocksTabProps) {
                     <Card>
                         <EmptyState
                             icon={<LockOpen size={32} />}
-                            title={t('blocks.empty')}
+                            title={t(
+                                automationEnabled
+                                    ? 'blocks.empty_automation_on'
+                                    : 'blocks.empty'
+                            )}
                         />
                     </Card>
                 ) : (
@@ -292,6 +444,11 @@ export default function BlocksTab({ refreshToken }: BlocksTabProps) {
                                             <p className="min-w-[10rem] break-words text-sm text-white">
                                                 {block.label}
                                             </p>
+                                            {automationLabel(block, t) && (
+                                                <p className="break-words text-xs text-gray-400">
+                                                    {automationLabel(block, t)}
+                                                </p>
+                                            )}
                                         </div>
                                         <Badge variant={STATE_VARIANTS[state]}>
                                             {blockStateLabel(state, t)}
@@ -318,6 +475,148 @@ export default function BlocksTab({ refreshToken }: BlocksTabProps) {
                     </ul>
                 )}
             </div>
+
+            {wazuhResponses && (
+                <Card>
+                    <h2 className="mb-1 text-sm font-semibold text-white">
+                        {t('security.blocks.wazuh_title')}
+                    </h2>
+                    <p className="mb-3 text-xs text-gray-400">
+                        {t('security.blocks.wazuh_note')}
+                    </p>
+                    {wazuhResponses.length === 0 ? (
+                        <p className="text-sm text-gray-500">
+                            {t('security.blocks.wazuh_empty')}
+                        </p>
+                    ) : (
+                        <ul className="space-y-2">
+                            {[...wazuhResponses]
+                                .filter(response => response.expiresAt > now)
+                                .sort((a, b) => b.createdAt - a.createdAt)
+                                .map(response => (
+                                    <li
+                                        key={response.id}
+                                        className="flex flex-wrap items-center gap-2 rounded-lg border border-gray-900 bg-gray-950/60 px-3 py-2 text-xs"
+                                    >
+                                        <Badge
+                                            variant={
+                                                response.action === 'blockIp' ? 'warning' : 'danger'
+                                            }
+                                        >
+                                            {t(
+                                                response.action === 'blockIp'
+                                                    ? 'security.blocks.wazuh_block_ip'
+                                                    : 'security.blocks.wazuh_lock'
+                                            )}
+                                        </Badge>
+                                        <span className="min-w-0 break-all text-white">
+                                            {response.value}
+                                        </span>
+                                        <span className="text-gray-400">
+                                            {t('security.blocks.wazuh_remaining', [
+                                                formatRemaining(response.expiresAt, now, t),
+                                            ])}
+                                        </span>
+                                        <Badge
+                                            variant={
+                                                response.state === 'sent'
+                                                    ? 'success'
+                                                    : response.state === 'pending' ||
+                                                        response.state === 'unknown'
+                                                      ? 'warning'
+                                                      : 'danger'
+                                            }
+                                        >
+                                            {t(
+                                                response.state === 'sent'
+                                                    ? 'security.blocks.wazuh_sent'
+                                                    : response.state === 'pending'
+                                                      ? 'security.blocks.wazuh_pending'
+                                                      : response.state === 'unknown'
+                                                        ? 'security.blocks.wazuh_unknown'
+                                                        : 'security.blocks.wazuh_error'
+                                            )}
+                                        </Badge>
+                                    </li>
+                                ))}
+                        </ul>
+                    )}
+                </Card>
+            )}
+
+            {idsRules && (
+                <Card>
+                    <h2 className="mb-1 text-sm font-semibold text-white">
+                        {t('security.ids_rules.title')}
+                    </h2>
+                    <p className="mb-3 text-xs text-gray-400">
+                        {t(`security.ids_rules.mode_${idsRules.mode}`)}
+                    </p>
+                    {idsRules.rules.length === 0 ? (
+                        <p className="text-sm text-gray-400">{t('security.ids_rules.empty')}</p>
+                    ) : (
+                        <ul className="space-y-3">
+                            {idsRules.rules.map(entry => (
+                                <li
+                                    key={entry.sid}
+                                    className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-gray-900 bg-gray-950 p-3"
+                                >
+                                    <div className="min-w-0 space-y-1">
+                                        <p className="flex flex-wrap items-center gap-2">
+                                            <span className="font-mono text-sm text-white">
+                                                SID {entry.sid}
+                                            </span>
+                                            <Badge
+                                                variant={
+                                                    entry.current === 'disabled'
+                                                        ? 'warning'
+                                                        : entry.current === 'enabled'
+                                                          ? 'success'
+                                                          : 'neutral'
+                                                }
+                                            >
+                                                {t(`security.ids_rules.current_${entry.current}`)}
+                                            </Badge>
+                                        </p>
+                                        {entry.msg && (
+                                            <p className="break-words font-mono text-xs text-gray-300">
+                                                {entry.msg}
+                                            </p>
+                                        )}
+                                        <p className="text-xs text-gray-500">
+                                            {entry.source ? `${entry.source} · ` : ''}
+                                            {absoluteTime(entry.disabledAt)} ·{' '}
+                                            {t('security.ids_rules.disabled_by', [entry.disabledBy])}
+                                        </p>
+                                    </div>
+                                    <div className="flex flex-wrap gap-2">
+                                        {!entry.reloaded && (
+                                            <Button
+                                                variant="secondary"
+                                                size="sm"
+                                                icon={<RotateCw size={14} />}
+                                                loading={!!idsBusy[entry.sid]}
+                                                onClick={() => void reapplyIdsRules(entry)}
+                                            >
+                                                {t('security.ids_rules.reapply')}
+                                            </Button>
+                                        )}
+                                        <Button
+                                            variant="secondary"
+                                            size="sm"
+                                            icon={<Power size={14} />}
+                                            loading={!!idsBusy[entry.sid]}
+                                            onClick={() => void reenableIdsRule(entry)}
+                                        >
+                                            {t('security.ids_rules.reenable')}
+                                        </Button>
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </Card>
+            )}
         </div>
     );
 }

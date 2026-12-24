@@ -15,6 +15,8 @@ interface GroupsCardProps {
     /** Group key a to-do wants to scroll to. */
     focusKey: string | null;
     onMute: (group: WazuhFindingGroup) => void;
+    onException?: (group: WazuhFindingGroup) => void;
+    onIgnoreFolder?: (group: WazuhFindingGroup) => void;
     muteBusyKey: string | null;
 }
 
@@ -23,6 +25,8 @@ export default function GroupsCard({
     overview,
     focusKey,
     onMute,
+    onException,
+    onIgnoreFolder,
     muteBusyKey,
 }: GroupsCardProps) {
     const { t } = useTranslation();
@@ -74,6 +78,8 @@ export default function GroupsCard({
                             id={`wazuh-group-${index}`}
                             group={group}
                             onMute={onMute}
+                            onException={onException}
+                            onIgnoreFolder={onIgnoreFolder}
                             muteBusy={muteBusyKey === group.key}
                             highlighted={focusKey === group.key}
                         />

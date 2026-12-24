@@ -9,7 +9,7 @@ import { existsSync } from 'fs';
 import path from 'path';
 
 const DOCKER_DATA_FILE = '/app/data_mount/device-blocks.json';
-const BLOCK_KINDS = ['domain', 'deviceDns', 'deviceInternet'];
+const BLOCK_KINDS = ['domain', 'deviceDns', 'deviceInternet', 'remoteIp'];
 
 export function getBlockCountPath(): string {
     if (typeof window !== 'undefined') {

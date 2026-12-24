@@ -148,6 +148,10 @@ async function setup(options = {}) {
             return options.protection ?? emptyProtection();
         },
         getAlias: () => (options.alias === undefined ? ALIAS : options.alias),
+        getAdminAddresses: () => {
+            if (options.adminAddressesError) throw new Error('audit log unavailable');
+            return options.adminAddresses ?? [];
+        },
         log: () => undefined,
     });
 
@@ -422,6 +426,38 @@ test('an unknown requester address refuses a device block', async () => {
 
     assert.deepEqual(result, { error: 'requester_unknown' });
     assert.deepEqual(backend.state.calls, []);
+});
+
+test('automation blocks need no requester but protect admin addresses', async () => {
+    const { store, backend } = await setup();
+    const ok = await store.create(
+        createDeviceBlock(DEVICE, { requesterIp: '', automation: true, createdBy: 'automation:Rule' })
+    );
+    assert.ok(!('error' in ok));
+    assert.deepEqual(backend.state.calls.length > 0, true);
+
+    const admin = await setup({ adminAddresses: [ADDRESS] });
+    assert.deepEqual(
+        await admin.store.create(
+            createDeviceBlock(DEVICE, { requesterIp: '', automation: true, createdBy: 'automation:Rule' })
+        ),
+        { error: 'protected_device' }
+    );
+
+    const broken = await setup({ adminAddressesError: true });
+    assert.deepEqual(
+        await broken.store.create(
+            createDeviceBlock(DEVICE, { requesterIp: '', automation: true, createdBy: 'automation:Rule' })
+        ),
+        { error: 'protection_unavailable' }
+    );
+
+    // Without automation, an empty requester still refuses.
+    const manual = await setup();
+    assert.deepEqual(
+        await manual.store.create(createDeviceBlock(DEVICE, { requesterIp: '' })),
+        { error: 'requester_unknown' }
+    );
 });
 
 test('a device block fails closed when the protection rules cannot be read', async () => {

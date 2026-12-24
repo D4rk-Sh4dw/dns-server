@@ -4,12 +4,16 @@ import { audited, sessionUser } from '@/lib/audited';
 import { clientIpFromHeaders } from '@/lib/login-guard';
 import {
     createBlock,
+    extractRemoteIp,
     isBlockFileError,
     isInternetBlockingAvailable,
+    isRemoteIpBlockingAvailable,
     listBlocks,
     removeBlock,
     type BlockErrorCode,
 } from '@/lib/response-actions';
+import { restoreDetectorState } from '@/lib/security-rules';
+import { loadSecurityState } from '@/lib/security-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,6 +40,7 @@ function errorStatus(code: BlockErrorCode): number {
         case 'already_blocked_elsewhere':
         case 'protected_device':
         case 'requester_unknown':
+        case 'protection_unavailable':
             return 409;
         default:
             return 409;
@@ -44,11 +49,12 @@ function errorStatus(code: BlockErrorCode): number {
 
 export async function GET() {
     try {
-        const [blocks, internet] = await Promise.all([
+        const [blocks, internet, remoteIp] = await Promise.all([
             listBlocks(),
             isInternetBlockingAvailable(),
+            isRemoteIpBlockingAvailable(),
         ]);
-        return NextResponse.json({ blocks, capabilities: { internet } });
+        return NextResponse.json({ blocks, capabilities: { internet, remoteIp } });
     } catch (error) {
         console.error('[API] Failed to read blocks:', error);
         return NextResponse.json({ error: 'Failed to read blocks' }, { status: 500 });
@@ -66,10 +72,35 @@ export const POST = audited('device.block', async function (request: Request) {
         'x-real-ip': request.headers.get('x-real-ip') ?? undefined,
     });
 
+    let target: unknown = data.target;
+    if (data.kind === 'remoteIp') {
+        // The address comes only from the stored incident, never from the browser.
+        const incidentId = typeof data.incidentId === 'string' ? data.incidentId.trim() : '';
+        if (!incidentId) {
+            return NextResponse.json({ error: 'invalid_target' }, { status: 400 });
+        }
+        let state;
+        try {
+            state = await loadSecurityState(restoreDetectorState);
+        } catch {
+            console.error('[API] Failed to read security state');
+            return NextResponse.json({ error: 'backend_failed' }, { status: 502 });
+        }
+        const incident = state.incidents.find(candidate => candidate.id === incidentId);
+        if (!incident) {
+            return NextResponse.json({ error: 'not_found' }, { status: 404 });
+        }
+        const remote = extractRemoteIp(incident);
+        if (!remote) {
+            return NextResponse.json({ error: 'invalid_target' }, { status: 400 });
+        }
+        target = remote;
+    }
+
     try {
         const result = await createBlock({
             kind: data.kind,
-            target: data.target,
+            target,
             durationMinutes: data.durationMinutes === undefined ? null : data.durationMinutes,
             createdBy: await sessionUser(),
             requesterIp,

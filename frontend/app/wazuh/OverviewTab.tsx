@@ -3,18 +3,20 @@
 import { useCallback, useState } from 'react';
 import { AlertTriangle, ChevronDown, Loader2, ShieldOff } from 'lucide-react';
 
-import { Button, Card, Skeleton, useConfirm, useToast } from '../components/ui';
+import { Button, Card, Checkbox, Modal, Skeleton, useConfirm, useToast } from '../components/ui';
 import { useTranslation } from '@/lib/i18n-context';
 import type { WazuhFindingGroup } from '@/lib/wazuh-types';
 import type {
     AgentDetailResponse,
     DeviceResponse,
     OverviewAgent,
+    WazuhExceptionPreview,
     WazuhOverview,
 } from './types';
 import {
     LIGHT_DOT_CLASSES,
     LIGHT_TEXT_CLASSES,
+    ignoreFolderCandidates,
     wazuhErrorText,
     type Translate,
 } from './helpers';
@@ -45,6 +47,8 @@ function AgentRow({
     indexerConfigured,
     onToggle,
     onMute,
+    onException,
+    onIgnoreFolder,
     muteBusyKey,
 }: {
     agent: OverviewAgent;
@@ -52,6 +56,8 @@ function AgentRow({
     indexerConfigured: boolean;
     onToggle: () => void;
     onMute: (group: WazuhFindingGroup) => void;
+    onException?: (group: WazuhFindingGroup) => void;
+    onIgnoreFolder?: (group: WazuhFindingGroup) => void;
     muteBusyKey: string | null;
 }) {
     const { t } = useTranslation();
@@ -116,6 +122,8 @@ function AgentRow({
                     deviceError={detail.deviceError}
                     indexerConfigured={indexerConfigured}
                     onMute={onMute}
+                    onException={onException}
+                    onIgnoreFolder={onIgnoreFolder}
                     muteBusyKey={muteBusyKey}
                 />
             )}
@@ -162,6 +170,16 @@ export default function OverviewTab({ overview, loading, error, onReload }: Over
     const [details, setDetails] = useState<Record<string, DetailState>>({});
     const [muteBusyKey, setMuteBusyKey] = useState<string | null>(null);
     const [focusKey, setFocusKey] = useState<string | null>(null);
+    const [exceptionGroup, setExceptionGroup] = useState<WazuhFindingGroup | null>(null);
+    const [exceptionPreview, setExceptionPreview] = useState<WazuhExceptionPreview | null>(null);
+    const [exceptionNarrow, setExceptionNarrow] = useState<string[]>([]);
+    const [exceptionLoading, setExceptionLoading] = useState(false);
+    const [exceptionSaving, setExceptionSaving] = useState(false);
+    const [exceptionError, setExceptionError] = useState<string | null>(null);
+    const [ignoreGroup, setIgnoreGroup] = useState<WazuhFindingGroup | null>(null);
+    const [ignoreChoice, setIgnoreChoice] = useState('');
+    const [ignoreSaving, setIgnoreSaving] = useState(false);
+    const [ignoreError, setIgnoreError] = useState<string | null>(null);
 
     const openGroup = useCallback((groupKey: string) => {
         setFocusKey(groupKey);
@@ -223,6 +241,123 @@ export default function OverviewTab({ overview, loading, error, onReload }: Over
         },
         [askConfirm, t, toast, onReload]
     );
+
+    const fetchExceptionPreview = useCallback(
+        async (group: WazuhFindingGroup, narrow: string[]) => {
+            setExceptionLoading(true);
+            setExceptionError(null);
+            setExceptionPreview(null);
+            try {
+                const params = new URLSearchParams({
+                    preview: '1',
+                    agentId: group.agentId,
+                    ruleId: group.ruleId,
+                    ...(group.folder ? { folder: group.folder } : {}),
+                    ...(narrow.length > 0 ? { narrow: narrow.join(',') } : {}),
+                });
+                const res = await fetch(`/api/wazuh/exceptions?${params.toString()}`, {
+                    cache: 'no-store',
+                });
+                const data = (await res.json().catch(() => null)) as
+                    | { preview?: WazuhExceptionPreview; error?: string }
+                    | null;
+                if (!res.ok || !data?.preview) {
+                    setExceptionError(wazuhErrorText(String(data?.error ?? 'invalid_response'), t));
+                    return;
+                }
+                setExceptionPreview(data.preview);
+            } catch {
+                setExceptionError(t('wazuh.load_failed'));
+            } finally {
+                setExceptionLoading(false);
+            }
+        },
+        [t]
+    );
+
+    const openException = useCallback(
+        (group: WazuhFindingGroup) => {
+            setExceptionGroup(group);
+            setExceptionNarrow([]);
+            void fetchExceptionPreview(group, []);
+        },
+        [fetchExceptionPreview]
+    );
+
+    const confirmException = useCallback(async () => {
+        if (!exceptionGroup) return;
+        setExceptionSaving(true);
+        setExceptionError(null);
+        try {
+            const res = await fetch('/api/wazuh/exceptions', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    agentId: exceptionGroup.agentId,
+                    ruleId: exceptionGroup.ruleId,
+                    folder: exceptionGroup.folder,
+                    narrow: exceptionNarrow,
+                }),
+            });
+            const data = (await res.json().catch(() => null)) as { error?: string } | null;
+            if (!res.ok) {
+                setExceptionError(wazuhErrorText(String(data?.error ?? 'invalid_response'), t));
+                return;
+            }
+            toast.success(t('wazuh.exception.saved'));
+            setExceptionGroup(null);
+            setExceptionPreview(null);
+            await onReload();
+        } catch {
+            setExceptionError(t('wazuh.exception.failed'));
+        } finally {
+            setExceptionSaving(false);
+        }
+    }, [exceptionGroup, exceptionNarrow, onReload, t, toast]);
+
+    const openIgnoreFolder = useCallback((group: WazuhFindingGroup) => {
+        const candidates = ignoreFolderCandidates(group.folder ?? '');
+        if (candidates.length === 0) return;
+        setIgnoreGroup(group);
+        setIgnoreChoice(candidates[0]);
+        setIgnoreError(null);
+    }, []);
+
+    const confirmIgnoreFolder = useCallback(async () => {
+        if (!ignoreGroup || !ignoreChoice) return;
+        setIgnoreSaving(true);
+        setIgnoreError(null);
+        try {
+            const current = await fetch('/api/wazuh/features', { cache: 'no-store' });
+            const currentData = (await current.json().catch(() => null)) as
+                | { settings?: { ignorePaths?: string[] } & Record<string, unknown>; error?: string }
+                | null;
+            if (!current.ok || !currentData?.settings) {
+                setIgnoreError(wazuhErrorText(String(currentData?.error ?? 'invalid_response'), t));
+                return;
+            }
+            const settings = currentData.settings;
+            const ignorePaths = [...(settings.ignorePaths ?? [])];
+            if (!ignorePaths.includes(ignoreChoice)) ignorePaths.push(ignoreChoice);
+            const res = await fetch('/api/wazuh/features', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ settings: { ...settings, ignorePaths } }),
+            });
+            const data = (await res.json().catch(() => null)) as { error?: string } | null;
+            if (!res.ok) {
+                setIgnoreError(wazuhErrorText(String(data?.error ?? 'invalid_response'), t));
+                return;
+            }
+            toast.success(t('wazuh.ignore_folder.saved'));
+            setIgnoreGroup(null);
+            await onReload();
+        } catch {
+            setIgnoreError(t('wazuh.ignore_folder.failed'));
+        } finally {
+            setIgnoreSaving(false);
+        }
+    }, [ignoreChoice, ignoreGroup, onReload, t, toast]);
 
     if (loading && !overview) {
         return (
@@ -347,6 +482,8 @@ export default function OverviewTab({ overview, loading, error, onReload }: Over
                 overview={overview}
                 focusKey={focusKey}
                 onMute={group => void muteGroup(group)}
+                onException={openException}
+                onIgnoreFolder={openIgnoreFolder}
                 muteBusyKey={muteBusyKey}
             />
 
@@ -368,11 +505,149 @@ export default function OverviewTab({ overview, loading, error, onReload }: Over
                             indexerConfigured={overview.indexer.configured === true}
                             onToggle={() => void toggle(agent)}
                             onMute={group => void muteGroup(group)}
+                            onException={openException}
+                            onIgnoreFolder={openIgnoreFolder}
                             muteBusyKey={muteBusyKey}
                         />
                     ))}
                 </ul>
             )}
+
+            <Modal
+                open={exceptionGroup !== null}
+                onClose={() => setExceptionGroup(null)}
+                title={t('wazuh.exception.title')}
+                footer={
+                    <Button
+                        variant="primary"
+                        loading={exceptionSaving}
+                        disabled={!exceptionPreview || exceptionLoading || exceptionPreview.coversImportant}
+                        onClick={() => void confirmException()}
+                    >
+                        {t('wazuh.exception.confirm')}
+                    </Button>
+                }
+            >
+                {exceptionGroup && (
+                    <div className="space-y-3 text-sm text-gray-300">
+                        <p>{t('wazuh.exception.intro')}</p>
+                        {exceptionLoading && <p>{t('wazuh.exception.loading')}</p>}
+                        {exceptionError && (
+                            <p className="rounded-lg border border-red-900/60 bg-red-950/30 px-3 py-2 text-red-200">
+                                {exceptionError}
+                            </p>
+                        )}
+                        {exceptionPreview && (
+                            <>
+                                <p>{t('wazuh.exception.count_24h', [exceptionPreview.count24h])}</p>
+                                {exceptionPreview.coversImportant && (
+                                    <p className="rounded-lg border border-amber-900/60 bg-amber-950/30 px-3 py-2 text-amber-200">
+                                        {t('wazuh.exception.covers_important')}
+                                    </p>
+                                )}
+                                <div>
+                                    <p className="text-gray-400">{t('wazuh.exception.other_rules')}</p>
+                                    {exceptionPreview.otherRules.length === 0 ? (
+                                        <p className="text-xs text-gray-500">
+                                            {t('wazuh.exception.other_rules_none')}
+                                        </p>
+                                    ) : (
+                                        <ul className="mt-1 space-y-0.5 text-xs">
+                                            {exceptionPreview.otherRules.map(rule => (
+                                                <li key={rule.ruleId} className="break-words">
+                                                    {t('wazuh.exception.other_rule', [
+                                                        rule.title,
+                                                        rule.count,
+                                                    ])}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </div>
+                                {exceptionPreview.available.process && (
+                                    <Checkbox
+                                        checked={exceptionNarrow.includes('process')}
+                                        onChange={event => {
+                                            const next = event.target.checked
+                                                ? [...exceptionNarrow, 'process']
+                                                : exceptionNarrow.filter(value => value !== 'process');
+                                            setExceptionNarrow(next);
+                                            void fetchExceptionPreview(exceptionGroup, next);
+                                        }}
+                                        label={t('wazuh.exception.only_program', [
+                                            exceptionPreview.available.process,
+                                        ])}
+                                    />
+                                )}
+                                {exceptionPreview.available.user && (
+                                    <Checkbox
+                                        checked={exceptionNarrow.includes('user')}
+                                        onChange={event => {
+                                            const next = event.target.checked
+                                                ? [...exceptionNarrow, 'user']
+                                                : exceptionNarrow.filter(value => value !== 'user');
+                                            setExceptionNarrow(next);
+                                            void fetchExceptionPreview(exceptionGroup, next);
+                                        }}
+                                        label={t('wazuh.exception.only_user', [
+                                            exceptionPreview.available.user,
+                                        ])}
+                                    />
+                                )}
+                                <p className="rounded-lg border border-amber-900/60 bg-amber-950/30 px-3 py-2 text-amber-200">
+                                    {t('wazuh.exception.warning')}
+                                </p>
+                            </>
+                        )}
+                    </div>
+                )}
+            </Modal>
+
+            <Modal
+                open={ignoreGroup !== null}
+                onClose={() => setIgnoreGroup(null)}
+                title={t('wazuh.ignore_folder.title')}
+                footer={
+                    <Button
+                        variant="primary"
+                        loading={ignoreSaving}
+                        disabled={!ignoreChoice}
+                        onClick={() => void confirmIgnoreFolder()}
+                    >
+                        {t('wazuh.ignore_folder.confirm')}
+                    </Button>
+                }
+            >
+                {ignoreGroup && (
+                    <div className="space-y-3 text-sm text-gray-300">
+                        <p>{t('wazuh.ignore_folder.intro')}</p>
+                        {ignoreError && (
+                            <p className="rounded-lg border border-red-900/60 bg-red-950/30 px-3 py-2 text-red-200">
+                                {ignoreError}
+                            </p>
+                        )}
+                        <div className="space-y-1.5">
+                            {ignoreFolderCandidates(ignoreGroup.folder ?? '').map(candidate => (
+                                <label
+                                    key={candidate}
+                                    className="flex cursor-pointer items-center gap-2 text-xs"
+                                >
+                                    <input
+                                        type="radio"
+                                        name="ignore-folder"
+                                        checked={ignoreChoice === candidate}
+                                        onChange={() => setIgnoreChoice(candidate)}
+                                    />
+                                    <span className="break-all font-mono text-gray-200">{candidate}</span>
+                                </label>
+                            ))}
+                        </div>
+                        <p className="rounded-lg border border-amber-900/60 bg-amber-950/30 px-3 py-2 text-amber-200">
+                            {t('wazuh.ignore_folder.warning')}
+                        </p>
+                    </div>
+                )}
+            </Modal>
         </div>
     );
 }

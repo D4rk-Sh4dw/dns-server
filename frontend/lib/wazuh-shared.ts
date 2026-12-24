@@ -9,7 +9,14 @@ import type { WazuhLevel } from './wazuh-types';
 
 export const MAX_TEXT = 300;
 
-const LEVELS: readonly WazuhLevel[] = ['critical', 'high', 'medium', 'low', 'info'];
+const LEVELS: readonly WazuhLevel[] = [
+    'critical',
+    'high',
+    'medium',
+    'low',
+    'info',
+    'informational',
+];
 
 /** Strips control characters, collapses whitespace and caps the length. */
 export function cleanText(value: unknown, max: number = MAX_TEXT): string {

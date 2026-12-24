@@ -224,6 +224,36 @@ sowie ein geprüftes Fehlalarm-Muster der Rootkit-Prüfung. Diese Meldungen werd
 nicht gelöscht, sondern nur getrennt gezählt. Wenn dich die Dateimeldungen
 stören, schließe den Datenordner in der Dateiüberwachung des Agenten aus.
 
+### Falsche Meldungen in drei Stufen stoppen
+
+Manche Meldungen sind harmlos, aber du kannst entscheiden, wie weit du gehst:
+
+1. **Nur im Dashboard ausblenden** – „Als normal markieren“. Wazuh zeichnet
+   die Ereignisse weiter auf und ausgewertet; sie verschwinden nur aus dieser
+   Seite. Mit „Wieder anzeigen“ geht das rückgängig.
+2. **In Wazuh nicht mehr aufzeichnen** – „In Wazuh nicht mehr aufzeichnen“
+   bei einer Fundgruppe. Das Dashboard legt einen Filter im Wazuh-Indexer an,
+   der genau diese Ereignisse (bestimmtes Gerät, Quelle und Aktion, optional
+   ein Programm, ein Benutzer oder ein Ordner) gar nicht erst speichert. Das
+   gilt auch für andere Regeln mit denselben Bedingungen – die Vorschau zeigt
+   dir vorher, wie viele Meldungen in den letzten 24 Stunden und welche
+   weiteren Regeln betroffen wären. Hohe und kritische Meldungen lassen sich
+   so nie stoppen. Mit „Wieder aufzeichnen“ geht das rückgängig.
+3. **Ordner gar nicht mehr überwachen** – Unter **Überwachung** kannst du
+   Ordner ausschließen (etwa Docker-Daten). Das gilt für alle Geräte und die
+   Dateiüberwachung. Änderungen dort werden dann nicht mehr bemerkt – auch
+   nicht von einem Angreifer. Schon erfasste Meldungen bleiben sichtbar.
+   Systemordner wie `/etc`, `/usr` oder `/root` lassen sich nie ausschließen.
+
+Für Stufe 2 braucht der Indexer-Benutzer des Dashboards zusätzlich Rechte
+über die Manager-API hinaus: `content_manager/filter/create` und
+`content_manager/filter/delete`, plus Lesezugriff auf den Index
+`wazuh-threatintel-filters` (um angelegte Filter wiederzufinden und zu
+prüfen, bevor sie gelöscht werden). Wenn der Verkehr in Wazuh nach einer
+Ausnahme plötzlich auf null fällt, entfernt das Dashboard die eigenen
+Ausnahmen automatisch und meldet einen Vorfall – die Aufzeichnung läuft
+dann wieder.
+
 Das Dashboard legt bei wichtigen neuen Funden und bei schweigenden Geräten
 einen Sicherheitsvorfall an. Der allererste Lauf ist still: Er merkt
 sich nur, welche Geräte schon offline sind, und meldet sie nicht als neu. Ein
@@ -273,9 +303,12 @@ als nötig.
 Empfehlung für später: eigene Benutzer mit nur den benötigten Rechten anlegen,
 einen für die Manager-API (Agenten lesen, Gruppe lesen und schreiben,
 Anmelde-Token erzeugen) und einen für den Indexer (nur lesen auf die drei
-Index-Muster). Die genauen Befehle hängen von deiner Wazuh-Version ab und
-stehen bewusst nicht hier; nutze dafür die Benutzer- und Rollenverwaltung im
-Wazuh-Dashboard.
+Index-Muster). Willst du Ausnahmen in Wazuh anlegen (siehe oben), braucht der
+Indexer-Benutzer zusätzlich `content_manager/filter/create` und
+`content_manager/filter/delete` sowie Lesezugriff auf
+`wazuh-threatintel-filters`. Die genauen Befehle hängen von deiner
+Wazuh-Version ab und stehen bewusst nicht hier; nutze dafür die
+Benutzer- und Rollenverwaltung im Wazuh-Dashboard.
 
 ## 8. Ein Gerät entfernen
 

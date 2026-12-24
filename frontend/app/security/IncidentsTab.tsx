@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
     AlertTriangle,
@@ -9,6 +9,7 @@ import {
     ChevronDown,
     EyeOff,
     MonitorSmartphone,
+    MoreHorizontal,
     RotateCcw,
     ShieldCheck,
     Stethoscope,
@@ -18,14 +19,19 @@ import {
 import { Badge, Button, Card, EmptyState, Input, Select, Skeleton } from '../components/ui';
 import { useConfirm } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/Toast';
-import BlockDialog from '../../components/BlockDialog';
+import BlockDialog, { type BlockDialogKind } from '../../components/BlockDialog';
 import { useTranslation } from '@/lib/i18n-context';
 import type { Incident, SecurityOverview, Severity } from './types';
-import { blockableIncidentDomain } from '../devices/helpers';
+import {
+    blockableIncidentDomain,
+    isDomainName,
+    isLocalPrivateAddress,
+} from '../devices/helpers';
 import {
     absoluteTime,
     deleteJson,
     detailLabel,
+    getJson,
     detailValue,
     diagnoseHref,
     errorMessage,
@@ -70,6 +76,40 @@ export default function IncidentsTab({
     const [ackAllBusy, setAckAllBusy] = useState(false);
     const [muteBusy, setMuteBusy] = useState<Record<string, boolean>>({});
     const [blockDomain, setBlockDomain] = useState<string | null>(null);
+    const [deviceBlock, setDeviceBlock] = useState<{
+        kind: Extract<BlockDialogKind, 'deviceDns' | 'deviceInternet'>;
+        target: string;
+        label: string;
+    } | null>(null);
+    const [remoteBlock, setRemoteBlock] = useState<Incident | null>(null);
+    const [menuOpen, setMenuOpen] = useState<string | null>(null);
+    const [opnsense, setOpnsense] = useState<{
+        hasKey: boolean;
+        url: string;
+        blockAlias: string;
+        attackerAlias: string;
+    } | null>(null);
+    const [opnsenseLoaded, setOpnsenseLoaded] = useState(false);
+
+    useEffect(() => {
+        getJson('/api/opnsense/config')
+            .then(data => {
+                const record = data as Record<string, unknown> | null;
+                setOpnsense({
+                    hasKey: record?.hasKey === true,
+                    url: typeof record?.url === 'string' ? record.url : '',
+                    blockAlias: typeof record?.blockAlias === 'string' ? record.blockAlias : '',
+                    attackerAlias:
+                        typeof record?.attackerAlias === 'string' ? record.attackerAlias : '',
+                });
+            })
+            .catch(() => setOpnsense(null))
+            .finally(() => setOpnsenseLoaded(true));
+    }, []);
+
+    const opnsenseConfigured = opnsenseLoaded && !!opnsense?.hasKey && !!opnsense.url;
+    const internetAvailable = !!opnsense?.blockAlias;
+    const attackerAvailable = !!opnsense?.attackerAlias;
 
     const incidents = useMemo(() => overview?.incidents ?? [], [overview]);
 
@@ -143,6 +183,33 @@ export default function IncidentsTab({
         });
         if (!confirmed) return;
         await mute(incident, 'everywhere');
+    };
+
+    const disableIdsRule = async (incident: Incident) => {
+        const rawSid = incident.details.sid;
+        const sid =
+            typeof rawSid === 'string' ? rawSid : typeof rawSid === 'number' ? String(rawSid) : '';
+        if (!/^\d{1,10}$/.test(sid)) {
+            toast.error(t('security.incidents.action_failed'));
+            return;
+        }
+        const confirmed = await askConfirm({
+            title: t('security.incidents.disable_ids_rule_title', [sid]),
+            message: t('security.incidents.disable_ids_rule_message'),
+            confirmLabel: t('security.incidents.disable_ids_rule'),
+            danger: true,
+        });
+        if (!confirmed) return;
+        setItemBusy(incident.id, true);
+        try {
+            await postJson('/api/security/ids-rules', { incidentId: incident.id });
+            toast.success(t('security.incidents.disable_ids_rule_toast'));
+            await onReload();
+        } catch (err) {
+            toast.error(errorMessage(err, t('security.incidents.action_failed')));
+        } finally {
+            setItemBusy(incident.id, false);
+        }
     };
 
     const acknowledgeAll = async () => {
@@ -367,6 +434,7 @@ export default function IncidentsTab({
                         const isBusy = !!busy[incident.id];
                         const details = Object.entries(incident.details);
                         const domain = blockableIncidentDomain(incident);
+                        const canDiagnose = isDomainName(incident.subject);
                         return (
                             <li
                                 key={incident.id}
@@ -442,50 +510,238 @@ export default function IncidentsTab({
                                             {t('security.incidents.reopen')}
                                         </Button>
                                     )}
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        icon={<EyeOff size={14} />}
-                                        disabled={isBusy}
-                                        onClick={() => void mute(incident, 'device')}
-                                    >
-                                        {t('security.incidents.mute_device')}
-                                    </Button>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        icon={<EyeOff size={14} />}
-                                        disabled={isBusy}
-                                        onClick={() => void muteEverywhere(incident)}
-                                    >
-                                        {t('security.incidents.mute_everywhere')}
-                                    </Button>
-                                    <Link
-                                        href={diagnoseHref(incident)}
-                                        className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-blue-300 transition-colors hover:bg-blue-900/30"
-                                    >
-                                        <Stethoscope size={14} />
-                                        {t('security.incidents.diagnose')}
-                                    </Link>
-                                    {domain && (
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            icon={<Ban size={14} />}
-                                            disabled={isBusy}
-                                            onClick={() => setBlockDomain(domain)}
-                                        >
-                                            {t('blocks.create_domain')}
-                                        </Button>
-                                    )}
-                                    {deviceKeys?.has(incident.deviceKey) && (
-                                        <Link
-                                            href={`/devices?device=${encodeURIComponent(incident.deviceKey)}`}
-                                            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-blue-300 transition-colors hover:bg-blue-900/30"
-                                        >
-                                            <MonitorSmartphone size={14} />
-                                            {t('devices.open_device')}
-                                        </Link>
+                                    {incident.type === 'ids' ? (
+                                        (() => {
+                                            const remote =
+                                                typeof incident.details.remote === 'string'
+                                                    ? incident.details.remote.trim()
+                                                    : '';
+                                            const privateDevice = isLocalPrivateAddress(incident.ip);
+                                            const menuItemClass =
+                                                'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-gray-200 transition-colors hover:bg-gray-800 disabled:cursor-not-allowed disabled:text-gray-500 disabled:hover:bg-transparent';
+                                            return (
+                                                <div className="relative">
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        icon={<MoreHorizontal size={14} />}
+                                                        disabled={isBusy}
+                                                        onClick={() =>
+                                                            setMenuOpen(
+                                                                menuOpen === incident.id
+                                                                    ? null
+                                                                    : incident.id
+                                                            )
+                                                        }
+                                                        aria-expanded={menuOpen === incident.id}
+                                                    >
+                                                        {t('security.incidents.actions')}
+                                                    </Button>
+                                                    {menuOpen === incident.id && (
+                                                        <div className="absolute left-0 top-full z-20 mt-2 w-64 rounded-xl border border-gray-800 bg-gray-900 p-1 shadow-lg">
+                                                            <button
+                                                                type="button"
+                                                                className={menuItemClass}
+                                                                disabled={!opnsenseConfigured || isBusy}
+                                                                onClick={() => {
+                                                                    setMenuOpen(null);
+                                                                    void disableIdsRule(incident);
+                                                                }}
+                                                            >
+                                                                <Ban size={14} />
+                                                                {t(
+                                                                    'security.incidents.disable_ids_rule'
+                                                                )}
+                                                            </button>
+                                                            {!opnsenseConfigured && (
+                                                                <p className="px-3 py-1 text-xs text-gray-500">
+                                                                    {t(
+                                                                        'security.incidents.opnsense_not_configured_reason'
+                                                                    )}
+                                                                </p>
+                                                            )}
+                                                            <button
+                                                                type="button"
+                                                                className={menuItemClass}
+                                                                disabled={
+                                                                    !opnsenseConfigured ||
+                                                                    !attackerAvailable ||
+                                                                    !remote ||
+                                                                    isBusy
+                                                                }
+                                                                onClick={() => {
+                                                                    setMenuOpen(null);
+                                                                    setRemoteBlock(incident);
+                                                                }}
+                                                            >
+                                                                <Ban size={14} />
+                                                                {remote
+                                                                    ? `${t('security.incidents.block_remote')} (${remote})`
+                                                                    : t(
+                                                                          'security.incidents.block_remote'
+                                                                      )}
+                                                            </button>
+                                                            {opnsenseConfigured && !attackerAvailable && (
+                                                                <p className="px-3 py-1 text-xs text-gray-500">
+                                                                    {t(
+                                                                        'security.incidents.attacker_alias_missing_reason'
+                                                                    )}
+                                                                </p>
+                                                            )}
+                                                            {privateDevice && (
+                                                                <>
+                                                                    <button
+                                                                        type="button"
+                                                                        className={menuItemClass}
+                                                                        disabled={isBusy}
+                                                                        onClick={() => {
+                                                                            setMenuOpen(null);
+                                                                            setDeviceBlock({
+                                                                                kind: 'deviceDns',
+                                                                                target: incident.deviceKey,
+                                                                                label:
+                                                                                    incident.deviceName ||
+                                                                                    incident.ip,
+                                                                            });
+                                                                        }}
+                                                                    >
+                                                                        <Ban size={14} />
+                                                                        {t(
+                                                                            'security.incidents.block_dns'
+                                                                        )}
+                                                                    </button>
+                                                                    <button
+                                                                        type="button"
+                                                                        className={menuItemClass}
+                                                                        disabled={
+                                                                            !opnsenseConfigured ||
+                                                                            !internetAvailable ||
+                                                                            isBusy
+                                                                        }
+                                                                        onClick={() => {
+                                                                            setMenuOpen(null);
+                                                                            setDeviceBlock({
+                                                                                kind: 'deviceInternet',
+                                                                                target: incident.deviceKey,
+                                                                                label:
+                                                                                    incident.deviceName ||
+                                                                                    incident.ip,
+                                                                            });
+                                                                        }}
+                                                                    >
+                                                                        <Ban size={14} />
+                                                                        {t(
+                                                                            'security.incidents.block_internet'
+                                                                        )}
+                                                                    </button>
+                                                                    {!internetAvailable && (
+                                                                        <p className="px-3 py-1 text-xs text-gray-500">
+                                                                            {t('blocks.internet_off')}
+                                                                        </p>
+                                                                    )}
+                                                                </>
+                                                            )}
+                                                            <button
+                                                                type="button"
+                                                                className={menuItemClass}
+                                                                disabled={isBusy}
+                                                                onClick={() => {
+                                                                    setMenuOpen(null);
+                                                                    void mute(incident, 'device');
+                                                                }}
+                                                            >
+                                                                <EyeOff size={14} />
+                                                                {t('security.incidents.mute_device')}
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                className={menuItemClass}
+                                                                disabled={isBusy}
+                                                                onClick={() => {
+                                                                    setMenuOpen(null);
+                                                                    void muteEverywhere(incident);
+                                                                }}
+                                                            >
+                                                                <EyeOff size={14} />
+                                                                {t(
+                                                                    'security.incidents.mute_everywhere'
+                                                                )}
+                                                            </button>
+                                                            {canDiagnose && (
+                                                                <Link
+                                                                    href={diagnoseHref(incident)}
+                                                                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-blue-300 transition-colors hover:bg-blue-900/30"
+                                                                    onClick={() => setMenuOpen(null)}
+                                                                >
+                                                                    <Stethoscope size={14} />
+                                                                    {t('security.incidents.diagnose')}
+                                                                </Link>
+                                                            )}
+                                                            {deviceKeys?.has(incident.deviceKey) && (
+                                                                <Link
+                                                                    href={`/devices?device=${encodeURIComponent(incident.deviceKey)}`}
+                                                                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-blue-300 transition-colors hover:bg-blue-900/30"
+                                                                    onClick={() => setMenuOpen(null)}
+                                                                >
+                                                                    <MonitorSmartphone size={14} />
+                                                                    {t('devices.open_device')}
+                                                                </Link>
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            );
+                                        })()
+                                    ) : (
+                                        <>
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                icon={<EyeOff size={14} />}
+                                                disabled={isBusy}
+                                                onClick={() => void mute(incident, 'device')}
+                                            >
+                                                {t('security.incidents.mute_device')}
+                                            </Button>
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                icon={<EyeOff size={14} />}
+                                                disabled={isBusy}
+                                                onClick={() => void muteEverywhere(incident)}
+                                            >
+                                                {t('security.incidents.mute_everywhere')}
+                                            </Button>
+                                            {canDiagnose && (
+                                                <Link
+                                                    href={diagnoseHref(incident)}
+                                                    className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-blue-300 transition-colors hover:bg-blue-900/30"
+                                                >
+                                                    <Stethoscope size={14} />
+                                                    {t('security.incidents.diagnose')}
+                                                </Link>
+                                            )}
+                                            {domain && (
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    icon={<Ban size={14} />}
+                                                    disabled={isBusy}
+                                                    onClick={() => setBlockDomain(domain)}
+                                                >
+                                                    {t('blocks.create_domain')}
+                                                </Button>
+                                            )}
+                                            {deviceKeys?.has(incident.deviceKey) && (
+                                                <Link
+                                                    href={`/devices?device=${encodeURIComponent(incident.deviceKey)}`}
+                                                    className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-blue-300 transition-colors hover:bg-blue-900/30"
+                                                >
+                                                    <MonitorSmartphone size={14} />
+                                                    {t('devices.open_device')}
+                                                </Link>
+                                            )}
+                                        </>
                                     )}
                                 </div>
 
@@ -577,6 +833,38 @@ export default function IncidentsTab({
                     label={blockDomain}
                     internetAvailable
                     onClose={() => setBlockDomain(null)}
+                    onCreated={onReload}
+                />
+            )}
+            {deviceBlock && (
+                <BlockDialog
+                    open
+                    kind={deviceBlock.kind}
+                    target={deviceBlock.target}
+                    label={deviceBlock.label}
+                    internetAvailable={internetAvailable}
+                    onClose={() => setDeviceBlock(null)}
+                    onCreated={onReload}
+                />
+            )}
+            {remoteBlock && (
+                <BlockDialog
+                    open
+                    kind="remoteIp"
+                    target={
+                        typeof remoteBlock.details.remote === 'string'
+                            ? remoteBlock.details.remote
+                            : remoteBlock.ip
+                    }
+                    label={
+                        typeof remoteBlock.details.remote === 'string'
+                            ? remoteBlock.details.remote
+                            : remoteBlock.ip
+                    }
+                    internetAvailable={internetAvailable}
+                    remoteAvailable={attackerAvailable}
+                    incidentId={remoteBlock.id}
+                    onClose={() => setRemoteBlock(null)}
                     onCreated={onReload}
                 />
             )}

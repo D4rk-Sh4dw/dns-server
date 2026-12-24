@@ -14,13 +14,28 @@ Manuelle Internetsperren (nur wenn du sie in der Oberfläche auslöst) schreiben
 
 Ohne Alias und Regel funktionieren die anderen Teile weiter, nur die Internetsperre meldet dann einen Fehler. Domain- und DNS-Sperren nutzen AdGuard und brauchen keinen Alias.
 
+## Angreifer-Alias für fremde Adressen
+
+Für fremde (Angreifer-)Adressen aus IDS-Vorfällen gibt es einen zweiten, eigenen Alias. Lege ihn genauso von Hand an wie den Block-Alias (Firewall → Aliases, Typ **Host(s)**, z. B. `dashboard_attacker_hosts`) und trage den Namen in den Einstellungen des Dashboards ein (OPNsense → Angreifer-Alias). Der Name muss sich vom Block-Alias unterscheiden.
+
+Lege **einmal von Hand** zwei Firewall-Regeln für diesen Alias an:
+
+1. Auf der **WAN**-Schnittstelle: Quelle = Angreifer-Alias, Ziel = `any`, Aktion = **Block**. So kommen eingehende Pakete von diesen Adressen nicht rein.
+2. Auf der **LAN**-Schnittstelle: Quelle = `any`, Ziel = Angreifer-Alias, Aktion = **Block**. So blockierst du ausgehende Verbindungen deiner Geräte zu diesen Adressen, z. B. direkte DNS-Anfragen.
+
+Das Dashboard schreibt nur Adressen in den Alias; Alias und Regeln legst du an.
+
+## Sperren in der Firewall selbst entfernt
+
+Wird eine Sperre in der Firewall selbst entfernt – auch durch einen Neustart, bei dem ein Alias seinen Inhalt verliert –, gilt sie als aufgehoben und wird nicht erneut eingetragen.
+
 ## API-Benutzer
 
-Lege einen eigenen API-Benutzer nur für das Dashboard an. Vergib keine Administrator-Rolle. Die Berechtigungsnamen unterscheiden sich zwischen OPNsense-Versionen; diese Anleitung erfindet deshalb keine Rechte-Namen. Gib dem Benutzer stattdessen nur die unten genannten Seiten und teste danach die einzelnen Teile im Dashboard.
+Lege einen eigenen API-Benutzer nur für das Dashboard an. Vergib keine Administrator-Rolle. Die Berechtigungsnamen unterscheiden sich zwischen OPNsense-Versionen; diese Anleitung erfindet deshalb keine Rechte-Namen. Gib dem Benutzer stattdessen nur die unten genannten Seiten und teste danach die einzelnen Teile im Dashboard. Für das Ausschalten und Wieder-Einschalten von IDS-Regeln braucht der API-Benutzer Schreibzugriff auf **Intrusion Detection** (Lesen allein reicht nicht).
 
 ## Welcher Teil welche Pfade liest
 
-Alle Aufrufe sind lesend, außer den drei Alias-Aufrufen für manuelle Sperren (nur nach ausdrücklicher Aktion in der Oberfläche).
+Alle Aufrufe sind lesend, außer den Alias-Aufrufen für manuelle Sperren (nur nach ausdrücklicher Aktion in der Oberfläche) und den IDS-Regel-Aufrufen zum Ausschalten, Wieder-Einschalten und Anwenden (ebenfalls nur nach ausdrücklicher Aktion).
 
 | Funktion | OPNsense-Seite | API-Pfad (aus `frontend/lib/opnsense.ts`) |
 | --- | --- | --- |
@@ -32,7 +47,11 @@ Alle Aufrufe sind lesend, außer den drei Alias-Aufrufen für manuelle Sperren (
 | Geräteliste: DHCP-Leases (dnsmasq) | Services → Dnsmasq DNS/DHCP | `POST /api/dnsmasq/service/search` |
 | Geräteliste: feste Reservierungen (Kea) | Services → Kea DHCPv4 | `POST /api/kea/dhcpv4/search_reservation` |
 | Geräteliste: feste Zuordnungen (dnsmasq) | Services → Dnsmasq DNS/DHCP | `POST /api/dhcpv4/static_mappings/search` |
-| Manuelle Sperren: Alias lesen/schreiben | Firewall → Aliases | `GET/POST /api/firewall/alias_util/{list,add,delete}/<alias>` |
+| Manuelle Sperren: Alias lesen/schreiben (Block-Alias und Angreifer-Alias) | Firewall → Aliases | `GET/POST /api/firewall/alias_util/{list,add,delete}/<alias>` |
+| IDS-Regel lesen | Intrusion Detection | `POST /api/ids/settings/search_installed_rules` |
+| IDS-Regel ein-/ausschalten | Intrusion Detection | `POST /api/ids/settings/toggle_rule/<sid>/<1\|0>` |
+| IDS-Regeln anwenden | Intrusion Detection | `POST /api/ids/service/reload_rules` |
+| IDS-Modus lesen | Intrusion Detection | `GET /api/ids/settings/get` |
 | Fallen & Protokolle: Datenmengen | Reporting → NetFlow (bzw. Diagnostics → NetFlow) | `GET /api/diagnostics/networkinsight/top/FlowSourceAddrTotals/{from}/{to}/src_addr,direction/octets/500?filter_field=direction&filter_value=in` |
 
 Für **Fallen & Protokolle → Datenmengen** muss NetFlow in OPNsense eingeschaltet sein. Ohne Daten bleibt der gespeicherte Stand unverändert; die Seite zeigt dann `no_data`.

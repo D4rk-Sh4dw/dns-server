@@ -41,6 +41,7 @@ const LEVEL_RANK: Record<WazuhLevel, number> = {
     medium: 2,
     low: 3,
     info: 4,
+    informational: 5,
 };
 
 export interface WazuhGroupsOptions {

@@ -76,16 +76,20 @@ const LEVEL_RANK: Record<WazuhLevel, number> = {
     medium: 2,
     low: 3,
     info: 4,
+    informational: 5,
 };
 
 /** One expected failure, mapped to the dashboard's own code. */
 export class WazuhError extends Error {
     readonly code: WazuhErrorCode;
+    /** HTTP status when the error came from an HTTP response. */
+    readonly status?: number;
 
-    constructor(code: WazuhErrorCode) {
+    constructor(code: WazuhErrorCode, status?: number) {
         super(code);
         this.name = 'WazuhError';
         this.code = code;
+        if (status !== undefined) this.status = status;
     }
 }
 
@@ -138,7 +142,7 @@ interface HttpResult {
 }
 
 interface RequestOptions {
-    method: 'GET' | 'POST' | 'PUT';
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE';
     headers: Record<string, string>;
     body?: string;
     config: WazuhConfig;
@@ -693,6 +697,192 @@ export function wazuhIndexerSearch(config: WazuhConfig): DeviceSearch {
     return (index, body) => indexerSearch(config, index, body);
 }
 
+// ==================== indexer content manager (exceptions) ====================
+
+const THREATINTEL_FILTERS_INDEX = 'wazuh-threatintel-filters';
+const EVENTS_INDEX = 'wazuh-events-v5*';
+
+/** One indexer request outside _search (content manager). */
+async function indexerRequest(
+    config: WazuhConfig,
+    method: 'GET' | 'POST' | 'DELETE',
+    path: string,
+    body?: unknown
+): Promise<HttpResult> {
+    if (!indexerConfigured(config)) throw new WazuhError('not_configured');
+    try {
+        return await httpsRequest(`${config.indexerUrl}${path}`, {
+            method,
+            config,
+            ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+            headers: {
+                Authorization: basicAuth(config.indexerUser, config.indexerPassword),
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+            },
+        });
+    } catch (error) {
+        throw new WazuhError(mapWazuhError(error));
+    }
+}
+
+/** Creates one post-filter. Returns the new filter id from `message`. */
+export async function createWazuhFilter(
+    config: WazuhConfig,
+    body: Record<string, unknown>
+): Promise<string> {
+    const response = await indexerRequest(config, 'POST', '/_plugins/_content_manager/filters', body);
+    if (response.status < 200 || response.status >= 300) {
+        throw new WazuhError(codeFromStatus(response.status, response.body), response.status);
+    }
+    const parsed = asRecord(parseJson(response.body));
+    const id = cleanText(parsed?.message, 64);
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+        throw new WazuhError('invalid_response');
+    }
+    return id;
+}
+
+/** Deletes one filter by id. 404 means it is already gone. */
+export async function deleteWazuhFilter(config: WazuhConfig, filterId: string): Promise<void> {
+    const response = await indexerRequest(
+        config,
+        'DELETE',
+        `/_plugins/_content_manager/filters/${encodeURIComponent(filterId)}`
+    );
+    if (response.status === 404) return;
+    if (response.status < 200 || response.status >= 300) {
+        throw new WazuhError(codeFromStatus(response.status, response.body), response.status);
+    }
+}
+
+export interface WazuhRemoteFilter {
+    id: string;
+    name: string;
+    enabled: boolean;
+    check: string;
+    space: string;
+}
+
+const ACTIVE_RESPONSES_INDEX = 'wazuh-active-responses';
+
+/**
+ * Writes one active-response document. Returns the HTTP status: 201 when it
+ * was written, 409 when the same document id already exists. The caller
+ * decides what a 409 means by reading the document back; this function only
+ * reports the status and throws on network/TLS failures.
+ */
+export async function createWazuhActiveResponse(
+    config: WazuhConfig,
+    docId: string,
+    document: Record<string, unknown>
+): Promise<number> {
+    if (!indexerConfigured(config)) throw new WazuhError('not_configured');
+    const response = await indexerRequest(
+        config,
+        'POST',
+        `/${ACTIVE_RESPONSES_INDEX}/_create/${encodeURIComponent(docId)}`,
+        document
+    );
+    // Every HTTP status is reported; only network/TLS failures throw, so the
+    // caller can tell a definite 4xx from an unclear 5xx.
+    return response.status;
+}
+
+/**
+ * Searches one active-response document by id. A data stream has no `_doc`
+ * reads (always 404), so the lookup is a `_search` with an ids query.
+ * Returns the first hit, or null when no hit exists yet; throws on every
+ * failure, so an unknown state stays unknown.
+ */
+export async function getWazuhActiveResponse(
+    config: WazuhConfig,
+    docId: string
+): Promise<unknown | null> {
+    if (!indexerConfigured(config)) throw new WazuhError('not_configured');
+    const response = await indexerRequest(config, 'POST', `/${ACTIVE_RESPONSES_INDEX}/_search`, {
+        size: 1,
+        query: { ids: { values: [docId] } },
+    });
+    if (response.status < 200 || response.status >= 300) {
+        throw new WazuhError(codeFromStatus(response.status, response.body), response.status);
+    }
+    const parsed = asRecord(parseJson(response.body));
+    const documents = Array.isArray(asRecord(parsed?.hits)?.hits)
+        ? (asRecord(parsed?.hits)?.hits as unknown[])
+        : [];
+    return documents.length > 0 ? documents[0] : null;
+}
+
+/** Parses a wazuh-threatintel-filters search answer. Wrong types are skipped. */
+export function parseThreatintelFilters(raw: unknown): WazuhRemoteFilter[] {
+    const root = asRecord(raw);
+    const documents = Array.isArray(asRecord(root?.hits)?.hits)
+        ? (asRecord(root?.hits)?.hits as unknown[])
+        : [];
+    const filters: WazuhRemoteFilter[] = [];
+    for (const document of documents) {
+        const source = asRecord(asRecord(document)?._source);
+        if (!source) continue;
+        const id = cleanText(readPath(source, 'document.id'), 64);
+        const name = cleanText(readPath(source, 'document.name'), 200);
+        if (!id || !name) continue;
+        filters.push({
+            id,
+            name,
+            enabled: readPath(source, 'document.enabled') === true,
+            check: cleanText(readPath(source, 'document.check'), 2000),
+            space: cleanText(readPath(source, 'space.name'), 120),
+        });
+    }
+    return filters;
+}
+
+export async function searchWazuhThreatintelFilters(
+    config: WazuhConfig,
+    name: string | null = null
+): Promise<WazuhRemoteFilter[]> {
+    const query = name
+        ? { bool: { filter: [{ term: { 'document.name': name } }] } }
+        : { match_all: {} };
+    return parseThreatintelFilters(
+        await indexerSearch(config, THREATINTEL_FILTERS_INDEX, { size: 100, query })
+    );
+}
+
+/** The filter with this exact name, or null when there is none. */
+export async function findWazuhFilterByName(
+    config: WazuhConfig,
+    name: string
+): Promise<WazuhRemoteFilter | null> {
+    const filters = await searchWazuhThreatintelFilters(config, name);
+    return filters.find(filter => filter.name === name) ?? null;
+}
+
+function hitTotal(raw: unknown): number {
+    const hits = asRecord(asRecord(raw)?.hits);
+    if (typeof hits?.total === 'number') return numberOrZero(hits.total);
+    return numberOrZero(asRecord(hits?.total)?.value);
+}
+
+/** Number of documents in wazuh-events-v5-* in [sinceMs, untilMs]. */
+export async function countWazuhEvents(
+    config: WazuhConfig,
+    sinceMs: number,
+    untilMs: number
+): Promise<number> {
+    const raw = await indexerSearch(config, EVENTS_INDEX, {
+        size: 0,
+        track_total_hits: true,
+        query: {
+            bool: {
+                filter: [{ range: { '@timestamp': { gte: sinceMs, lte: untilMs } } }],
+            },
+        },
+    });
+    return hitTotal(raw);
+}
+
 /** A term query that ignores the stored case ("Failed" vs "failed"). */
 function termInsensitive(field: string, value: string): Record<string, unknown> {
     return { term: { [field]: { value, case_insensitive: true } } };
@@ -770,7 +960,7 @@ export interface WazuhFindingResult {
 }
 
 function emptyLevelCounts(): Record<WazuhLevel, number> {
-    return { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
+    return { critical: 0, high: 0, medium: 0, low: 0, info: 0, informational: 0 };
 }
 
 /** Parses the fixed findings search. Wrong types are skipped, never thrown. */
@@ -803,6 +993,7 @@ export function parseFindingsResponse(raw: unknown): WazuhFindingResult {
 
         findings.push({
             id,
+            index: cleanText(row._index, 120),
             time: parseHitTime(source),
             agentId,
             agentName: cleanText(readPath(source, 'wazuh.agent.name'), MAX_TEXT),
@@ -811,6 +1002,14 @@ export function parseFindingsResponse(raw: unknown): WazuhFindingResult {
             ruleId,
             category,
             techniques,
+            sourceIp: (() => {
+                const value = cleanText(readPath(source, 'source.ip'), 64);
+                return value || null;
+            })(),
+            userName: (() => {
+                const value = cleanText(readPath(source, 'user.name'), 120).trim();
+                return value || null;
+            })(),
         });
     }
 
@@ -862,6 +1061,8 @@ export async function fetchWazuhFindings(
             'wazuh.rule.id',
             'wazuh.rule.category',
             'wazuh.rule.mitre.technique.id',
+            'source.ip',
+            'user.name',
         ],
         sort: [{ '@timestamp': { order: 'desc', unmapped_type: 'date' } }],
         query: {

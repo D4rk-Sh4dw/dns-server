@@ -34,6 +34,9 @@ const SUMMARY_KEYS: ReadonlySet<string> = new Set([
     'interval',
     'id',
     'scope',
+    'incidentId',
+    'sid',
+    'attackerAlias',
     'otherFields',
 ]);
 

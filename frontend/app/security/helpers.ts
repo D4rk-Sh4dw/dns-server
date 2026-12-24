@@ -61,6 +61,7 @@ const DETAIL_KEYS: ReadonlySet<string> = new Set([
     'count',
     'level',
     'ruleId',
+    'reason',
     'folder',
     'example',
     'lastSeen',
@@ -167,6 +168,83 @@ export function incidentTypeLabel(type: IncidentType, t: Translate): string {
     return t(`security.incident_type.${type}`);
 }
 
+// ==================== automation errors and log reasons ====================
+
+/** Every code the automation PUT route can answer with. */
+export const AUTOMATION_ERROR_KEYS: Readonly<Record<string, string>> = {
+    invalid_enabled: 'security.automation.error_invalid_enabled',
+    invalid_rules: 'security.automation.error_invalid_rules',
+    too_many_rules: 'security.automation.error_too_many_rules',
+    duplicate_rule_id: 'security.automation.error_duplicate_rule_id',
+    invalid_rule: 'security.automation.error_invalid_rule',
+    invalid_action: 'security.automation.error_invalid_action',
+    invalid_types: 'security.automation.error_invalid_types',
+    invalid_severity: 'security.automation.error_invalid_severity',
+    invalid_device: 'security.automation.error_invalid_device',
+    invalid_subject: 'security.automation.error_invalid_subject',
+    invalid_duration: 'security.automation.error_invalid_duration',
+    invalid_combination: 'security.automation.error_invalid_combination',
+    new_rule_not_dry_run: 'security.automation.error_new_rule_not_dry_run',
+    unknown_rule_id: 'security.automation.error_unknown_rule_id',
+    activation_not_confirmed: 'security.automation.error_activation_not_confirmed',
+    unknown_field: 'security.automation.error_unknown_field',
+    unknown_rule_field: 'security.automation.error_unknown_rule_field',
+    rules_file_invalid: 'security.automation.error_rules_file_invalid',
+    save_failed: 'security.automation.save_failed',
+};
+
+export function automationErrorKey(code: string | null | undefined): string {
+    return (code ? AUTOMATION_ERROR_KEYS[code] : undefined) ?? 'security.automation.save_failed';
+}
+
+/**
+ * Every code the block store, the Wazuh response store and the automation
+ * runner can put into a log entry. Unknown codes (including the dynamic
+ * `write_failed_<status>`) fall back to a generic sentence.
+ */
+export const AUTOMATION_LOG_REASON_KEYS: Readonly<Record<string, string>> = {
+    invalid_kind: 'security.automation.log_reason_invalid_kind',
+    invalid_target: 'security.automation.log_reason_invalid_target',
+    invalid_duration: 'security.automation.log_reason_invalid_duration',
+    unknown_device: 'security.automation.log_reason_unknown_device',
+    no_addresses: 'security.automation.log_reason_no_addresses',
+    not_configured: 'security.automation.log_reason_not_configured',
+    allowlist_mode: 'security.automation.log_reason_allowlist_mode',
+    already_blocked: 'security.automation.log_reason_already_blocked',
+    already_blocked_elsewhere: 'security.automation.log_reason_already_blocked_elsewhere',
+    protected_device: 'security.automation.log_reason_protected_device',
+    requester_unknown: 'security.automation.log_reason_requester_unknown',
+    backend_failed: 'security.automation.log_reason_backend_failed',
+    protection_unavailable: 'security.automation.log_reason_protection_unavailable',
+    invalid_action: 'security.automation.log_reason_invalid_action',
+    invalid_index: 'security.automation.log_reason_invalid_index',
+    invalid_id: 'security.automation.log_reason_invalid_id',
+    finding_not_found: 'security.automation.log_reason_finding_not_found',
+    finding_too_old: 'security.automation.log_reason_finding_too_old',
+    agent_not_found: 'security.automation.log_reason_agent_not_found',
+    agent_inactive: 'security.automation.log_reason_agent_inactive',
+    agent_version: 'security.automation.log_reason_agent_version',
+    invalid_address: 'security.automation.log_reason_invalid_address',
+    protected_address: 'security.automation.log_reason_protected_address',
+    private_requires_confirm: 'security.automation.log_reason_private_requires_confirm',
+    invalid_user: 'security.automation.log_reason_invalid_user',
+    unknown_user: 'security.automation.log_reason_unknown_user',
+    system_account: 'security.automation.log_reason_system_account',
+    last_admin: 'security.automation.log_reason_last_admin',
+    inventory_unknown: 'security.automation.log_reason_inventory_unknown',
+    duplicate: 'security.automation.log_reason_duplicate',
+    rate_limited: 'security.automation.log_reason_rate_limited',
+    no_finding: 'security.automation.log_reason_no_finding',
+    limit_reached: 'security.automation.log_reason_limit_reached',
+    unconfirmed: 'security.automation.log_reason_unconfirmed',
+    write_failed: 'security.automation.log_reason_write_failed',
+};
+
+export function automationLogReasonKey(code: string | null | undefined): string {
+    return (code ? AUTOMATION_LOG_REASON_KEYS[code] : undefined) ??
+        'security.automation.log_reason_unknown';
+}
+
 export function incidentHint(type: IncidentType, t: Translate): string {
     return t(`security.incident_type.${type}_hint`);
 }
@@ -195,6 +273,7 @@ const WAZUH_LEVEL_NAMES: ReadonlySet<string> = new Set([
     'medium',
     'low',
     'info',
+    'informational',
 ]);
 
 /**

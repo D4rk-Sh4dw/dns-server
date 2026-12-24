@@ -5,13 +5,16 @@ import {
     WAZUH_CONF_MARKER,
     buildAgentConf,
     buildWazuhFeaturesView,
+    canonicalizeIgnorePath,
     defaultWazuhFeatureSettings,
     detectOwner,
     hashAgentConf,
     isEmptyAgentConf,
+    isProtectedIgnorePath,
     normalizeAgentConf,
     parseAgentConf,
     parseWazuhFeatureSettings,
+    validateIgnorePaths,
 } from '../lib/wazuh-features.ts';
 import { writeWazuhFeatures } from '../lib/wazuh-feature-service.ts';
 import { translations } from '../lib/translations.ts';
@@ -23,6 +26,7 @@ const ALL_OFF = {
     configCheck: false,
     inventory: false,
     docker: false,
+    ignorePaths: [],
 };
 
 test('the defaults are all on except Docker', () => {
@@ -33,7 +37,17 @@ test('the defaults are all on except Docker', () => {
         configCheck: true,
         inventory: true,
         docker: false,
+        ignorePaths: [],
     });
+});
+
+test('the empty ignorePaths output keeps its fixed hash', () => {
+    const xml = buildAgentConf(defaultWazuhFeatureSettings());
+    assert.equal(
+        hashAgentConf(xml),
+        'f7abe524525dd15b67d47f8b2ab595e7c69de7e0786c1beb6c30ce8627a0026b'
+    );
+    assert.equal((xml.match(/<ignore>/g) ?? []).length, 0);
 });
 
 test('the generated document has the marker and three OS blocks', () => {
@@ -215,6 +229,127 @@ test('a change between the read and the write is refused', async () => {
 
     assert.deepEqual(result, { ok: false, error: 'foreign_config' });
     assert.equal(run.writes.length, 0);
+});
+
+test('ignorePaths are written per OS block and parsed back', () => {
+    const settings = {
+        ...defaultWazuhFeatureSettings(),
+        ignorePaths: ['/mnt/volumes/docker_data', 'C:\\Data\\vault'],
+    };
+    const xml = buildAgentConf(settings);
+    const linux = xml.slice(xml.indexOf('os="Linux"'), xml.indexOf('os="Windows"'));
+    const windows = xml.slice(xml.indexOf('os="Windows"'), xml.indexOf('os="Darwin"'));
+    const darwin = xml.slice(xml.indexOf('os="Darwin"'));
+    assert.ok(linux.includes('<ignore>/mnt/volumes/docker_data</ignore>'));
+    assert.ok(darwin.includes('<ignore>/mnt/volumes/docker_data</ignore>'));
+    assert.ok(windows.includes('<ignore>C:\\Data\\vault</ignore>'));
+    assert.ok(!linux.includes('C:\\Data'));
+    assert.ok(!windows.includes('/mnt/volumes'));
+    assert.deepEqual(parseAgentConf(xml), settings);
+});
+
+test('validateIgnorePaths normalizes, dedupes and drops children', () => {
+    assert.deepEqual(validateIgnorePaths(['/data/one/', '/data/one', '/data/one/sub']), {
+        ok: true,
+        ignorePaths: ['/data/one'],
+    });
+    assert.deepEqual(validateIgnorePaths(['/mnt/volumes/docker_data']), {
+        ok: true,
+        ignorePaths: ['/mnt/volumes/docker_data'],
+    });
+    assert.deepEqual(validateIgnorePaths([]), { ok: true, ignorePaths: [] });
+});
+
+test('validateIgnorePaths refuses bad shapes and protected paths', () => {
+    for (const value of [
+        'relative/path',
+        '/data/../etc',
+        '/data/./x',
+        '/data/<x>',
+        '/data/x&y',
+        '/data/x*y',
+        '/data/' + 'x'.repeat(200),
+        '/data/\u0001x',
+        42,
+        [42],
+        Array.from({ length: 101 }, (_, i) => `/data/${i}`),
+    ]) {
+        const result = validateIgnorePaths(value);
+        assert.equal(result.ok, false, String(value));
+        assert.notEqual(result.error, 'protected_path', String(value));
+    }
+    for (const value of [
+        ['/'],
+        ['/etc'],
+        ['/etc/ssh'],
+        ['/usr/bin'],
+        ['/usr/local'],
+        ['/boot/efi'],
+        ['/home/user/.ssh'],
+        ['/root/.ssh/keys'],
+        ['/var'],
+        ['C:\\'],
+        ['C:\\Windows'],
+        ['C:\\Windows\\System32\\drivers'],
+        ['C:\\Program Files'],
+        ['C:\\Users'],
+    ]) {
+        assert.deepEqual(validateIgnorePaths(value), {
+            ok: false,
+            error: 'protected_path',
+        });
+    }
+});
+
+test('canonicalisation collapses separators and protection runs on the canonical value', () => {
+    assert.equal(canonicalizeIgnorePath('//etc'), '/etc');
+    assert.equal(canonicalizeIgnorePath('/mnt//x/'), '/mnt/x');
+    assert.equal(canonicalizeIgnorePath('C:/Windows/System32'), 'C:\\Windows\\System32');
+    assert.equal(canonicalizeIgnorePath('C:\\\\Windows'), 'C:\\Windows');
+    assert.equal(canonicalizeIgnorePath('c:/DATA//sub'), 'C:\\DATA\\sub');
+    assert.equal(canonicalizeIgnorePath('relative/path'), null);
+    for (const value of [
+        '//etc',
+        '/etc//ssh',
+        'C:/Windows/System32',
+        'C:\\\\Windows',
+        'c:\\windows\\system32',
+        'C:/Windows//System32/drivers',
+        'c:\\program files (x86)\\foo',
+        'C:\\ProgramData\\x',
+        '/proc/self',
+        '/sys/kernel',
+        '/dev/shm',
+        '/var/ossec',
+        '/var/ossec/agent',
+    ]) {
+        assert.equal(isProtectedIgnorePath(value), true, value);
+        assert.deepEqual(validateIgnorePaths([value]), { ok: false, error: 'protected_path' }, value);
+    }
+    assert.deepEqual(validateIgnorePaths(['/mnt//x/']), { ok: true, ignorePaths: ['/mnt/x'] });
+    assert.deepEqual(validateIgnorePaths(['c:/DATA//sub']), {
+        ok: true,
+        ignorePaths: ['C:\\DATA\\sub'],
+    });
+});
+
+test('a child is dropped even when its parent comes later', () => {
+    assert.deepEqual(validateIgnorePaths(['/data/one/sub', '/data/one']), {
+        ok: true,
+        ignorePaths: ['/data/one'],
+    });
+    assert.deepEqual(validateIgnorePaths(['/data/one/sub', '/data/one', '/data/one']), {
+        ok: true,
+        ignorePaths: ['/data/one'],
+    });
+});
+
+test('an omitted ignorePaths keeps the fallback list', () => {
+    const parsed = parseWazuhFeatureSettings({ docker: true }, ['/data/keep']);
+    assert.deepEqual(parsed.ignorePaths, ['/data/keep']);
+    assert.equal(parsed.docker, true);
+    assert.deepEqual(parseWazuhFeatureSettings({ ignorePaths: '/data/x' }), null);
+    assert.deepEqual(parseWazuhFeatureSettings({ ignorePaths: ['/etc'] }), null);
 });
 
 test('a foreign file that appears between the reads is refused', async () => {

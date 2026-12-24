@@ -18,7 +18,11 @@ import path from 'path';
 
 import type { OPNsenseConfig } from './opnsense';
 
-export type OpnsenseErrorCode = 'invalid_url' | 'invalid_backend' | 'invalid_alias';
+export type OpnsenseErrorCode =
+    | 'invalid_url'
+    | 'invalid_backend'
+    | 'invalid_alias'
+    | 'alias_conflict';
 
 export type OpnsenseMergeResult =
     | { config: OPNsenseConfig }
@@ -30,6 +34,7 @@ export interface PublicOpnsenseConfig {
     backend: OPNsenseConfig['backend'];
     skip_ssl_verify: boolean;
     blockAlias: string;
+    attackerAlias: string;
     hasKey: boolean;
     hasSecret: boolean;
 }
@@ -56,6 +61,7 @@ export function getDefaultOpnsenseConfig(): OPNsenseConfig {
         backend: 'kea',
         skip_ssl_verify: false,
         blockAlias: '',
+        attackerAlias: '',
     };
 }
 
@@ -73,6 +79,7 @@ function cloneConfig(config: OPNsenseConfig): OPNsenseConfig {
         backend: config.backend,
         skip_ssl_verify: config.skip_ssl_verify === true,
         blockAlias: config.blockAlias ?? '',
+        attackerAlias: config.attackerAlias ?? '',
     };
 }
 
@@ -170,6 +177,15 @@ export function mergeOpnsenseConfig(
         return { error: 'invalid_alias' };
     }
 
+    const attackerInput = readString(data.attackerAlias);
+    const attackerAlias = attackerInput === undefined ? base.attackerAlias ?? '' : attackerInput;
+    if (attackerAlias && !BLOCK_ALIAS_PATTERN.test(attackerAlias)) {
+        return { error: 'invalid_alias' };
+    }
+    if (blockAlias && attackerAlias && blockAlias === attackerAlias) {
+        return { error: 'alias_conflict' };
+    }
+
     return {
         config: {
             url,
@@ -181,6 +197,7 @@ export function mergeOpnsenseConfig(
                     ? data.skip_ssl_verify
                     : base.skip_ssl_verify === true,
             blockAlias,
+            attackerAlias,
         },
     };
 }
@@ -192,6 +209,7 @@ export function toPublicOpnsenseConfig(config: OPNsenseConfig | null): PublicOpn
         backend: config?.backend ?? 'kea',
         skip_ssl_verify: config?.skip_ssl_verify === true,
         blockAlias: config?.blockAlias ?? '',
+        attackerAlias: config?.attackerAlias ?? '',
         hasKey: !!config?.key,
         hasSecret: !!config?.secret,
     };
@@ -218,6 +236,11 @@ function parseStoredConfig(raw: unknown): OPNsenseConfig | null {
     const aliasText = typeof data.blockAlias === 'string' ? data.blockAlias.trim() : '';
     const blockAlias = aliasText && BLOCK_ALIAS_PATTERN.test(aliasText) ? aliasText : '';
 
+    const attackerText = typeof data.attackerAlias === 'string' ? data.attackerAlias.trim() : '';
+    let attackerAlias = attackerText && BLOCK_ALIAS_PATTERN.test(attackerText) ? attackerText : '';
+    // The two aliases must stay distinct; drop the attacker one on conflict.
+    if (attackerAlias && blockAlias && attackerAlias === blockAlias) attackerAlias = '';
+
     return {
         url,
         key,
@@ -225,6 +248,7 @@ function parseStoredConfig(raw: unknown): OPNsenseConfig | null {
         backend: data.backend,
         skip_ssl_verify: data.skip_ssl_verify === true,
         blockAlias,
+        attackerAlias,
     };
 }
 

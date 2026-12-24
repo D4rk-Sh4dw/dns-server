@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import {
     buildWazuhOverview,
     computeWazuhAgentLight,
+    createWazuhActiveResponse,
+    getWazuhActiveResponse,
     createWazuhEnrollmentToken,
     fetchWazuhFindings,
     fetchWazuhFindingsCounts,
@@ -607,6 +609,14 @@ test('the indexer queries are fixed, case-insensitive and count by agent', async
         const inventoryQuery = byUrl('wazuh-states-inventory-packages*');
 
         assert.ok(findingQuery);
+        assert.ok(
+            findingQuery.body._source.includes('source.ip'),
+            'findings query must request source.ip'
+        );
+        assert.ok(
+            findingQuery.body._source.includes('user.name'),
+            'findings query must request user.name'
+        );
         assert.ok(findingQuery.url.includes('ignore_unavailable=true'));
         assert.ok(findingQuery.url.includes('allow_no_indices=true'));
         assert.deepEqual(findingQuery.body.query.bool.filter[1], {
@@ -1145,6 +1155,8 @@ test('malformed finding documents are skipped, clipped and cleaned', () => {
                                 },
                             },
                         },
+                        source: { ip: '203.0.113.9' },
+                        user: { name: 'alice' },
                     },
                 },
                 { _source: { wazuh: { rule: { level: 42 } } } },
@@ -1178,6 +1190,8 @@ test('malformed finding documents are skipped, clipped and cleaned', () => {
     assert.equal(finding.title.length, 300);
     assert.ok(!finding.title.includes('\u0000'));
     assert.equal(finding.agentName, 'pc name');
+    assert.equal(finding.sourceIp, '203.0.113.9');
+    assert.equal(finding.userName, 'alice');
     assert.deepEqual(finding.techniques, ['T1110.001', 'T9999']);
     assert.deepEqual(result.byAgentLevel['1'], {
         critical: 2,
@@ -1185,6 +1199,7 @@ test('malformed finding documents are skipped, clipped and cleaned', () => {
         medium: 0,
         low: 0,
         info: 0,
+        informational: 0,
     });
 });
 
@@ -1242,4 +1257,62 @@ test('malformed SCA documents do not throw', () => {
         []
     );
     assert.deepEqual(parseScaResponse('nope'), []);
+});
+
+test('active responses use _create and an ids _search, never _doc', async () => {
+    const bodies = [];
+    let createStatus = 201;
+    let searchHits = [{ _id: 'doc-1', _source: { wazuh: {} } }];
+    const server = await startHttpsServer((req, res, body) => {
+        const parsed = body ? JSON.parse(body) : null;
+        bodies.push({ method: req.method, url: req.url, body: parsed });
+        if (req.url.includes('wazuh-active-responses/_search')) {
+            // Strict like the real indexer: unknown top-level keys -> 400.
+            for (const key of Object.keys(parsed ?? {})) {
+                if (!['size', 'query', '_source', 'sort', 'aggs'].includes(key)) {
+                    json(res, 400, { error: `unknown key ${key}` });
+                    return;
+                }
+            }
+            json(res, 200, indexResponse({ hits: { hits: searchHits } }));
+            return;
+        }
+        if (req.url.includes('wazuh-active-responses/_create/')) {
+            json(res, createStatus, { result: 'created' });
+            return;
+        }
+        json(res, 404, { error: 'not found' });
+    }, CERT);
+    const indexerConfig = config({
+        apiUrl: server.url,
+        indexerUrl: server.url,
+        indexerUser: 'admin',
+        indexerPassword: 'indexer-password',
+    });
+    try {
+        assert.equal(
+            await createWazuhActiveResponse(indexerConfig, 'doc-1', { '@timestamp': 'x' }),
+            201
+        );
+        createStatus = 409;
+        assert.equal(
+            await createWazuhActiveResponse(indexerConfig, 'doc-1', { '@timestamp': 'x' }),
+            409
+        );
+        createStatus = 500;
+        assert.equal(
+            await createWazuhActiveResponse(indexerConfig, 'doc-1', { '@timestamp': 'x' }),
+            500
+        );
+        const found = await getWazuhActiveResponse(indexerConfig, 'doc-1');
+        assert.equal(found._id, 'doc-1');
+        searchHits = [];
+        assert.equal(await getWazuhActiveResponse(indexerConfig, 'doc-2'), null);
+        const search = bodies.find(entry => entry.url.includes('_search'));
+        assert.equal(search.method, 'POST');
+        assert.deepEqual(search.body, { size: 1, query: { ids: { values: ['doc-1'] } } });
+        assert.ok(!bodies.some(entry => entry.url.includes('/_doc/')));
+    } finally {
+        await server.close();
+    }
 });

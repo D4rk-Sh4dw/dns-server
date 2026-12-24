@@ -76,6 +76,8 @@ The dashboard can connect to a Wazuh 5 server and explain its findings in plain 
 
 Setup, firewall advice and how to remove an agent: [docs/wazuh.md](docs/wazuh.md).
 
+*   **Automatik:** the **Security → Automation** tab can block devices or attacker addresses when an incident appears. It is off by default, new rules start as trial runs, and account locking is never automated. Details: [docs/automatik.md](docs/automatik.md).
+
 ## Configuration
 
 All configuration is stored in a **`.env`** file (never overwritten by updates). The `docker-compose.yml` references these variables with `${VAR}` syntax.
