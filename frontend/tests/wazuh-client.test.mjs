@@ -94,6 +94,12 @@ function managerHandler({
         }
 
         if (req.url.startsWith('/agents?')) {
+            // Wazuh 5.0 refuses the bare object field `os` with error 1724.
+            const select = new URL(req.url, 'https://localhost').searchParams.get('select');
+            if (select.split(',').includes('os')) {
+                json(res, 400, { error: 1724 });
+                return;
+            }
             if (agentsStatus !== 200) {
                 json(res, agentsStatus, { error: 1 });
                 return;
