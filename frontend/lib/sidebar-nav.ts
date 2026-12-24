@@ -28,6 +28,7 @@ export const SIDEBAR_NAV_GROUPS: SidebarNavGroup[] = [
             { href: '/devices', labelKey: 'nav.devices' },
             { href: '/wazuh', labelKey: 'nav.wazuh' },
             { href: '/wazuh/search', labelKey: 'nav.wazuh_search' },
+            { href: '/patchmon', labelKey: 'nav.patchmon' },
             { href: '/exposure', labelKey: 'nav.exposure' },
             { href: '/sensors', labelKey: 'nav.sensors' },
         ],

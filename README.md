@@ -76,6 +76,8 @@ The dashboard can connect to a Wazuh 5 server and explain its findings in plain 
 
 Setup, firewall advice and how to remove an agent: [docs/wazuh.md](docs/wazuh.md).
 
+*   **Updates (PatchMon):** the `/patchmon` page shows open (security) updates on Linux hosts and lets you start an update yourself after confirmation – setup: [docs/patchmon.md](docs/patchmon.md).
+
 *   **Automatik:** the **Security → Automation** tab can block devices or attacker addresses when an incident appears. It is off by default, new rules start as trial runs, and account locking is never automated. Details: [docs/automatik.md](docs/automatik.md).
 
 ## Configuration

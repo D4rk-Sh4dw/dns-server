@@ -15,6 +15,8 @@ export interface WazuhConfig {
     skipTlsVerify: boolean;
     /** Address the agents dial; must be in the manager certificate. */
     agentAddress: string;
+    /** Optional link to the Wazuh web interface. '' = not set. Never requested. */
+    dashboardUrl: string;
 }
 
 export type WazuhErrorCode =

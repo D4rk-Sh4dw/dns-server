@@ -56,6 +56,16 @@ Alle Aufrufe sind lesend, außer den Alias-Aufrufen für manuelle Sperren (nur n
 
 Für **Fallen & Protokolle → Datenmengen** muss NetFlow in OPNsense eingeschaltet sein. Ohne Daten bleibt der gespeicherte Stand unverändert; die Seite zeigt dann `no_data`.
 
+## Portscan-Probelauf im Firewall-Protokoll
+
+Der Portscan-Detektor (Tab „Portscans“) liest nur das Firewall-Protokoll, das
+der Sicherheitsmonitor schon abruft. Damit er etwas erkennt, muss OPNsense
+abgeblockte Pakete der Standard-Deny-Regel protokollieren: In
+**Firewall → Einstellungen → Erweitert** die Protokollierung des
+Standard-Blocks einschalten. Ohne diese Protokollierung wird nichts
+erkannt. Es muss dafür kein Port geöffnet werden, und es werden keine
+Firewall-Regeln angelegt.
+
 ## Syslog an das Dashboard
 
 **System → Einstellungen → Protokollierung → Remote** einschalten und als Ziel die LAN-Adresse des Dashboard-Hosts mit UDP-Port **514** eintragen (Compose übersetzt Host 514 auf Container 5514). In `docker-compose.yml` ist der passende Port kommentiert. Details: [fallen-und-protokolle.md](fallen-und-protokolle.md).

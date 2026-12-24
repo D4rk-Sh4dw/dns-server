@@ -25,6 +25,7 @@ interface FormState {
     caPem: string;
     skipTlsVerify: boolean;
     agentAddress: string;
+    dashboardUrl: string;
 }
 
 function toForm(config: PublicConfig): FormState {
@@ -38,6 +39,7 @@ function toForm(config: PublicConfig): FormState {
         caPem: '',
         skipTlsVerify: config.skipTlsVerify,
         agentAddress: config.agentAddress,
+        dashboardUrl: config.dashboardUrl ?? '',
     };
 }
 
@@ -100,6 +102,7 @@ export default function ConnectionForm({ initial, mode, onSaved }: ConnectionFor
             indexerPassword: form.indexerPassword,
             skipTlsVerify: form.skipTlsVerify,
             agentAddress: form.agentAddress.trim(),
+            dashboardUrl: form.dashboardUrl.trim(),
         };
         if (form.caPem.trim()) body.caPem = form.caPem.trim();
         return body;
@@ -267,6 +270,17 @@ export default function ConnectionForm({ initial, mode, onSaved }: ConnectionFor
         />
     );
 
+    const dashboardUrlField = (
+        <Input
+            label={t('wazuh.field.dashboard_url')}
+            hint={t('wazuh.field.dashboard_url_hint')}
+            value={form.dashboardUrl}
+            placeholder="https://192.168.1.20:443"
+            disabled={saving}
+            onChange={event => update({ dashboardUrl: event.target.value })}
+        />
+    );
+
     const buttons = (
         <div className="flex flex-wrap items-center justify-end gap-3">
             <Button
@@ -332,6 +346,7 @@ export default function ConnectionForm({ initial, mode, onSaved }: ConnectionFor
                                 {t('wazuh.setup.step3_desc')}
                             </p>
                             {agentAddressField}
+                            {dashboardUrlField}
                             {buttons}
                         </div>
                     </Card>
@@ -347,6 +362,9 @@ export default function ConnectionForm({ initial, mode, onSaved }: ConnectionFor
                         </div>
                         <div className="border-t border-gray-900 pt-4 space-y-4">
                             {agentAddressField}
+                        </div>
+                        <div className="border-t border-gray-900 pt-4 space-y-4">
+                            {dashboardUrlField}
                         </div>
                         {result && (
                             <div className="space-y-1">

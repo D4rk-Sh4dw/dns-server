@@ -22,9 +22,14 @@ import {
     mapTechnitiumLeases,
 } from './notification-monitor';
 import type { RuleLease } from './notification-rules';
+import { getAdminAddresses } from './admin-addresses';
 import { fetchFirewallLog, fetchIdsAlerts } from './opnsense';
 import { loadOpnsenseConfig } from './opnsense-config';
-import { collectOpnsenseSecurityFindings } from './opnsense-security';
+import {
+    collectOpnsenseSecurityFindings,
+    newFirewallRows,
+} from './opnsense-security';
+import { runPortScanStep } from './port-scan-store';
 import { loadSecurityConfig } from './security-config';
 import { classifyBypassHost, registrableDomain } from './security-hosts';
 import {
@@ -283,6 +288,7 @@ export async function collectOpnsenseFindings(): Promise<OpnsenseFindingsResult>
             };
         }
 
+        let firewallResponse: unknown;
         const result = await collectOpnsenseSecurityFindings({
             now,
             idsEnabled: config.detectors.opnsenseIds,
@@ -292,11 +298,14 @@ export async function collectOpnsenseFindings(): Promise<OpnsenseFindingsResult>
             firewallDigest: state.status.firewallDigest,
             resolveDevice: buildDeviceResolver({ leases: flattenLeases(guard) }),
             fetchIds: () => fetchIdsAlerts(opnsenseConfig),
-            fetchFirewall: () =>
-                fetchFirewallLog(opnsenseConfig, {
+            fetchFirewall: async () => {
+                const value = await fetchFirewallLog(opnsenseConfig, {
                     limit: 5000,
                     digest: state.status.firewallDigest,
-                }),
+                });
+                firewallResponse = value;
+                return value;
+            },
         });
 
         if (result.status.opnsenseIds) {
@@ -304,6 +313,19 @@ export async function collectOpnsenseFindings(): Promise<OpnsenseFindingsResult>
         }
         if (result.status.opnsenseFirewall) {
             logOpnsenseStatus(guard, 'firewall', result.status.opnsenseFirewall);
+        }
+
+        if (result.status.opnsenseFirewall === 'ok' && firewallResponse !== undefined) {
+            try {
+                await runPortScanStep({
+                    rows: newFirewallRows(firewallResponse, state.status.firewallDigest),
+                    now,
+                    ignoredIps: config.ignoredIps,
+                    getAdminAddresses: () => getAdminAddresses(),
+                });
+            } catch {
+                console.warn('[Security] Port scan detection failed');
+            }
         }
 
         return result;

@@ -10,6 +10,7 @@ const EXTRA_CODES: ReadonlySet<string> = new Set([
     'invalid_indexer_credentials',
     'invalid_agent_address',
     'invalid_ca',
+    'invalid_dashboard_url',
     'invalid_settings',
     'foreign_config',
     'unknown_agent',

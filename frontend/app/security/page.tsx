@@ -11,6 +11,7 @@ import {
     RefreshCw,
     RotateCw,
     Settings,
+    Radar,
     ShieldAlert,
     ShieldCheck,
 } from 'lucide-react';
@@ -24,6 +25,7 @@ import BlocksTab from './BlocksTab';
 import AuditTab from './AuditTab';
 import PostureTab from './PostureTab';
 import AutomationTab from './AutomationTab';
+import PortScanTab from './PortScanTab';
 import SecuritySettingsTab from './SecuritySettingsTab';
 import type { SecurityConfig, SecurityOverview } from './types';
 import { errorMessage, getJson } from './helpers';
@@ -33,6 +35,7 @@ const TABS = [
     { id: 'domains', labelKey: 'security.tab_new_domains', icon: Globe },
     { id: 'blocks', labelKey: 'security.tab_blocks', icon: Ban },
     { id: 'automation', labelKey: 'security.tab_automation', icon: Bot },
+    { id: 'portscans', labelKey: 'security.tab_port_scans', icon: Radar },
     { id: 'audit', labelKey: 'security.tab_audit', icon: History },
     { id: 'posture', labelKey: 'security.tab_posture', icon: ShieldCheck },
     { id: 'settings', labelKey: 'security.tab_settings', icon: Settings },
@@ -307,6 +310,7 @@ function SecurityPageContent() {
                     )}
                     {activeTab === 'blocks' && <BlocksTab refreshToken={refreshToken} />}
                     {activeTab === 'automation' && <AutomationTab />}
+                    {activeTab === 'portscans' && <PortScanTab refreshToken={refreshToken} />}
                     {activeTab === 'audit' && <AuditTab refreshToken={refreshToken} />}
                     {activeTab === 'posture' && <PostureTab refreshToken={refreshToken} />}
                     {activeTab === 'settings' && (

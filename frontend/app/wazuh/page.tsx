@@ -267,6 +267,7 @@ function WazuhPageContent() {
                                     hasCa: false,
                                     skipTlsVerify: false,
                                     agentAddress: '',
+                                    dashboardUrl: '',
                                 }
                             }
                             mode="setup"
