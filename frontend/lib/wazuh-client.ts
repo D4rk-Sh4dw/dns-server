@@ -534,7 +534,7 @@ export async function fetchWazuhAgents(config: WazuhConfig): Promise<WazuhAgent[
         const parsed = await managerJson(
             config,
             'GET',
-            `/agents?limit=${AGENT_PAGE_SIZE}&offset=${offset}&select=id,name,ip,status,os,version,lastKeepAlive`
+            `/agents?limit=${AGENT_PAGE_SIZE}&offset=${offset}&select=id,name,ip,status,os.name,os.version,os.platform,os.type,version,lastKeepAlive`
         );
         const page = parseAgentsResponse(parsed);
         const data = asRecord(asRecord(parsed)?.data);
