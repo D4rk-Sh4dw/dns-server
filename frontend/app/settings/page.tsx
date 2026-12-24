@@ -652,6 +652,7 @@ interface OpnsensePublicConfig {
     backend: 'kea' | 'dnsmasq';
     skip_ssl_verify: boolean;
     blockAlias: string;
+    attackerAlias: string;
     hasKey: boolean;
     hasSecret: boolean;
 }
@@ -664,6 +665,7 @@ function opnsenseErrorText(
         'invalid_url',
         'invalid_backend',
         'invalid_alias',
+        'alias_conflict',
         'opnsense_not_configured',
         'opnsense_unreachable',
     ];
@@ -709,6 +711,7 @@ function OpnsenseSettings() {
               backend: config.backend,
               skip_ssl_verify: config.skip_ssl_verify,
               blockAlias: config.blockAlias,
+              attackerAlias: config.attackerAlias ?? '',
               ...(apiKey.trim() ? { key: apiKey.trim() } : {}),
               ...(apiSecret.trim() ? { secret: apiSecret.trim() } : {}),
           }
@@ -884,6 +887,21 @@ function OpnsenseSettings() {
                         />
                         <p className="text-xs text-gray-500 mt-2">
                             {t('settings.opnsense_alias_hint')}
+                        </p>
+                    </div>
+                    <div>
+                        <label className="block text-sm font-medium text-gray-400 mb-1">
+                            {t('settings.opnsense_attacker_alias')}
+                        </label>
+                        <input
+                            type="text"
+                            value={config.attackerAlias ?? ''}
+                            onChange={e => setConfig({ ...config, attackerAlias: e.target.value })}
+                            placeholder={t('settings.opnsense_attacker_alias_placeholder')}
+                            className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white"
+                        />
+                        <p className="text-xs text-gray-500 mt-2">
+                            {t('settings.opnsense_attacker_alias_hint')}
                         </p>
                     </div>
                 </div>

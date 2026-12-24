@@ -323,6 +323,11 @@ export async function getSummary() {
     return technitiumFetch('/api/dashboard/summary');
 }
 
+// Raw server settings (includes `forwarders` and `conditionalForwarders`).
+export async function getSettings() {
+    return technitiumFetch('/api/settings/get');
+}
+
 // Cache list - returns actual cache entries (records) from Technitium
 // NOTE: Technitium uses 'domain' param (not 'limit') and returns 'records' (not 'entries')
 export async function getCacheList(domain: string = '', limit: number = 100): Promise<any[]> {

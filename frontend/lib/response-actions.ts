@@ -8,7 +8,11 @@
 // under one global promise lock.
 //
 // Safety rules of this module:
-//  - nothing is ever blocked automatically; only create() writes a block;
+//  - nothing is ever blocked automatically here; only create() writes a block.
+//    Automatic creation is possible only through the opt-in automation
+//    module (lib/response-rules.ts + lib/response-automation-runner.ts),
+//    which is off by default and calls create() with createdBy
+//    'automation:<rule name>'; all protections of create() apply unchanged;
 //  - a block is persisted BEFORE the backend is touched, so a crash can never
 //    leave an untracked block behind;
 //  - only entries listed in `applied` may ever be removed again, so the user's
@@ -27,7 +31,7 @@ import path from 'path';
 
 import type { ActiveBlock, BlockFile, BlockKind } from './device-types';
 
-const BLOCK_KINDS: readonly BlockKind[] = ['domain', 'deviceDns', 'deviceInternet'];
+const BLOCK_KINDS: readonly BlockKind[] = ['domain', 'deviceDns', 'deviceInternet', 'remoteIp'];
 const DURATIONS: readonly number[] = [60, 480, 1440];
 
 const MAX_ADDRESSES = 5;
@@ -90,6 +94,21 @@ export interface ResponseActionsDeps {
     getProtection: () => Promise<ProtectionInputs> | ProtectionInputs;
     /** Configured block alias for NEW internet blocks; null when off. */
     getAlias: () => Promise<string | null> | string | null;
+    /** Configured attacker alias for NEW remoteIp blocks; null when off. */
+    getAttackerAlias?: () => Promise<string | null> | string | null;
+    /** Plain-IP upstream DNS addresses; a throw means protection is unknown. */
+    getUpstreamAddresses?: () => Promise<string[]> | string[];
+    /**
+     * Addresses of real users from the audit log (last 7 days). Only used
+     * for automation:true blocks; a throw means protection is unknown.
+     */
+    getAdminAddresses?: () => Promise<string[]> | string[];
+    /**
+     * The dashboard's own public addresses (ARP permanent + detected public
+     * IP). remoteIp only: a throw or an empty result means the own address
+     * could not be determined, which must fail closed.
+     */
+    getOwnPublicAddresses?: () => Promise<string[]> | string[];
     log?: (message: string) => void;
 }
 
@@ -99,6 +118,12 @@ export interface CreateBlockInput {
     durationMinutes: unknown;
     createdBy: string;
     requesterIp: string;
+    /**
+     * Internal automation flag, settable only by the response-automation
+     * runner (never from a route body). Skips only the requester check and
+     * adds administrator-address protection instead.
+     */
+    automation?: boolean;
 }
 
 export type BlockErrorCode =
@@ -113,7 +138,8 @@ export type BlockErrorCode =
     | 'already_blocked_elsewhere'
     | 'protected_device'
     | 'requester_unknown'
-    | 'backend_failed';
+    | 'backend_failed'
+    | 'protection_unavailable';
 
 export type CreateBlockResult = { block: ActiveBlock } | { error: BlockErrorCode };
 
@@ -128,6 +154,7 @@ export interface BlockStore {
     /** Expiry, retries and DHCP changes; runs every minute. */
     reconcile(now?: number): Promise<void>;
     isInternetEnabled(): Promise<boolean>;
+    isRemoteIpEnabled(): Promise<boolean>;
 }
 
 type ReconcileOutcome = 'unchanged' | 'changed' | 'drop';
@@ -234,6 +261,253 @@ export function isProtectedAddress(input: ProtectionInput): boolean {
 
     const guarded = [...input.ignoredIps, ...input.opnsenseHostIps, ...input.networkIps];
     return guarded.some(candidate => normalizeAddress(candidate) === address);
+}
+
+// ==================== remote (attacker) addresses ====================
+
+/** Expands an IPv6 literal to eight 16-bit groups, or null. */
+function parseIpv6Groups(value: string): number[] | null {
+    let text = value.trim();
+    if (text.startsWith('[') && text.endsWith(']')) text = text.slice(1, -1);
+    const zone = text.indexOf('%');
+    if (zone !== -1) text = text.slice(0, zone);
+    if (!text.includes(':')) return null;
+
+    const parseGroups = (part: string): number[] | null => {
+        if (part === '') return [];
+        const groups = part.split(':');
+        const result: number[] = [];
+        for (let index = 0; index < groups.length; index++) {
+            const group = groups[index];
+            if (!group) return null;
+            if (index === groups.length - 1 && group.includes('.')) {
+                const ipv4 = addressSplitIpv4(group);
+                if (!ipv4) return null;
+                result.push((ipv4[0] << 8) | ipv4[1], (ipv4[2] << 8) | ipv4[3]);
+                continue;
+            }
+            if (!/^[0-9a-f]{1,4}$/i.test(group)) return null;
+            result.push(parseInt(group, 16));
+        }
+        return result;
+    };
+
+    const halves = text.split('::');
+    if (halves.length > 2) return null;
+    if (halves.length === 1) {
+        const groups = parseGroups(text);
+        return groups && groups.length === 8 ? groups : null;
+    }
+    const head = parseGroups(halves[0]);
+    const tail = parseGroups(halves[1]);
+    if (!head || !tail || head.length + tail.length > 7) return null;
+    return [...head, ...new Array<number>(8 - head.length - tail.length).fill(0), ...tail];
+}
+
+function addressSplitIpv4(value: string): number[] | null {
+    const parts = value.split('.');
+    if (parts.length !== 4) return null;
+    const bytes: number[] = [];
+    for (const part of parts) {
+        if (!/^\d{1,3}$/.test(part)) return null;
+        const byte = Number(part);
+        if (byte > 255) return null;
+        bytes.push(byte);
+    }
+    return bytes;
+}
+
+const RESERVED_IPV4: ReadonlyArray<readonly [string, number]> = [
+    ['0.0.0.0', 8],
+    ['192.0.0.0', 24],
+    ['192.0.2.0', 24],
+    ['192.31.196.0', 24],
+    ['192.88.99.0', 24],
+    ['198.18.0.0', 15],
+    ['198.51.100.0', 24],
+    ['203.0.113.0', 24],
+    ['224.0.0.0', 4],
+    ['240.0.0.0', 4],
+];
+
+function isReservedIpv4(address: string): boolean {
+    return RESERVED_IPV4.some(([base, bits]) => ipv4InNetwork(address, base, bits));
+}
+
+function isReservedIpv6(groups: number[]): boolean {
+    const first = groups[0];
+    if (groups.every(group => group === 0)) return true; // ::
+    if (groups.slice(0, 7).every(group => group === 0) && groups[7] === 1) return true; // ::1
+    // IPv4-mapped (::ffff:0:0/96): refuse every mapped form, so a private or
+    // reserved IPv4 address cannot be smuggled in as IPv6.
+    if (groups.slice(0, 5).every(group => group === 0) && groups[5] === 0xffff) return true;
+    if (first === 0x0100 && groups[1] === 0 && groups[2] === 0 && groups[3] === 0) return true; // 100::/64
+    if (first === 0x2001 && groups[1] === 0x0db8) return true; // 2001:db8::/32 documentation
+    if (first === 0x2001 && groups[1] === 0x0002 && groups[2] === 0) return true; // 2001:2::/48 benchmarking
+    if (first === 0x2001 && groups[1] === 0x0000) return true; // 2001::/32 Teredo
+    if (first === 0x0064 && groups[1] === 0xff9b) return true; // 64:ff9b::/96 NAT64
+    if ((first & 0xfe00) === 0xfc00) return true; // fc00::/7 ULA
+    if ((first & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
+    if ((first & 0xff00) === 0xff00) return true; // ff00::/8 multicast
+    return false;
+}
+
+/**
+ * True only for a global unicast address that may be blocked as a remote
+ * attacker address. Private, loopback, link-local, CGNAT, multicast,
+ * unspecified, documentation and every other reserved range (IPv4 and IPv6,
+ * including IPv4-mapped forms) is refused.
+ */
+export function isPublicRemoteAddress(value: unknown): boolean {
+    const address = normalizeAddress(value);
+    if (!address) return false;
+    if (isPrivateAddress(address)) return false;
+    if (isIP(address) === 4) return !isReservedIpv4(address);
+    if (isIP(address) === 6) {
+        const groups = parseIpv6Groups(address);
+        if (!groups) return false;
+        return !isReservedIpv6(groups);
+    }
+    return false;
+}
+
+/**
+ * True when `candidate` is one of the dashboard's own public addresses. An
+ * IPv6 candidate matches when it shares the own /56 prefix (the first 56
+ * bits), so every address of the own subnet is protected, not just one.
+ */
+export function isOwnPublicAddress(candidate: unknown, ownAddresses: readonly unknown[]): boolean {
+    const address = normalizeAddress(candidate);
+    if (!address) return false;
+    for (const ownValue of ownAddresses) {
+        const own = normalizeAddress(ownValue);
+        if (!own) continue;
+        if (own === address) return true;
+        if (isIP(address) === 6 && isIP(own) === 6) {
+            const candidateGroups = parseIpv6Groups(address);
+            const ownGroups = parseIpv6Groups(own);
+            if (!candidateGroups || !ownGroups) continue;
+            if (
+                candidateGroups[0] === ownGroups[0] &&
+                candidateGroups[1] === ownGroups[1] &&
+                candidateGroups[2] === ownGroups[2] &&
+                (candidateGroups[3] & 0xff00) === (ownGroups[3] & 0xff00)
+            ) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+/** The remote address of an ids incident, only from its stored details. */
+export function extractRemoteIp(incident: unknown): string | null {
+    if (incident === null || typeof incident !== 'object' || Array.isArray(incident)) return null;
+    const data = incident as Record<string, unknown>;
+    if (data.type !== 'ids') return null;
+    const details =
+        data.details !== null && typeof data.details === 'object' && !Array.isArray(data.details)
+            ? (data.details as Record<string, unknown>)
+            : null;
+    if (!details || typeof details.remote !== 'string') return null;
+    return normalizeAddress(details.remote);
+}
+
+function upstreamTokenToAddress(token: string): string | null {
+    const text = token.trim();
+    if (!text) return null;
+    // DNSCrypt stamps carry no literal IP; skip them entirely.
+    if (/^sdns:\/\//i.test(text)) return null;
+    // DoH / DoT / DoQ / plain transport URLs: only a literal IP host counts.
+    const scheme = /^([a-z][a-z0-9+.-]*):\/\//i.exec(text);
+    if (scheme) {
+        const afterScheme = text.slice(scheme[0].length);
+        const hostPart = afterScheme.split(/[/?#\s]/)[0];
+        if (!hostPart) return null;
+        if (hostPart.startsWith('[')) {
+            const close = hostPart.indexOf(']');
+            if (close === -1) return null;
+            return normalizeAddress(hostPart.slice(1, close));
+        }
+        const direct = normalizeAddress(hostPart);
+        if (direct) return direct;
+        const ipv4Port = /^(\d{1,3}(?:\.\d{1,3}){3}):\d+$/.exec(hostPart);
+        if (ipv4Port) return normalizeAddress(ipv4Port[1]);
+        return null; // Hostname, not a literal IP.
+    }
+    if (text.startsWith('[')) {
+        const close = text.indexOf(']');
+        if (close === -1) return null;
+        return normalizeAddress(text.slice(1, close));
+    }
+    const direct = normalizeAddress(text);
+    if (direct) return direct;
+    // IPv4 with a port suffix.
+    const ipv4Port = /^(\d{1,3}(?:\.\d{1,3}){3}):\d+$/.exec(text);
+    if (ipv4Port) return normalizeAddress(ipv4Port[1]);
+    return null;
+}
+
+/** Extracts literal IPs from upstream entries, incl. [/domain/] prefixes. */
+function upstreamAddressesFromLines(lines: unknown): string[] {
+    const addresses: string[] = [];
+    if (!Array.isArray(lines)) return addresses;
+    for (const line of lines) {
+        if (typeof line !== 'string') continue;
+        const entry = line.trim();
+        if (!entry) continue;
+        const withoutPrefix = entry.startsWith('[/')
+            ? entry.slice(entry.indexOf('/]') + 2)
+            : entry;
+        for (const token of withoutPrefix.split(/\s+/)) {
+            const address = upstreamTokenToAddress(token);
+            if (address && !addresses.includes(address)) addresses.push(address);
+        }
+    }
+    return addresses;
+}
+
+/** Plain-IP addresses from AdGuard dns_info upstream/bootstrap/fallback. */
+export function upstreamAddressesFromDnsInfo(info: unknown): string[] {
+    if (info === null || typeof info !== 'object' || Array.isArray(info)) return [];
+    const data = info as Record<string, unknown>;
+    const addresses: string[] = [];
+    for (const field of ['upstream_dns', 'bootstrap_dns', 'fallback_dns'] as const) {
+        for (const address of upstreamAddressesFromLines(data[field])) {
+            if (!addresses.includes(address)) addresses.push(address);
+        }
+    }
+    return addresses;
+}
+
+/** Literal IPs from Technitium forwarder settings (forwarders + conditional). */
+export function upstreamAddressesFromTechnitiumSettings(settings: unknown): string[] {
+    if (settings === null || typeof settings !== 'object' || Array.isArray(settings)) return [];
+    const data = settings as Record<string, unknown>;
+    const addresses: string[] = [];
+    const collect = (value: unknown) => {
+        for (const address of upstreamAddressesFromLines(value)) {
+            if (!addresses.includes(address)) addresses.push(address);
+        }
+    };
+    collect(data.forwarders);
+    const conditional = data.conditionalForwarders;
+    if (Array.isArray(conditional)) {
+        for (const item of conditional) {
+            if (typeof item === 'string') {
+                collect([item]);
+                continue;
+            }
+            if (item === null || typeof item !== 'object' || Array.isArray(item)) continue;
+            const entry = item as Record<string, unknown>;
+            collect(entry.ipAddresses);
+            collect(entry.addresses);
+            collect(entry.forwarders);
+            if (typeof entry.address === 'string') collect([entry.address]);
+            if (typeof entry.ipAddress === 'string') collect([entry.ipAddress]);
+        }
+    }
+    return addresses;
 }
 
 /**
@@ -518,6 +792,58 @@ export function createResponseActions(deps: ResponseActionsDeps): BlockStore {
         }
     }
 
+    async function safeAttackerAlias(): Promise<string | null> {
+        try {
+            const alias = await deps.getAttackerAlias?.();
+            return typeof alias === 'string' && alias ? alias : null;
+        } catch {
+            log('[Blocks] Attacker alias unavailable');
+            return null;
+        }
+    }
+
+    /** undefined = no dep wired; null = lookup failed; the caller must refuse. */
+    async function safeOwnPublicAddresses(): Promise<string[] | null | undefined> {
+        if (!deps.getOwnPublicAddresses) return undefined;
+        try {
+            const values = await deps.getOwnPublicAddresses();
+            return Array.isArray(values)
+                ? values.filter((value): value is string => typeof value === 'string' && !!value)
+                : null;
+        } catch {
+            log('[Blocks] Own public addresses unavailable');
+            return null;
+        }
+    }
+
+    /** null = the admin address lookup failed; automation must refuse. */
+    async function safeAdminAddresses(): Promise<string[] | null> {
+        if (!deps.getAdminAddresses) return [];
+        try {
+            const values = await deps.getAdminAddresses();
+            return Array.isArray(values)
+                ? values.filter((value): value is string => typeof value === 'string' && !!value)
+                : null;
+        } catch {
+            log('[Blocks] Admin addresses unavailable');
+            return null;
+        }
+    }
+
+    /** null = the upstream lookup failed; the caller must refuse. */
+    async function safeUpstreamAddresses(): Promise<string[] | null> {
+        if (!deps.getUpstreamAddresses) return [];
+        try {
+            const values = await deps.getUpstreamAddresses();
+            return Array.isArray(values)
+                ? values.filter((value): value is string => typeof value === 'string' && !!value)
+                : [];
+        } catch {
+            log('[Blocks] Upstream DNS addresses unavailable');
+            return null;
+        }
+    }
+
     function protectedAddress(
         address: string,
         requesterIp: string,
@@ -737,7 +1063,59 @@ export function createResponseActions(deps: ResponseActionsDeps): BlockStore {
             let desired: string[];
             let alias = '';
 
-            if (kind === 'domain') {
+            if (kind === 'remoteIp') {
+                // A remote block must always expire; a public address only.
+                if (duration.value === null) return { error: 'invalid_duration' };
+                const address = normalizeAddress(targetText);
+                if (!address || !isPublicRemoteAddress(address)) {
+                    return { error: 'invalid_target' };
+                }
+                if (active.some(block => block.kind === 'remoteIp' && block.target === address)) {
+                    return { error: 'already_blocked' };
+                }
+                const protection = await safeProtection();
+                if (!protection) return { error: 'backend_failed' };
+                if (
+                    protectedAddress(
+                        address,
+                        typeof input.requesterIp === 'string' ? input.requesterIp : '',
+                        protection
+                    )
+                ) {
+                    return { error: 'protected_device' };
+                }
+                const upstream = await safeUpstreamAddresses();
+                if (upstream === null) return { error: 'protection_unavailable' };
+                if (upstream.some(candidate => normalizeAddress(candidate) === address)) {
+                    return { error: 'protected_device' };
+                }
+                // The user's own WAN address (seen after NAT) must never be
+                // blockable. Unknown own addresses fail closed.
+                const own = await safeOwnPublicAddresses();
+                if (own !== undefined) {
+                    // Only a known public address of the same family proves anything.
+                    const known = (own ?? []).some(
+                        entry => isPublicRemoteAddress(entry) && isIP(entry) === isIP(address)
+                    );
+                    if (own === null || !known) {
+                        return { error: 'protection_unavailable' };
+                    }
+                    if (isOwnPublicAddress(address, own)) return { error: 'protected_device' };
+                }
+                if (input.automation === true) {
+                    const admins = await safeAdminAddresses();
+                    if (admins === null) return { error: 'protection_unavailable' };
+                    if (admins.some(candidate => normalizeAddress(candidate) === address)) {
+                        return { error: 'protected_device' };
+                    }
+                }
+                const configured = await safeAttackerAlias();
+                if (!configured) return { error: 'not_configured' };
+                target = address;
+                label = address;
+                desired = [address];
+                alias = configured;
+            } else if (kind === 'domain') {
                 const domain = deps.normalizeDomain(targetText);
                 // A single label or a public suffix can never be a filter rule.
                 if (!domain || !domain.includes('.') || deps.registrableDomain(domain) === null) {
@@ -752,7 +1130,11 @@ export function createResponseActions(deps: ResponseActionsDeps): BlockStore {
             } else {
                 const key = targetText;
                 const requester = normalizeAddress(input.requesterIp);
-                if (!requester) return { error: 'requester_unknown' };
+                // Automation has no browser requester; the admin-address
+                // protection below replaces this single check.
+                if (!requester && input.automation !== true) {
+                    return { error: 'requester_unknown' };
+                }
 
                 const lookupResult = await safeLookup(key, now);
                 if (!lookupResult.ok) return { error: 'backend_failed' };
@@ -766,6 +1148,7 @@ export function createResponseActions(deps: ResponseActionsDeps): BlockStore {
                 // Self protection: the requester must not be this device, even
                 // when the matching address is not the one that gets blocked.
                 if (
+                    requester &&
                     device.seen.some(
                         candidate => normalizeAddress(candidate) === requester
                     )
@@ -780,6 +1163,17 @@ export function createResponseActions(deps: ResponseActionsDeps): BlockStore {
                 if (!protection) return { error: 'backend_failed' };
                 if (desired.some(address => protectedAddress(address, '', protection))) {
                     return { error: 'protected_device' };
+                }
+                if (input.automation === true) {
+                    const admins = await safeAdminAddresses();
+                    if (admins === null) return { error: 'protection_unavailable' };
+                    if (
+                        desired.some(address =>
+                            admins.some(candidate => normalizeAddress(candidate) === address)
+                        )
+                    ) {
+                        return { error: 'protected_device' };
+                    }
                 }
 
                 target = key;
@@ -959,6 +1353,24 @@ export function createResponseActions(deps: ResponseActionsDeps): BlockStore {
             return 'unchanged';
         }
 
+        if (block.kind === 'remoteIp') {
+            const address = block.applied[0];
+            if (!address) return 'unchanged';
+            if (block.lastError !== null) {
+                if (state.present.includes(address)) {
+                    block.lastError = null;
+                    return 'changed';
+                }
+                const added = await state.add([address]);
+                if (added.length === 0) return 'unchanged';
+                block.lastError = null;
+                return 'changed';
+            }
+            // Removed by hand: counts as removed and is not re-added.
+            if (!state.present.includes(address)) return 'drop';
+            return 'unchanged';
+        }
+
         // ---- device blocks ----
         const lookupResult = await safeLookup(block.target, now);
         // A failed lookup says nothing about the device: keep the block as is.
@@ -1082,6 +1494,7 @@ export function createResponseActions(deps: ResponseActionsDeps): BlockStore {
         remove,
         reconcile,
         isInternetEnabled: async () => (await safeAlias()) !== null,
+        isRemoteIpEnabled: async () => (await safeAttackerAlias()) !== null,
     };
 }
 
@@ -1108,6 +1521,12 @@ async function createDefaultStore(): Promise<BlockStore> {
     async function alias(): Promise<string | null> {
         const stored = await loadConfig();
         const value = stored?.blockAlias ?? '';
+        return value ? value : null;
+    }
+
+    async function attackerAlias(): Promise<string | null> {
+        const stored = await loadConfig();
+        const value = stored?.attackerAlias ?? '';
         return value ? value : null;
     }
 
@@ -1198,6 +1617,46 @@ async function createDefaultStore(): Promise<BlockStore> {
         },
         getProtection: protection,
         getAlias: alias,
+        getAttackerAlias: attackerAlias,
+        getUpstreamAddresses: async () => {
+            const info: unknown = await adguard.getDnsConfig();
+            const addresses = upstreamAddressesFromDnsInfo(info);
+            // Technitium forwarders, only when Technitium is configured at
+            // all; a configured-but-unreachable Technitium fails closed.
+            const [technitium] = await Promise.all([import('./technitium')]);
+            if (technitium.getTechnitiumConfig().password) {
+                const settings: unknown = await technitium.getSettings();
+                for (const address of upstreamAddressesFromTechnitiumSettings(settings)) {
+                    if (!addresses.includes(address)) addresses.push(address);
+                }
+            }
+            return addresses;
+        },
+        getAdminAddresses: async () => {
+            const { getAdminAddresses } = await import('./admin-addresses.ts');
+            return getAdminAddresses();
+        },
+        getOwnPublicAddresses: async () => {
+            const addresses: string[] = [];
+            const stored = await loadConfig();
+            if (stored) {
+                try {
+                    addresses.push(...(await opnsense.fetchOwnArpAddresses(stored)));
+                } catch {
+                    // Fall through to the public-IP detection below.
+                }
+            }
+            const [dyndns] = await Promise.all([import('./dyndns')]);
+            for (const type of ['A', 'AAAA'] as const) {
+                try {
+                    const detected = await dyndns.getPublicIp(type);
+                    if (detected && !addresses.includes(detected)) addresses.push(detected);
+                } catch {
+                    // getPublicIp already returns null on failure.
+                }
+            }
+            return addresses;
+        },
     });
 }
 
@@ -1233,4 +1692,8 @@ export { reconcile as reconcileBlocks };
 
 export async function isInternetBlockingAvailable(): Promise<boolean> {
     return (await getBlockStore()).isInternetEnabled();
+}
+
+export async function isRemoteIpBlockingAvailable(): Promise<boolean> {
+    return (await getBlockStore()).isRemoteIpEnabled();
 }

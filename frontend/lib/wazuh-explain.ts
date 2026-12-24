@@ -57,7 +57,14 @@ export const MITRE_TECHNIQUES = [
     'T1014',
 ] as const;
 
-const LEVELS: readonly WazuhLevel[] = ['critical', 'high', 'medium', 'low', 'info'];
+const LEVELS: readonly WazuhLevel[] = [
+    'critical',
+    'high',
+    'medium',
+    'low',
+    'info',
+    'informational',
+];
 
 /** Translation key of the one-line error explanation. */
 export function wazuhErrorKey(code: WazuhErrorCode | string): string {

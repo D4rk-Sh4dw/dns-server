@@ -4,12 +4,14 @@ import { useState } from 'react';
 
 import { Button } from '../../components/ui';
 import { useTranslation } from '@/lib/i18n-context';
+import { absoluteTime } from '../../security/helpers';
 import { isOldAgentVersion } from '@/lib/wazuh-explain';
 import type { WazuhFindingGroup } from '@/lib/wazuh-types';
 import type { AgentDetailResponse } from '../types';
 import { wazuhErrorText } from '../helpers';
 import WazuhGroupRow from '../WazuhGroupRow';
 import LevelBadge from '../LevelBadge';
+import WazuhResponseAction from './WazuhResponseAction';
 
 const VISIBLE_CHECKS = 10;
 
@@ -18,11 +20,15 @@ export default function SecurityPanel({
     detail,
     indexerConfigured,
     onMute,
+    onException,
+    onIgnoreFolder,
     muteBusyKey,
 }: {
     detail: AgentDetailResponse;
     indexerConfigured: boolean;
     onMute: (group: WazuhFindingGroup) => void;
+    onException?: (group: WazuhFindingGroup) => void;
+    onIgnoreFolder?: (group: WazuhFindingGroup) => void;
     muteBusyKey: string | null;
 }) {
     const { t } = useTranslation();
@@ -38,6 +44,9 @@ export default function SecurityPanel({
     const checks = showAllChecks
         ? detail.failedChecks
         : detail.failedChecks.slice(0, VISIBLE_CHECKS);
+    const actionableFindings = detail.findings.filter(
+        finding => finding.index && (finding.sourceIp || finding.userName)
+    );
 
     return (
         <div className="space-y-4">
@@ -63,12 +72,73 @@ export default function SecurityPanel({
                                 key={group.key}
                                 group={group}
                                 onMute={onMute}
+                                onException={onException}
+                                onIgnoreFolder={onIgnoreFolder}
                                 muteBusy={muteBusyKey === group.key}
                             />
                         ))}
                     </ul>
                 )}
             </div>
+            {actionableFindings.length > 0 && (
+                <div>
+                    <h4 className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                        {t('wazuh.overview.respond')}
+                    </h4>
+                    <ul className="mt-2 space-y-2">
+                        {actionableFindings.map(finding => (
+                                <li
+                                    key={`${finding.index}:${finding.id}`}
+                                    className="rounded-lg border border-gray-900 bg-gray-950/60 p-3"
+                                >
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <LevelBadge level={finding.level} />
+                                        <span className="min-w-0 break-words text-sm text-white">
+                                            {finding.title}
+                                        </span>
+                                    </div>
+                                    <p className="mt-1 break-words text-xs text-gray-400">
+                                        {finding.time > 0 ? absoluteTime(finding.time) : null}
+                                        {finding.sourceIp && (
+                                            <>
+                                                {' · '}
+                                                <span className="break-all font-mono">
+                                                    {finding.sourceIp}
+                                                </span>
+                                            </>
+                                        )}
+                                        {finding.userName && (
+                                            <>
+                                                {' · '}
+                                                <span className="break-all font-mono">
+                                                    {finding.userName}
+                                                </span>
+                                            </>
+                                        )}
+                                    </p>
+                                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                                        {finding.sourceIp && finding.index && (
+                                            <WazuhResponseAction
+                                                action="blockIp"
+                                                findingIndex={finding.index}
+                                                findingId={finding.id}
+                                                valueLabel={finding.sourceIp}
+                                            />
+                                        )}
+                                        {finding.userName && finding.index && (
+                                            <WazuhResponseAction
+                                                action="lockAccount"
+                                                findingIndex={finding.index}
+                                                findingId={finding.id}
+                                                valueLabel={finding.userName}
+                                            />
+                                        )}
+                                    </div>
+                                </li>
+                            ))}
+                    </ul>
+                </div>
+            )}
             <div>
                 <h4 className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                     {t('wazuh.overview.vulnerable_packages')}

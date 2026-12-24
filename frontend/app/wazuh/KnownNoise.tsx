@@ -1,13 +1,13 @@
 'use client';
 
-import { useState } from 'react';
-import { ChevronDown, Eye } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ChevronDown, Eye, Play } from 'lucide-react';
 
 import { Button, useToast } from '../components/ui';
 import { useTranslation } from '@/lib/i18n-context';
 import { noiseKindKey } from '@/lib/wazuh-explain';
 import type { WazuhMute, WazuhNoiseCount } from '@/lib/wazuh-types';
-import type { WazuhOverview } from './types';
+import type { WazuhExceptionEntryView, WazuhOverview } from './types';
 
 interface KnownNoiseProps {
     overview: WazuhOverview;
@@ -27,6 +27,48 @@ export default function KnownNoise({ overview, onReload }: KnownNoiseProps) {
     const { t } = useTranslation();
     const toast = useToast();
     const [busyMute, setBusyMute] = useState<string | null>(null);
+    const [exceptions, setExceptions] = useState<WazuhExceptionEntryView[]>([]);
+    const [busyException, setBusyException] = useState<string | null>(null);
+
+    useEffect(() => {
+        let cancelled = false;
+        void (async () => {
+            try {
+                const res = await fetch('/api/wazuh/exceptions', { cache: 'no-store' });
+                const data = (await res.json().catch(() => null)) as
+                    | { exceptions?: WazuhExceptionEntryView[] }
+                    | null;
+                if (!cancelled && res.ok && Array.isArray(data?.exceptions)) {
+                    setExceptions(data.exceptions);
+                }
+            } catch {
+                // The list is a convenience; the overview stays usable.
+            }
+        })();
+        return () => {
+            cancelled = true;
+        };
+    }, [overview.generatedAt]);
+
+    const recordAgain = async (entry: WazuhExceptionEntryView) => {
+        setBusyException(entry.id);
+        try {
+            const res = await fetch(`/api/wazuh/exceptions?id=${encodeURIComponent(entry.id)}`, {
+                method: 'DELETE',
+            });
+            if (!res.ok) {
+                toast.error(t('wazuh.exceptions.failed'));
+                return;
+            }
+            toast.success(t('wazuh.exceptions.removed'));
+            setExceptions(prev => prev.filter(candidate => candidate.id !== entry.id));
+            await onReload();
+        } catch {
+            toast.error(t('wazuh.exceptions.failed'));
+        } finally {
+            setBusyException(null);
+        }
+    };
 
     const total = overview.noise.reduce((sum, entry) => sum + entry.count, 0);
     const byAgent = new Map<string, WazuhNoiseCount[]>();
@@ -146,6 +188,57 @@ export default function KnownNoise({ overview, onReload }: KnownNoiseProps) {
                                     onClick={() => void unmute(mute)}
                                 >
                                     {t('wazuh.mutes.show_again')}
+                                </Button>
+                            </li>
+                        ))}
+                    </ul>
+                </details>
+            )}
+
+            {exceptions.length > 0 && (
+                <details className="group rounded-xl border border-gray-900 bg-gray-950">
+                    <summary className="flex cursor-pointer select-none items-center gap-2 px-4 py-3 text-sm font-medium text-gray-300 hover:text-white">
+                        <ChevronDown
+                            size={14}
+                            className="flex-shrink-0 transition-transform group-open:rotate-180"
+                        />
+                        <span className="min-w-0 break-words">
+                            {t('wazuh.exceptions.title', [exceptions.length])}
+                        </span>
+                    </summary>
+                    <ul className="space-y-3 border-t border-gray-900 px-4 py-3">
+                        {exceptions.map(entry => (
+                            <li
+                                key={entry.id}
+                                className="flex flex-wrap items-start justify-between gap-2"
+                            >
+                                <div className="min-w-0 flex-1 space-y-0.5">
+                                    <p className="break-words text-sm text-gray-200">
+                                        <span className="text-gray-300">
+                                            {deviceName(overview, entry.agentId)}
+                                        </span>
+                                        {' · '}
+                                        {entry.title || entry.ruleId}
+                                    </p>
+                                    <p className="break-all font-mono text-xs text-gray-500">
+                                        {entry.fields.folder ??
+                                            entry.fields.integration}
+                                    </p>
+                                    <p className="text-xs text-gray-500">
+                                        {t('wazuh.exceptions.since', [
+                                            new Date(entry.createdAt).toLocaleDateString(),
+                                        ])}
+                                    </p>
+                                </div>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    icon={<Play size={14} />}
+                                    loading={busyException === entry.id}
+                                    disabled={busyException !== null}
+                                    onClick={() => void recordAgain(entry)}
+                                >
+                                    {t('wazuh.exceptions.record_again')}
                                 </Button>
                             </li>
                         ))}

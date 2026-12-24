@@ -48,6 +48,15 @@ export interface RoundDeps {
     }>;
     loadState: () => Promise<NotificationStateFile>;
     saveState: (state: NotificationStateFile) => Promise<unknown>;
+    /**
+     * Optional locked read-modify-write. When present, saves go through it
+     * and entries queued into the current file after the round loaded its
+     * state (e.g. by the automation) are merged into the result instead of
+     * being overwritten.
+     */
+    updateState?: (
+        fn: (state: NotificationStateFile) => NotificationStateFile | null | Promise<NotificationStateFile | null>
+    ) => Promise<NotificationStateFile | null>;
     collectSnapshot: (now: number) => Promise<NotificationSnapshot>;
     send: (channel: NotificationChannel, payload: NotificationPayload) => Promise<void>;
     render: (event: NotificationEvent, language: NotificationLanguage) => RenderedNotification;
@@ -64,8 +73,26 @@ export interface RoundDeps {
  * Runs one round. Returns `restored: true` once the restored state was
  * persisted, so the caller can remember that the first-run restore happened.
  */
+async function persistState(
+    deps: RoundDeps,
+    loadedOutboxIds: ReadonlySet<string>,
+    next: NotificationStateFile
+): Promise<void> {
+    if (!deps.updateState) {
+        await deps.saveState(next);
+        return;
+    }
+    await deps.updateState(current => {
+        // Entries added after this round loaded its state must survive.
+        const known = new Set([...loadedOutboxIds, ...next.outbox.map(entry => entry.id)]);
+        const extras = current.outbox.filter(entry => !known.has(entry.id));
+        return extras.length > 0 ? { ...next, outbox: [...next.outbox, ...extras] } : next;
+    });
+}
+
 export async function runRound(deps: RoundDeps): Promise<{ restored: boolean }> {
     const state = await deps.loadState();
+    const loadedOutboxIds = new Set(state.outbox.map(entry => entry.id));
 
     // restoreState drops conditions that never alerted (a restart must not
     // trigger them immediately). It may only run once per process, otherwise
@@ -123,7 +150,8 @@ export async function runRound(deps: RoundDeps): Promise<{ restored: boolean }> 
             const alerting =
                 event.kind === 'newDevice' ||
                 event.kind === 'securityIncident' ||
-                event.kind === 'weeklyReport';
+                event.kind === 'weeklyReport' ||
+                event.kind === 'automationAction';
             return {
                 id: `${deps.now}-${sequence++}`,
                 kind: event.kind,
@@ -138,7 +166,7 @@ export async function runRound(deps: RoundDeps): Promise<{ restored: boolean }> 
     });
 
     // Persist the outbox before delivering so a crash cannot lose events.
-    await deps.saveState({
+    await persistState(deps, loadedOutboxIds, {
         rules: evaluated.state,
         outbox,
         delivery: state.delivery,
@@ -166,7 +194,7 @@ export async function runRound(deps: RoundDeps): Promise<{ restored: boolean }> 
         language: deps.config.language,
     });
 
-    await deps.saveState({
+    await persistState(deps, loadedOutboxIds, {
         rules: evaluated.state,
         outbox: delivered.outbox,
         delivery: delivered.delivery,

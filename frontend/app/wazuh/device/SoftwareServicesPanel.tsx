@@ -79,7 +79,12 @@ export default function SoftwareServicesPanel({ device }: { device: DeviceRespon
             <div>
                 <h4 className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                     {t('wazuh.device.software_title')} ·{' '}
-                    {t('wazuh.device.software_count', [device.software.count])}
+                    {t(
+                        device.software.count === 1
+                            ? 'wazuh.device.software_count_one'
+                            : 'wazuh.device.software_count',
+                        [device.software.count]
+                    )}
                 </h4>
                 {device.software.recent.length > 0 && (
                     <ul className="mt-1 space-y-0.5">

@@ -10,6 +10,7 @@ import { runExposureDueChecks } from './exposure-runner';
 import { isBuildPhase } from './build-phase';
 import { runSensorsReconcile, stopSensors } from './sensors-runner';
 import { runWazuhWatch } from './wazuh-watch-runner';
+import { runResponseAutomation } from './response-automation-runner';
 
 const PAUSE_FILE = '/tmp/pause_state.json';
 
@@ -109,6 +110,8 @@ type BackgroundJobsState = {
     wazuhJobTimeout: NodeJS.Timeout | null;
     blockJobInterval: NodeJS.Timeout | null;
     blockJobTimeout: NodeJS.Timeout | null;
+    automationJobInterval: NodeJS.Timeout | null;
+    automationJobTimeout: NodeJS.Timeout | null;
     isInitialized: boolean;
 };
 
@@ -134,6 +137,8 @@ function getBackgroundJobsState(): BackgroundJobsState {
             wazuhJobTimeout: null,
             blockJobInterval: null,
             blockJobTimeout: null,
+            automationJobInterval: null,
+            automationJobTimeout: null,
             isInitialized: false,
         };
     }
@@ -163,6 +168,7 @@ export function initBackgroundJobs() {
     console.log('[Background Jobs] Starting sensors (every 10 seconds, first run in 15 seconds)');
     console.log('[Background Jobs] Starting Wazuh watch (every 5 minutes, first run in 90 seconds)');
     console.log('[Background Jobs] Starting block reconcile (every 60 seconds)');
+    console.log('[Background Jobs] Starting response automation (every 60 seconds)');
 
     // Check immediately on startup
     checkAndReenableProtection();
@@ -221,6 +227,15 @@ export function initBackgroundJobs() {
         reconcileResponseActions();
     }, 40 * 1000);
     state.blockJobInterval = setInterval(reconcileResponseActions, 60 * 1000);
+
+    // Response automation: off by default, one guarded round per minute.
+    state.automationJobTimeout = setTimeout(() => {
+        state.automationJobTimeout = null;
+        void runResponseAutomation();
+    }, 50 * 1000);
+    state.automationJobInterval = setInterval(() => {
+        void runResponseAutomation();
+    }, 60 * 1000);
 }
 
 export function stopBackgroundJobs() {
@@ -285,6 +300,14 @@ export function stopBackgroundJobs() {
     if (state.blockJobTimeout) {
         clearTimeout(state.blockJobTimeout);
         state.blockJobTimeout = null;
+    }
+    if (state.automationJobInterval) {
+        clearInterval(state.automationJobInterval);
+        state.automationJobInterval = null;
+    }
+    if (state.automationJobTimeout) {
+        clearTimeout(state.automationJobTimeout);
+        state.automationJobTimeout = null;
     }
     state.isInitialized = false;
     void stopSensors();

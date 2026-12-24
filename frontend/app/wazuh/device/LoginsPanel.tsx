@@ -3,6 +3,7 @@
 import { useTranslation } from '@/lib/i18n-context';
 import { relativeTime } from '../../security/helpers';
 import type { DeviceResponse } from '../types';
+import WazuhResponseAction from './WazuhResponseAction';
 
 export default function LoginsPanel({ device }: { device: DeviceResponse }) {
     const { t } = useTranslation();
@@ -47,6 +48,33 @@ export default function LoginsPanel({ device }: { device: DeviceResponse }) {
                     <span className="text-gray-500">
                         {t('wazuh.device.logins_last')}: {relativeTime(login.last, t)}
                     </span>
+                    {(() => {
+                        const event = (device.loginEvents ?? []).find(
+                            candidate =>
+                                candidate.user === login.user &&
+                                candidate.source === login.source &&
+                                candidate.outcome === login.outcome
+                        );
+                        if (!event) return null;
+                        return (
+                            <span className="flex flex-wrap items-center gap-2">
+                                {event.source && (
+                                    <WazuhResponseAction
+                                        action="blockIp"
+                                        findingIndex={event.index}
+                                        findingId={event.id}
+                                        valueLabel={event.source}
+                                    />
+                                )}
+                                <WazuhResponseAction
+                                    action="lockAccount"
+                                    findingIndex={event.index}
+                                    findingId={event.id}
+                                    valueLabel={event.user}
+                                />
+                            </span>
+                        );
+                    })()}
                 </li>
             ))}
         </ul>

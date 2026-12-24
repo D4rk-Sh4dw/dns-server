@@ -39,12 +39,14 @@ test('the default config is empty and the public view never carries secrets', ()
     assert.equal(config.backend, 'kea');
     assert.equal(config.skip_ssl_verify, false);
     assert.equal(config.blockAlias, '');
+    assert.equal(config.attackerAlias, '');
 
     assert.deepEqual(toPublicOpnsenseConfig(null), {
         url: '',
         backend: 'kea',
         skip_ssl_verify: false,
         blockAlias: '',
+        attackerAlias: '',
         hasKey: false,
         hasSecret: false,
     });
@@ -56,6 +58,7 @@ test('the public view has flags instead of the key and secret', () => {
     );
 
     assert.deepEqual(Object.keys(view).sort(), [
+        'attackerAlias',
         'backend',
         'blockAlias',
         'hasKey',
@@ -175,6 +178,47 @@ test('the block alias is optional and strictly validated', () => {
             `expected invalid_alias for ${alias}`
         );
     }
+});
+
+test('the attacker alias is validated like the block alias and must differ', () => {
+    assert.equal(mergeOk(stored(), { attackerAlias: 'Attacker_1' }).attackerAlias, 'Attacker_1');
+    assert.equal(
+        mergeOk(stored({ attackerAlias: 'KEEP' }), {}).attackerAlias,
+        'KEEP'
+    );
+    assert.equal(mergeOk(stored({ attackerAlias: 'KEEP' }), { attackerAlias: '' }).attackerAlias, '');
+    assert.deepEqual(mergeOpnsenseConfig(stored(), { attackerAlias: 'bad alias' }), {
+        error: 'invalid_alias',
+    });
+    assert.deepEqual(
+        mergeOpnsenseConfig(stored({ blockAlias: 'SAME' }), { attackerAlias: 'SAME' }),
+        { error: 'alias_conflict' }
+    );
+    assert.deepEqual(
+        mergeOpnsenseConfig(stored({ attackerAlias: 'SAME' }), { blockAlias: 'SAME' }),
+        { error: 'alias_conflict' }
+    );
+    // An empty alias never conflicts.
+    assert.equal(mergeOk(stored({ blockAlias: 'SAME' }), { attackerAlias: '' }).attackerAlias, '');
+});
+
+test('load drops an invalid or conflicting attacker alias', async () => {
+    const filePath = await tempFile();
+    await fs.writeFile(
+        filePath,
+        JSON.stringify({
+            url: 'https://192.168.1.1',
+            key: 'k',
+            secret: 's',
+            backend: 'kea',
+            blockAlias: 'SAME',
+            attackerAlias: 'SAME',
+        })
+    );
+    const config = await loadOpnsenseConfig(filePath);
+    assert.ok(config);
+    assert.equal(config.blockAlias, 'SAME');
+    assert.equal(config.attackerAlias, '');
 });
 
 test('save writes 0600 and load reads it back', async () => {

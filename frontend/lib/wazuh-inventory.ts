@@ -121,6 +121,7 @@ const SERVICES_INDEX = 'wazuh-states-inventory-services*';
 const SYSTEM_INDEX = 'wazuh-states-inventory-system*';
 const HARDWARE_INDEX = 'wazuh-states-inventory-hardware*';
 const EVENTS_INDEX = 'wazuh-events-v5*';
+const NETWORKS_INDEX = 'wazuh-states-inventory-networks*';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -753,6 +754,138 @@ export async function fetchDeviceLogins(
     requireAgentId(agentId);
     const raw = await search(EVENTS_INDEX, buildLoginsQuery(agentId, now - 7 * DAY_MS, now));
     return parseLoginsResponse(raw);
+}
+
+// ==================== login events (raw documents) ====================
+
+/**
+ * One raw authentication event. Unlike the aggregated logins above this
+ * carries the document id and index, which a Wazuh active response needs to
+ * re-read the finding server-side.
+ */
+export interface DeviceLoginEvent {
+    index: string;
+    id: string;
+    time: number;
+    user: string;
+    /** null = local login (no source address in the event). */
+    source: string | null;
+    outcome: 'success' | 'failure';
+}
+
+export const DEVICE_LOGIN_EVENTS_SIZE = 50;
+
+export function buildLoginEventsQuery(
+    agentId: string,
+    sinceMs: number,
+    untilMs: number
+): Record<string, unknown> {
+    return {
+        size: DEVICE_LOGIN_EVENTS_SIZE,
+        _source: ['@timestamp', 'user.name', 'source.ip', 'event.outcome'],
+        sort: [{ '@timestamp': { order: 'desc', unmapped_type: 'date' } }],
+        query: {
+            bool: {
+                filter: [
+                    { range: { '@timestamp': { gte: sinceMs, lte: untilMs } } },
+                    termInsensitive('event.category', 'authentication'),
+                    termInsensitive('event.action', 'logged-in'),
+                    ...agentFilter(agentId),
+                ],
+            },
+        },
+    };
+}
+
+export function parseLoginEventsResponse(raw: unknown): DeviceLoginEvent[] {
+    const root = asRecord(raw);
+    const documents = Array.isArray(asRecord(root?.hits)?.hits)
+        ? (asRecord(root?.hits)?.hits as unknown[])
+        : [];
+    const events: DeviceLoginEvent[] = [];
+    for (const document of documents) {
+        const row = asRecord(document);
+        const source = asRecord(row?._source);
+        if (!row || !source) continue;
+        const id = cleanText(row._id, 120);
+        const index = cleanText(row._index, 120);
+        const user = cleanText(readPath(source, 'user.name'), 120);
+        const outcome = cleanText(readPath(source, 'event.outcome'), 20).toLowerCase();
+        if (!id || !index || !user || (outcome !== 'success' && outcome !== 'failure')) continue;
+        const sourceIp = cleanText(readPath(source, 'source.ip'), 64);
+        const time = parseTimeValue(
+            typeof source['@timestamp'] === 'string' ? source['@timestamp'] : undefined
+        );
+        events.push({
+            index,
+            id,
+            time: time ?? 0,
+            user,
+            source: sourceIp || null,
+            outcome,
+        });
+    }
+    events.sort((a, b) => b.time - a.time);
+    return events.slice(0, DEVICE_LOGIN_EVENTS_SIZE);
+}
+
+// ==================== agent network addresses (all agents) ====================
+
+/**
+ * Every address of every Wazuh agent (field `network.ip`). A composite
+ * aggregation collects up to 1000 distinct values; the caller fails closed
+ * when the query fails.
+ */
+export const AGENT_NETWORKS_MAX = 1000;
+
+export function buildAgentNetworksQuery(): Record<string, unknown> {
+    return {
+        size: 0,
+        aggs: {
+            networks: {
+                composite: {
+                    sources: [{ network_ip: { terms: { field: 'network.ip' } } }],
+                    size: AGENT_NETWORKS_MAX,
+                },
+            },
+        },
+    };
+}
+
+export function parseAgentNetworksResponse(raw: unknown): string[] {
+    const root = asRecord(raw);
+    const shards = asRecord(root?._shards);
+    if (typeof shards?.failed === 'number' && shards.failed > 0) {
+        throw new Error('agent networks query had failed shards');
+    }
+    const buckets = Array.isArray(asRecord(asRecord(root?.aggregations)?.networks)?.buckets)
+        ? (asRecord(asRecord(root?.aggregations)?.networks)?.buckets as unknown[])
+        : null;
+    if (!buckets) throw new Error('agent networks query returned no aggregation');
+    const addresses: string[] = [];
+    for (const bucket of buckets) {
+        const key = asRecord(asRecord(bucket)?.key);
+        const address = keyText(key?.network_ip, 64);
+        if (address && !addresses.includes(address)) addresses.push(address);
+    }
+    return addresses;
+}
+
+export async function fetchAgentNetworkAddresses(
+    search: DeviceSearch
+): Promise<string[]> {
+    return parseAgentNetworksResponse(await search(NETWORKS_INDEX, buildAgentNetworksQuery()));
+}
+
+export async function fetchDeviceLoginEvents(
+    search: DeviceSearch,
+    agentId: string,
+    now: number = Date.now()
+): Promise<DeviceLoginEvent[]> {
+    requireAgentId(agentId);
+    return parseLoginEventsResponse(
+        await search(EVENTS_INDEX, buildLoginEventsQuery(agentId, now - 7 * DAY_MS, now))
+    );
 }
 
 // ==================== running kernels (all agents) ====================

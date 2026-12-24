@@ -10,6 +10,7 @@ export const LEVEL_VARIANTS: Record<WazuhLevel, BadgeVariant> = {
     medium: 'neutral',
     low: 'neutral',
     info: 'info',
+    informational: 'info',
 };
 
 /** Small pill with the translated Wazuh level. */

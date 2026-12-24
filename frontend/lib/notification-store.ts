@@ -339,7 +339,33 @@ function parseDelivery(value: unknown): DeliveryRecord {
     return delivery;
 }
 
-export async function loadNotificationState(): Promise<NotificationStateFile> {
+type NotificationLockMap = Map<string, Promise<void>>;
+
+function getNotificationLocks(): NotificationLockMap {
+    const scoped = globalThis as typeof globalThis & {
+        __notificationStateLocks?: NotificationLockMap;
+    };
+    if (!scoped.__notificationStateLocks) scoped.__notificationStateLocks = new Map();
+    return scoped.__notificationStateLocks;
+}
+
+async function withNotificationLock<T>(key: string, task: () => Promise<T>): Promise<T> {
+    const locks = getNotificationLocks();
+    const previous = locks.get(key) ?? Promise.resolve();
+    const run = previous.then(task, task);
+    const settled = run.then(
+        () => undefined,
+        () => undefined
+    );
+    locks.set(key, settled);
+    try {
+        return await run;
+    } finally {
+        if (locks.get(key) === settled) locks.delete(key);
+    }
+}
+
+async function loadNotificationStateUnlocked(): Promise<NotificationStateFile> {
     const statePath = getNotificationStatePath();
 
     let raw: string;
@@ -374,7 +400,7 @@ export async function loadNotificationState(): Promise<NotificationStateFile> {
 }
 
 /** Writes the state file only when the serialized content actually changed. */
-export async function saveNotificationState(state: NotificationStateFile): Promise<boolean> {
+async function saveNotificationStateUnlocked(state: NotificationStateFile): Promise<boolean> {
     const statePath = getNotificationStatePath();
     const serialized = JSON.stringify(state, null, 2);
 
@@ -394,13 +420,43 @@ export async function saveNotificationState(state: NotificationStateFile): Promi
     return true;
 }
 
+export async function loadNotificationState(): Promise<NotificationStateFile> {
+    return withNotificationLock(getNotificationStatePath(), loadNotificationStateUnlocked);
+}
+
+export async function saveNotificationState(state: NotificationStateFile): Promise<boolean> {
+    return withNotificationLock(getNotificationStatePath(), () =>
+        saveNotificationStateUnlocked(state)
+    );
+}
+
+/**
+ * One locked read-modify-write shared by all writers (notification round,
+ * weekly report, automation). `fn` returns the next state, or null to leave
+ * the file untouched. This is the only safe way to change the outbox when
+ * several writers run in parallel.
+ */
+export async function updateNotificationState(
+    fn: (
+        state: NotificationStateFile
+    ) => NotificationStateFile | null | Promise<NotificationStateFile | null>
+): Promise<NotificationStateFile | null> {
+    return withNotificationLock(getNotificationStatePath(), async () => {
+        const current = await loadNotificationStateUnlocked();
+        const next = await fn(current);
+        if (next === null) return null;
+        await saveNotificationStateUnlocked(next);
+        return next;
+    });
+}
+
 /**
  * Clears the active-event flags so a later re-enable re-baselines new devices
  * instead of flooding the user with every known device.
  */
 export async function clearActiveEvents(): Promise<void> {
-    const state = await loadNotificationState();
-    if (state.rules.activeEvents.length === 0) return;
-    state.rules.activeEvents = [];
-    await saveNotificationState(state);
+    await updateNotificationState(state => {
+        if (state.rules.activeEvents.length === 0) return null;
+        return { ...state, rules: { ...state.rules, activeEvents: [] } };
+    });
 }

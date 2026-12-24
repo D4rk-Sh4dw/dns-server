@@ -43,11 +43,13 @@ export interface WazuhAgent {
     lastSeen: number | null;
 }
 
-export const WAZUH_LEVELS = ['critical', 'high', 'medium', 'low', 'info'] as const;
+export const WAZUH_LEVELS = ['critical', 'high', 'medium', 'low', 'info', 'informational'] as const;
 export type WazuhLevel = (typeof WAZUH_LEVELS)[number];
 
 export interface WazuhFinding {
     id: string;
+    /** Index the document was read from; '' when the answer had none. */
+    index: string;
     time: number;
     agentId: string;
     agentName: string;
@@ -58,6 +60,10 @@ export interface WazuhFinding {
     category: string;
     /** MITRE technique ids, the key for the plain-language explanation. */
     techniques: string[];
+    /** Attacker address from the event, when the document carries one. */
+    sourceIp: string | null;
+    /** Account from the event, when the document carries one. */
+    userName: string | null;
 }
 
 export interface WazuhVulnerablePackage {
@@ -163,7 +169,16 @@ export const WAZUH_FEATURES = [
     'docker', // <wodle name="docker-listener">, Linux only, default off
 ] as const;
 export type WazuhFeature = (typeof WAZUH_FEATURES)[number];
-export type WazuhFeatureSettings = Record<WazuhFeature, boolean>;
+export interface WazuhFeatureSettings {
+    fileIntegrity: boolean;
+    watchDownloads: boolean;
+    rootkit: boolean;
+    configCheck: boolean;
+    inventory: boolean;
+    docker: boolean;
+    /** Absolute paths excluded from file monitoring (`<ignore>` in syscheck). */
+    ignorePaths: string[];
+}
 
 /**
  * Who owns the agent.conf of the `default` group:

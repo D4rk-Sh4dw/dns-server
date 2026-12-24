@@ -207,6 +207,8 @@ export const BLOCK_ERROR_KEYS: Readonly<Record<string, string>> = {
     protected_device: 'blocks.error_protected_device',
     requester_unknown: 'blocks.error_requester_unknown',
     backend_failed: 'blocks.error_backend_failed',
+    protection_unavailable: 'blocks.error_protection_unavailable',
+    not_found: 'blocks.error_not_found',
     block_file_invalid: 'blocks.error_block_file_invalid',
     unknown_block: 'blocks.error_unknown_block',
 };
@@ -240,6 +242,27 @@ export function isIpAddress(value: string): boolean {
     if (IPV4.test(text)) return true;
     if (!text.includes(':')) return false;
     return /^[0-9a-f:.]+$/i.test(text);
+}
+
+/** Browser-side private/local check for incident device addresses. */
+export function isLocalPrivateAddress(value: string): boolean {
+    const text = value.trim();
+    const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(text);
+    if (ipv4) {
+        const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+        if (a === 10 || a === 127 || a === 169 && b === 254) return true;
+        if (a === 100 && b >= 64 && b <= 127) return true;
+        if (a === 172 && b >= 16 && b <= 31) return true;
+        if (a === 192 && b === 168) return true;
+        if (a === 0 || a >= 224) return true;
+        return false;
+    }
+    if (!text.includes(':')) return false;
+    const first = text.toLowerCase().split(':')[0];
+    if (!first) return false;
+    if (/^f[cd]/.test(first)) return true; // ULA fc00::/7
+    if (/^fe[89ab]/.test(first)) return true; // link-local fe80::/10
+    return text.toLowerCase() === '::1' || text.toLowerCase() === '::';
 }
 
 export function isDomainName(value: string): boolean {

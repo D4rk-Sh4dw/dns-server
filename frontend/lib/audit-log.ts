@@ -56,6 +56,10 @@ const SUMMARY_ALLOWLIST: ReadonlySet<string> = new Set([
     'target',
     'approval',
     'blockAlias',
+    'attackerAlias',
+    'incidentId',
+    'sid',
+    'remote',
 ]);
 
 export function getAuditLogPath(): string {

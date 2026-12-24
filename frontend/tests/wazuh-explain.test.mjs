@@ -252,7 +252,7 @@ test('every light, level and generic text has both translations', () => {
         assert.equal(typeof translations.en[`wazuh.light.${lightValue}`], 'string');
         assert.equal(typeof translations.de[`wazuh.light.${lightValue}`], 'string');
     }
-    for (const level of ['critical', 'high', 'medium', 'low', 'info']) {
+    for (const level of ['critical', 'high', 'medium', 'low', 'info', 'informational']) {
         for (const part of ['title', 'action']) {
             const key = `wazuh.generic.${level}.${part}`;
             assert.equal(typeof translations.en[key], 'string', key);

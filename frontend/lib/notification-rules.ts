@@ -90,7 +90,15 @@ export type NotificationEvent =
           durationMs: number;
       }
     | { kind: 'securityIncident'; incidents: SecurityIncidentNotice[] }
-    | { kind: 'weeklyReport'; report: { title: string; message: string } };
+    | { kind: 'weeklyReport'; report: { title: string; message: string } }
+    | {
+          kind: 'automationAction';
+          status: 'applied' | 'limit' | 'unknown';
+          ruleName: string;
+          action: 'deviceInternet' | 'deviceDns' | 'remoteIp' | 'wazuhBlockIp';
+          value: string | null;
+          minutes: number;
+      };
 
 export const CONDITION_EVENT_KINDS: ConditionEventKind[] = [
     'backendDown',

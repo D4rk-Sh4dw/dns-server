@@ -5,6 +5,7 @@ import { fetchWazuhAgents, toWazuhCode, wazuhIndexerSearch } from '@/lib/wazuh-c
 import type { WazuhErrorCode } from '@/lib/wazuh-types';
 import {
     fetchDeviceHardware,
+    fetchDeviceLoginEvents,
     fetchDeviceLogins,
     fetchDevicePackages,
     fetchDevicePorts,
@@ -133,6 +134,7 @@ export async function GET(request: Request) {
             ports: { present: false, incomplete: false, ports: [] },
             users: { present: false, incomplete: false, users: [] },
             logins: { present: false, incomplete: false, logins: [] },
+            loginEvents: [],
             services: {
                 present: false,
                 incomplete: false,
@@ -153,7 +155,7 @@ export async function GET(request: Request) {
         });
     }
 
-    const [systemFacts, hardware, ports, users, packages, services, logins] =
+    const [systemFacts, hardware, ports, users, packages, services, logins, loginEvents] =
         await Promise.allSettled([
             fetchDeviceSystemFacts(search, id),
             fetchDeviceHardware(search, id),
@@ -162,6 +164,7 @@ export async function GET(request: Request) {
             fetchDevicePackages(search, id),
             fetchDeviceServices(search, id),
             fetchDeviceLogins(search, id, now),
+            fetchDeviceLoginEvents(search, id, now),
         ]);
 
     const systemValue = settledValue(systemFacts, {
@@ -208,6 +211,7 @@ export async function GET(request: Request) {
         services: [],
     });
     const loginsValue = settledValue(logins, { present: false, incomplete: false, logins: [] });
+    const loginEventsValue = settledValue(loginEvents, []);
 
     const failedServices = servicesValue.services.filter(service => service.state === 'failed');
     const recentSoftware = changes
@@ -230,6 +234,7 @@ export async function GET(request: Request) {
         ports: portsValue,
         users: usersValue,
         logins: loginsValue,
+        loginEvents: loginEventsValue,
         services: {
             present: servicesValue.present,
             incomplete: servicesValue.incomplete,

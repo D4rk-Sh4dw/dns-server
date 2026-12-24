@@ -396,6 +396,13 @@ const INCIDENT_WORDINGS: Record<IncidentType, IncidentWording> = {
         title: { de: 'Wazuh: neuer Benutzer', en: 'Wazuh: new user' },
         label: { de: 'neuer Benutzer', en: 'new user' },
     },
+    wazuhExceptionRemoved: {
+        title: {
+            de: 'Wazuh: Ausnahmen automatisch entfernt',
+            en: 'Wazuh: exceptions removed automatically',
+        },
+        label: { de: 'Ausnahmen entfernt', en: 'exceptions removed' },
+    },
 };
 
 const FALLBACK_WORDING: IncidentWording = {
@@ -411,6 +418,60 @@ export function renderMessage(
     event: NotificationEvent,
     lang: NotificationLanguage
 ): RenderedNotification {
+    if (event.kind === 'automationAction') {
+        if (event.status === 'limit') {
+            return {
+                title:
+                    lang === 'de'
+                        ? 'Automatik: Tages- oder Stundenlimit erreicht'
+                        : 'Automation: hourly or daily limit reached',
+                message:
+                    lang === 'de'
+                        ? `Die Regel „${event.ruleName}“ wurde nicht ausgeführt, weil das Limit für automatische Sperren erreicht ist.`
+                        : `The rule "${event.ruleName}" did not run because the limit for automatic blocks was reached.`,
+                priority: 'default',
+                tags: ['octagon_alert'],
+            };
+        }
+        if (event.status === 'unknown') {
+            return {
+                title:
+                    lang === 'de'
+                        ? 'Automatik: Ergebnis unklar'
+                        : 'Automation: outcome unclear',
+                message:
+                    lang === 'de'
+                        ? `Unklar, ob Wazuh den Auftrag der Regel „${event.ruleName}“ bekommen hat.`
+                        : `Unclear whether Wazuh received the request from the rule "${event.ruleName}".`,
+                priority: 'default',
+                tags: ['help'],
+            };
+        }
+        const duration =
+            event.minutes === 60
+                ? lang === 'de'
+                    ? '1 Stunde'
+                    : '1 hour'
+                : event.minutes === 480
+                  ? lang === 'de'
+                      ? '8 Stunden'
+                      : '8 hours'
+                  : lang === 'de'
+                    ? '24 Stunden'
+                    : '24 hours';
+        return {
+            title:
+                lang === 'de'
+                    ? `Automatik: Sperre durch Regel „${event.ruleName}“`
+                    : `Automation: block by rule "${event.ruleName}"`,
+            message:
+                lang === 'de'
+                    ? `Automatisch gesperrt: ${event.value ?? ''} für ${duration}.`
+                    : `Blocked automatically: ${event.value ?? ''} for ${duration}.`,
+            priority: 'default',
+            tags: ['shield_alert'],
+        };
+    }
     if (event.kind === 'newDevice') {
         return renderNewDevices(event.devices, lang);
     }

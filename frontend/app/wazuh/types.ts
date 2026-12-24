@@ -16,6 +16,7 @@ import type {
 import type { WazuhLight } from '@/lib/wazuh-explain';
 import type {
     DeviceLogin,
+    DeviceLoginEvent,
     DevicePackage,
     DevicePort,
     DeviceService,
@@ -25,6 +26,46 @@ import type {
 import type { DeviceChange } from '@/lib/wazuh-device-state';
 
 export type { WazuhFindingGroup, WazuhMute, WazuhNoiseCount, WazuhTodo };
+
+export type WazuhExceptionStatus = 'pending' | 'active' | 'error';
+
+export interface WazuhExceptionEntryView {
+    id: string;
+    filterId: string | null;
+    filterName: string;
+    check: string;
+    title: string;
+    agentId: string;
+    ruleId: string;
+    fields: {
+        agentId: string;
+        integration: string;
+        action: string;
+        processExecutable?: string;
+        userName?: string;
+        folder?: string;
+    };
+    createdAt: number;
+    createdBy: string;
+    status: WazuhExceptionStatus;
+    baselineCount?: number;
+    errorReason?: string;
+    zeroStreak?: number;
+}
+
+export interface WazuhExceptionPreview {
+    agentId: string;
+    ruleId: string;
+    folder: string | null;
+    fields: WazuhExceptionEntryView['fields'];
+    check: string;
+    title: string;
+    level: string;
+    available: { process: string | null; user: string | null };
+    count24h: number;
+    otherRules: Array<{ ruleId: string; title: string; count: number }>;
+    coversImportant: boolean;
+}
 export type {
     DeviceLogin,
     DevicePackage,
@@ -117,6 +158,8 @@ export interface DeviceResponse {
     ports: DeviceSectionMeta & { ports: DevicePort[] };
     users: DeviceSectionMeta & { users: DeviceUser[] };
     logins: DeviceSectionMeta & { logins: DeviceLogin[] };
+    /** Raw authentication events, newest first; carries finding index/id. */
+    loginEvents: DeviceLoginEvent[];
     services: DeviceSectionMeta & {
         services: DeviceService[];
         summary: { running: number; failed: DeviceService[]; enabled: number };

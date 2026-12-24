@@ -7,6 +7,7 @@ import {
     Ban,
     Globe,
     History,
+    Bot,
     RefreshCw,
     RotateCw,
     Settings,
@@ -22,6 +23,7 @@ import NewDomainsTab from './NewDomainsTab';
 import BlocksTab from './BlocksTab';
 import AuditTab from './AuditTab';
 import PostureTab from './PostureTab';
+import AutomationTab from './AutomationTab';
 import SecuritySettingsTab from './SecuritySettingsTab';
 import type { SecurityConfig, SecurityOverview } from './types';
 import { errorMessage, getJson } from './helpers';
@@ -30,6 +32,7 @@ const TABS = [
     { id: 'incidents', labelKey: 'security.tab_incidents', icon: ShieldAlert },
     { id: 'domains', labelKey: 'security.tab_new_domains', icon: Globe },
     { id: 'blocks', labelKey: 'security.tab_blocks', icon: Ban },
+    { id: 'automation', labelKey: 'security.tab_automation', icon: Bot },
     { id: 'audit', labelKey: 'security.tab_audit', icon: History },
     { id: 'posture', labelKey: 'security.tab_posture', icon: ShieldCheck },
     { id: 'settings', labelKey: 'security.tab_settings', icon: Settings },
@@ -303,6 +306,7 @@ function SecurityPageContent() {
                         />
                     )}
                     {activeTab === 'blocks' && <BlocksTab refreshToken={refreshToken} />}
+                    {activeTab === 'automation' && <AutomationTab />}
                     {activeTab === 'audit' && <AuditTab refreshToken={refreshToken} />}
                     {activeTab === 'posture' && <PostureTab refreshToken={refreshToken} />}
                     {activeTab === 'settings' && (

@@ -25,6 +25,8 @@ export interface OPNsenseConfig {
     skip_ssl_verify?: boolean;
     /** Firewall alias for device blocks. '' or absent = feature off. */
     blockAlias?: string;
+    /** Firewall alias for remote (attacker) addresses. '' or absent = feature off. */
+    attackerAlias?: string;
 }
 
 /** One row of the OPNsense ARP table. Every field is untrusted input. */
@@ -202,6 +204,159 @@ export async function fetchIdsAlerts(config: OPNsenseConfig): Promise<unknown> {
     });
 }
 
+// ==================== IDS rules (Suricata) ====================
+
+export type IdsMode = 'off' | 'detect' | 'prevent' | 'unknown';
+
+export interface IdsRule {
+    sid: string;
+    msg: string;
+    source: string;
+    enabled: boolean;
+    action: string;
+    enabledDefault: string;
+    actionDefault: string;
+    classtype: string;
+}
+
+export const SID_PATTERN = /^\d{1,10}$/;
+
+export function isValidSid(value: unknown): value is string {
+    return typeof value === 'string' && SID_PATTERN.test(value);
+}
+
+function idsEnabledValue(value: unknown): boolean | null {
+    if (value === '1' || value === 1 || value === true) return true;
+    if (value === '0' || value === 0 || value === false) return false;
+    return null;
+}
+
+function idsText(value: unknown): string {
+    return typeof value === 'string' ? value.trim() : typeof value === 'number' ? String(value) : '';
+}
+
+function parseIdsRuleRow(row: unknown, sid: string): IdsRule | null {
+    const data = asObject(row);
+    if (!data) return null;
+    // Exact match only: a search for 200 must not accept 2000.
+    if (String(data.sid) !== sid) return null;
+    const enabled = idsEnabledValue(data.enabled);
+    if (enabled === null) return null;
+    return {
+        sid,
+        msg: idsText(data.msg),
+        source: idsText(data.source),
+        enabled,
+        action: idsText(data.action),
+        enabledDefault: idsText(data.enabled_default),
+        actionDefault: idsText(data.action_default),
+        classtype: idsText(data.classtype),
+    };
+}
+
+/** Parses a search_installed_rules answer; null when no row matches exactly. */
+export function parseIdsRuleResponse(response: unknown, sid: string): IdsRule | null {
+    if (!isValidSid(sid)) return null;
+    const rows: unknown[] = Array.isArray(response)
+        ? response
+        : asObject(response)?.rows && Array.isArray(asObject(response)?.rows)
+          ? (asObject(response)?.rows as unknown[])
+          : [];
+    for (const row of rows) {
+        const parsed = parseIdsRuleRow(row, sid);
+        if (parsed) return parsed;
+    }
+    return null;
+}
+
+export async function fetchIdsRule(config: OPNsenseConfig, sid: string): Promise<IdsRule | null> {
+    if (!isValidSid(sid)) throw new Error('invalid_sid');
+    const response: unknown = await opnsenseFetch(
+        config,
+        '/api/ids/settings/search_installed_rules',
+        {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ current: 1, rowCount: 20, searchPhrase: sid }),
+        }
+    );
+    return parseIdsRuleResponse(response, sid);
+}
+
+function generalFromIdsResponse(response: unknown): Record<string, unknown> | null {
+    const data = asObject(response);
+    if (!data) return null;
+    const ids = asObject(data.ids);
+    if (ids) {
+        const general = asObject(ids.general);
+        if (general) return general;
+    }
+    // Some answers nest the general block directly.
+    if ('enabled' in data || 'mode' in data || 'ips' in data) return data;
+    return null;
+}
+
+function selectedModeKey(mode: Record<string, unknown>): string | null {
+    for (const [key, entry] of Object.entries(mode)) {
+        const option = asObject(entry);
+        if (!option) continue;
+        if (option.selected === 1 || option.selected === '1' || option.selected === true) {
+            return key;
+        }
+    }
+    return null;
+}
+
+/** Pure mode parsing for GET /api/ids/settings/get. */
+export function parseIdsModeResponse(response: unknown): IdsMode {
+    const general = generalFromIdsResponse(response);
+    if (!general) return 'unknown';
+    const enabled = idsEnabledValue(general.enabled);
+    if (enabled === null) return 'unknown';
+    if (!enabled) return 'off';
+
+    const mode = general.mode;
+    if (mode !== undefined && mode !== null && typeof mode === 'object' && !Array.isArray(mode)) {
+        const selected = selectedModeKey(mode as Record<string, unknown>);
+        if (!selected) return 'unknown';
+        return selected === 'pcap' ? 'detect' : 'prevent';
+    }
+    if (typeof mode === 'string' && mode) {
+        return mode === 'pcap' ? 'detect' : 'prevent';
+    }
+    // Older versions: no mode map, only the ips flag (1 = IPS/prevent).
+    const ips = idsEnabledValue(general.ips);
+    if (ips === null) return 'unknown';
+    return ips ? 'prevent' : 'detect';
+}
+
+export async function fetchIdsMode(config: OPNsenseConfig): Promise<IdsMode> {
+    const response: unknown = await opnsenseFetch(config, '/api/ids/settings/get');
+    return parseIdsModeResponse(response);
+}
+
+export async function setIdsRuleEnabled(
+    config: OPNsenseConfig,
+    sid: string,
+    enabled: boolean
+): Promise<void> {
+    if (!isValidSid(sid)) throw new Error('invalid_sid');
+    await opnsenseFetch(config, `/api/ids/settings/toggle_rule/${sid}/${enabled ? 1 : 0}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+    });
+}
+
+/** Applies pending IDS rule changes. The caller decides when this runs. */
+export async function reloadIdsRules(config: OPNsenseConfig): Promise<void> {
+    await opnsenseFetch(config, '/api/ids/service/reload_rules', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+    });
+}
+
 /**
  * Live firewall log, newest first. With a digest the response ends at the row
  * carrying that digest, so the digest works as a cursor between runs.
@@ -341,6 +496,30 @@ export async function fetchArpTable(config: OPNsenseConfig): Promise<ArpEntry[]>
     }
 
     return entries;
+}
+
+/**
+ * The firewall's own addresses from the ARP table: only `permanent` rows.
+ * (fetchArpTable drops exactly those; here they are the point.) Used to
+ * never block the user's own WAN address.
+ */
+export async function fetchOwnArpAddresses(config: OPNsenseConfig): Promise<string[]> {
+    const response: unknown = await opnsenseFetch(
+        config,
+        '/api/diagnostics/interface/get_arp'
+    );
+    if (!Array.isArray(response)) {
+        throw new Error('Unexpected ARP response');
+    }
+    const addresses: string[] = [];
+    for (const item of response) {
+        const row = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+        if (row.permanent !== true) continue;
+        const ip = asText(row.ip).replace(/^\[|\]$/g, '');
+        if (!ip || isIP(ip) === 0) continue;
+        if (!addresses.includes(ip)) addresses.push(ip);
+    }
+    return addresses;
 }
 
 // ==================== Firewall aliases ====================

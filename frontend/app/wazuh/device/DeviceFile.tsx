@@ -30,6 +30,8 @@ export default function DeviceFile({
     deviceError,
     indexerConfigured,
     onMute,
+    onException,
+    onIgnoreFolder,
     muteBusyKey,
 }: {
     detail: AgentDetailResponse;
@@ -37,6 +39,8 @@ export default function DeviceFile({
     deviceError: string | null;
     indexerConfigured: boolean;
     onMute: (group: WazuhFindingGroup) => void;
+    onException?: (group: WazuhFindingGroup) => void;
+    onIgnoreFolder?: (group: WazuhFindingGroup) => void;
     muteBusyKey: string | null;
 }) {
     const { t } = useTranslation();
@@ -101,6 +105,8 @@ export default function DeviceFile({
                         detail={detail}
                         indexerConfigured={indexerConfigured}
                         onMute={onMute}
+                        onException={onException}
+                        onIgnoreFolder={onIgnoreFolder}
                         muteBusyKey={muteBusyKey}
                     />
                 ) : !device || deviceError ? (

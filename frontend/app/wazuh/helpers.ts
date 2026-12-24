@@ -14,6 +14,21 @@ const EXTRA_CODES: ReadonlySet<string> = new Set([
     'foreign_config',
     'unknown_agent',
     'invalid_id',
+    'invalid_input',
+    'no_findings',
+    'not_uniform',
+    'level_too_high',
+    'unknown_level',
+    'protected_source',
+    'unsupported_value',
+    'missing_folder',
+    'covers_important',
+    'limit_reached',
+    'name_mismatch',
+    'invalid_state_file',
+    'invalid_ignore_path',
+    'protected_path',
+    'too_many_ignore_paths',
 ]);
 
 export function wazuhErrorText(code: string, t: Translate): string {
@@ -39,6 +54,52 @@ export const LIGHT_TEXT_CLASSES: Record<WazuhLight, string> = {
     green: 'text-emerald-300',
     grey: 'text-gray-400',
 };
+
+const PROTECTED_IGNORE_EXACT = new Set([
+    '/',
+    '/etc',
+    '/bin',
+    '/sbin',
+    '/lib',
+    '/lib64',
+    '/usr',
+    '/usr/bin',
+    '/usr/sbin',
+    '/usr/local',
+    '/usr/local/bin',
+    '/usr/local/sbin',
+    '/boot',
+    '/root',
+    '/home',
+    '/var',
+    '/opt',
+    '/srv',
+    '/mnt',
+    '/proc',
+    '/sys',
+    '/dev',
+    '/var/ossec',
+]);
+
+/** Ancestors of a folder that the server would accept as an ignore path. */
+export function ignoreFolderCandidates(folder: string): string[] {
+    const segments = folder.split('/').filter(Boolean);
+    const candidates: string[] = [];
+    for (let length = segments.length; length >= 1; length--) {
+        const candidate = `/${segments.slice(0, length).join('/')}`;
+        if (PROTECTED_IGNORE_EXACT.has(candidate)) continue;
+        if (
+            ['/etc', '/bin', '/sbin', '/usr/bin', '/usr/sbin', '/boot', '/proc', '/sys', '/dev', '/var/ossec'].some(
+                prefix => candidate === prefix || candidate.startsWith(`${prefix}/`)
+            )
+        ) {
+            continue;
+        }
+        if (candidate.split('/').includes('.ssh')) continue;
+        candidates.push(candidate);
+    }
+    return candidates;
+}
 
 /** Manager version without the API's leading `v`. */
 export function cleanVersion(value: string | undefined): string | null {

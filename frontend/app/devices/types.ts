@@ -29,7 +29,7 @@ export interface DeviceListResponse {
 /** Answer of GET /api/blocks. */
 export interface BlocksResponse {
     blocks: ActiveBlock[];
-    capabilities: { internet: boolean };
+    capabilities: { internet: boolean; remoteIp?: boolean };
 }
 
 export type { ActiveBlock };

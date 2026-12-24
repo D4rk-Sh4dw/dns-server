@@ -11,7 +11,7 @@ import { useTranslation } from '@/lib/i18n-context';
 import { postJson } from '../app/security/helpers';
 import { blockErrorKey, type Translate } from '../app/devices/helpers';
 
-export type BlockDialogKind = 'domain' | 'deviceDns' | 'deviceInternet';
+export type BlockDialogKind = 'domain' | 'deviceDns' | 'deviceInternet' | 'remoteIp';
 
 type DurationChoice = '60' | '480' | '1440' | 'forever';
 
@@ -19,18 +19,21 @@ const ACTIONS: Record<BlockDialogKind, string> = {
     domain: 'blocks.create_domain',
     deviceDns: 'blocks.create_dns',
     deviceInternet: 'blocks.create_internet',
+    remoteIp: 'blocks.create_remote',
 };
 
 const EXPLANATIONS: Record<BlockDialogKind, string> = {
     domain: 'blocks.explain_domain',
     deviceDns: 'blocks.explain_dns',
     deviceInternet: 'blocks.explain_internet',
+    remoteIp: 'blocks.explain_remote',
 };
 
 const ICONS: Record<BlockDialogKind, typeof Ban> = {
     domain: Globe,
     deviceDns: Ban,
     deviceInternet: ShieldAlert,
+    remoteIp: ShieldAlert,
 };
 
 const DURATIONS: Array<{ value: DurationChoice; label: string }> = [
@@ -49,6 +52,10 @@ export interface BlockDialogProps {
     label: string;
     /** False disables an internet block and explains why. */
     internetAvailable: boolean;
+    /** False disables a remoteIp block (no attacker alias configured). */
+    remoteAvailable?: boolean;
+    /** For remoteIp: the incident the address is taken from, never a typed address. */
+    incidentId?: string;
     onClose: () => void;
     /** Called after a successful create, before the dialog closes. */
     onCreated?: () => void | Promise<void>;
@@ -68,6 +75,8 @@ export default function BlockDialog({
     target,
     label,
     internetAvailable,
+    remoteAvailable = true,
+    incidentId,
     onClose,
     onCreated,
 }: BlockDialogProps) {
@@ -87,24 +96,41 @@ export default function BlockDialog({
         setError(null);
     }, [open, kind, target]);
 
-    const internetUnavailable = kind === 'deviceInternet' && !internetAvailable;
+    const internetUnavailable =
+        (kind === 'deviceInternet' && !internetAvailable) ||
+        (kind === 'remoteIp' && !remoteAvailable);
     const Icon = ICONS[kind];
+    const durations =
+        kind === 'remoteIp' ? DURATIONS.filter(option => option.value !== 'forever') : DURATIONS;
 
     const submit = async () => {
         setBusy(true);
         setError(null);
         try {
-            await postJson('/api/blocks', {
-                kind,
-                target,
-                durationMinutes: duration === 'forever' ? null : Number(duration),
-            });
+            await postJson(
+                '/api/blocks',
+                kind === 'remoteIp'
+                    ? {
+                          kind,
+                          incidentId,
+                          durationMinutes: duration === 'forever' ? null : Number(duration),
+                      }
+                    : {
+                          kind,
+                          target,
+                          durationMinutes: duration === 'forever' ? null : Number(duration),
+                      }
+            );
             toast.success(t('blocks.created', [actionLabel(kind, t)]));
             await onCreated?.();
             onClose();
         } catch (err) {
             const code = err instanceof Error ? err.message : '';
-            setError(t(blockErrorKey(code)));
+            setError(
+                kind === 'remoteIp' && code === 'invalid_target'
+                    ? t('blocks.error_invalid_target_remote')
+                    : t(blockErrorKey(code))
+            );
         } finally {
             setBusy(false);
         }
@@ -147,7 +173,7 @@ export default function BlockDialog({
                         {t('blocks.duration')}
                     </legend>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        {DURATIONS.map(option => (
+                        {durations.map(option => (
                             <label
                                 key={option.value}
                                 className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors ${
@@ -174,7 +200,11 @@ export default function BlockDialog({
                     <div className="flex items-start gap-2 rounded-lg border border-yellow-800/60 bg-yellow-950/30 px-3 py-2 text-sm text-yellow-200">
                         <ShieldAlert size={16} className="mt-0.5 flex-shrink-0" />
                         <div className="min-w-0 space-y-1">
-                            <p className="break-words">{t('blocks.internet_off')}</p>
+                            <p className="break-words">
+                                {kind === 'remoteIp'
+                                    ? t('blocks.remote_off')
+                                    : t('blocks.internet_off')}
+                            </p>
                             <Link
                                 href="/settings"
                                 className="inline-block font-medium text-blue-300 underline-offset-2 hover:underline"

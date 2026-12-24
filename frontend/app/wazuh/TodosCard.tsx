@@ -16,11 +16,10 @@ function todoSentence(todo: WazuhTodo, t: Translate): string {
         case 'update_kernel':
             return t(todoTitleKey(todo.kind), [todo.agentName, todo.count]);
         case 'update_packages':
-            return t(todoTitleKey(todo.kind), [
-                todo.count,
-                todo.agentName,
-                todo.names.join(', '),
-            ]);
+            return t(
+                todo.count === 1 ? 'wazuh.todo.update_packages_one' : todoTitleKey(todo.kind),
+                [todo.count, todo.agentName, todo.names.join(', ')]
+            );
         case 'check_finding':
             return t(todoTitleKey(todo.kind), [
                 todo.names[0] || todo.agentId,
