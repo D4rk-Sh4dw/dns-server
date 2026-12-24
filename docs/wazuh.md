@@ -322,6 +322,159 @@ Danach den Agenten auf dem Gerät deinstallieren:
 
 Das Dashboard zeigt das Gerät danach nicht mehr an. Es blockiert nichts.
 
+## 9. Geräte verwalten
+
+Unter **Geräte verwalten** kannst du Geräte neu starten, aktualisieren und
+entfernen und sie Gruppen zuweisen. Das Dashboard prüft jede Änderung danach
+erneut, statt nur die Antwort von Wazuh anzuzeigen.
+
+- **Neu starten** startet nur den Agenten auf dem Gerät neu. Das Gerät selbst
+  bleibt online.
+- **Aktualisieren** gibt es nur bei Geräten, deren Agent älter ist als die
+  Manager-Version. Die Aktualisierung läuft im Hintergrund; das Dashboard zeigt
+  „Aktualisierung angestoßen“ und beobachtet danach die neue Version des
+  Geräts.
+- **Entfernen** löscht das Gerät aus dem Manager. Zum Bestätigen musst du den
+  Gerätenamen eintippen. Danach musst du den Agenten auch auf dem Gerät
+  deinstallieren (siehe Abschnitt 8), sonst meldet er sich wieder an.
+- **Gruppen** ordnen Geräte. Ein Gerät kann in mehreren Gruppen sein; dann
+  werden die Überwachungseinstellungen aller Gruppen kombiniert. Die Gruppe
+  `default` lässt sich nie löschen, und eine Gruppe mit Geräten erst, wenn sie
+  leer ist. Der Manager selbst (Agent 000) taucht hier nie auf.
+
+Die Überwachungsschalter gelten jetzt pro Gruppe: Unter **Überwachung** wählst
+du oben die Gruppe (zuerst `default`). Die Merkhilfe des Dashboards speichert
+den Besitz der Konfigurationsdatei getrennt je Gruppe; eine von Hand
+bearbeitete Datei wird auch in einer Gruppe nie überschrieben.
+
+## 10. Zustand von Wazuh
+
+Auf der Übersicht steht die Karte **Zustand von Wazuh**: Manager und Indexer
+erreichbar, Platz auf der Platte, Wachstum pro Tag und Regel-Updates. Gelb beim
+Indexer ist bei einem einzigen Indexer normal und nur ein Hinweis. Rot oder
+über 88 % belegte Platte ist ein Problem; ab 80 % gibt es eine Warnung. Für das
+Wachstum speichert das Dashboard stündlich die Plattengröße der letzten
+7 Tage; unter 24 Stunden Daten steht „Noch zu wenig Daten“. Wenn ein Problem
+in zwei Prüfungen hintereinander auftritt, legt das Dashboard einen
+Sicherheitsvorfall an (ein Vorfall je Ursache) und markiert ihn bei Besserung
+als erledigt.
+
+## 11. Logquellen einschalten
+
+Unter **Quellen** schaltest du Quellen an und aus, zuerst die empfohlenen
+(docker, nginx, apache-http, postgresql, mysql, redis, suricata, pfsense,
+keycloak, clamav), die übrigen über die Suche. Quellen, die mit `wazuh-` oder
+`normalized-` beginnen, sind in Wazuh eingebaut und gesperrt.
+
+Wichtig: Eine eingeschaltete Quelle sammelt noch keine Daten, bis du auf dem
+Gerät auch die Logdatei erfasst. Dazu gehört ein `<localfile>`-Block in der
+Agent-Konfiguration der Gruppe, zum Beispiel für nginx:
+
+```xml
+<agent_config>
+  <localfile>
+    <location>/var/log/nginx/access.log</location>
+    <log_format>json</log_format>
+  </localfile>
+</agent_config>
+```
+
+Falls die Datei von Hand bearbeitet ist, übernimmt das Dashboard sie nicht;
+trage den Block dann in Wazuh selbst ein.
+
+Beim Umschalten prüft das Dashboard höchstens 20 Sekunden lang nach, ob die Änderung in Wazuh angekommen ist. Dauert das länger, meldet es „Übernommen, Wazuh lädt noch neu“ und lädt die Liste neu, statt die Anfrage blockieren zu lassen.
+
+## 12. Speicher
+
+Die Karte **Speicher** zeigt den Platz je Datenfamilie (Funde, Ereignisse,
+Bestände, alte Daten, sonstiges). Alte Daten von Wazuh 4.x werden einzeln mit
+Datum aufgeführt; zum Löschen musst du das angezeigte Datum eintippen, zum
+Beispiel `2026.01.02` für `restored-wazuh-alerts-4.x-2026.01.02`. Das
+Dashboard vergleicht die Eingabe mit dem Datum im Indexnamen, prüft die Liste
+direkt vor dem Löschen erneut und löscht nur den genauen Indexnamen, nie eine
+Platzhalter-Liste.
+
+Funde löscht Wazuh selbst nur nach einem Rollver bei 20 GB und stellt seine
+eigene Aufbewahrungsregel bei jedem Neustart wieder her – deshalb verändert
+das Dashboard diese Regel nie. Stattdessen kannst du hier wählen: „Funde
+löschen, die älter sind als 30/90/180/365 Tage“ (standardmäßig aus). Der
+tägliche Lauf löscht nur Funde älter als das gewählte Alter, einmal am Tag,
+nicht wenn die Platte über 90 % voll ist. Beim ersten Lauf zeigt er nur die
+Anzahl (Vorschau), ohne zu löschen. Der freigewordene Platz wird nur
+nach und nach sichtbar.
+
+Die Vorschau legt einen festen Cutoff fest (`jetzt − gewählte Tage` in
+Millisekunden, `epoch_millis`). Beim Einschalten zählt das Dashboard mit
+diesem festen Cutoff erneut, und der erste Lauf löscht mit genau diesem
+Cutoff. Spätere tägliche Läufe bilden pro Lauf einen Cutoff und verwenden ihn
+für alle Datenströme dieses Laufs. Fehlen Datenströme, Plattenbelegung oder
+die Speicherantwort, startet nichts und es wird kein „zuletzt gelaufen“
+gesetzt; der nächste Lauf versucht es erneut. Ein beendeter Löschauftrag mit
+Fehlern oder Konflikten wird als teilweise (`partial`) gezeigt. Beim
+Abschalten wird eine laufende Löschung abgebrochen und höchstens 30 Sekunden
+lang auf ihr Ende gewartet; geht der Abbruch schief, bleibt die Löschung
+angezeigt und der nächste Lauf versucht es erneut.
+
+
+## 13. Alle Funde durchsuchen
+
+Über **Alle Funde durchsuchen** (auch in der Schnellsuche) siehst du alle Funde
+in Wazuh, neueste zuerst, 50 pro Seite. Du kannst nach Gerät, Zeitraum
+(1 Stunde, 24 Stunden, 7 oder 30 Tage oder ein eigener Zeitraum bis 90 Tage),
+Stufe, Integration, Regeltitel, Benutzer, Adresse, Dateianfang und Programm
+filtern und frei suchen. Der Freitext sucht nur in festen Feldern (Titel,
+Originalmeldung, Benutzer, Programm, Dateipfad), nicht überall.
+
+Eine Adresse ist entweder genau eine Adresse oder ein Bereich wie
+`192.168.1.0/24`, für Quell- oder Zieladresse. Ein Dateianfang findet nur
+Dateien, deren Pfad so anfängt. Die Anzahl zeigt höchstens 10.000 – darüber
+steht „über 10.000“. Ein kleines Diagramm zeigt die Anzahl über die Zeit.
+
+Eine Zeile öffnet die Details: eine einfache Erklärung, alle Felder als Liste
+und die Originalmeldung als Text (nie als HTML). Von dort erreichst du die
+bekannten Aktionen: als normal markieren, Ausnahme, Ordner nicht mehr
+überwachen und sperren (Adresse sperren oder Konto sperren). Der Export lädt
+den aktuellen Filter als CSV herunter (höchstens 5.000 Zeilen); Werte, die
+eine Tabellenkalkulation als Formel ausführen könnte, werden entschärft.
+
+Filter für Gerät, Zeitraum, Stufe, Integration, Regeltitel, Dateianfang und
+Programm stehen in der Webadresse, damit du sie weitergeben kannst. Benutzer,
+Adresse und Freitext stehen dagegen nur auf der Seite – sie werden nicht in
+die Adresse geschrieben, weil sie zu dir gehören können.
+
+## 14. Dateien und ihr Verlauf
+
+In der Geräteakte unter **Dateien** suchst du nach dem Anfang eines
+Dateipfads (zum Beispiel `/etc/ssh`) und siehst Größe, Besitzer, Rechte,
+letzte Änderung und SHA-256-Hash. Bei einer Datei öffnet sich ihr Verlauf
+aus den Funden der Dateiüberwachung (`wazuh-fim`) für genau dieses Gerät und
+diese Datei: was sich geändert hat (zum Beispiel `644 -> 777`), wann und –
+nur wenn Wazuh es erfasst hat – von wem und mit welchem Programm. Fehlt das,
+steht „Wazuh hat nicht erfasst, wer das war“.
+
+## 15. Laufende Programme, Netzwerk, Browser-Erweiterungen und Windows-Updates
+
+Die Geräteakte hat neue Karten:
+
+- **Laufende Programme:** Name, PID, Eltern-PID, Befehlszeile und Startzeit.
+  Befehlszeilen werden auf dem Server gesäubert: Werte nach
+  `password`, `passwd`, `pwd`, `token`, `secret`, `key` oder `apikey` (in
+  den Formen `--x=v`, `--x v` und `x=v`) und Zugangsdaten in Adressen
+  (`benutzer:passwort@…`) werden vor dem Anzeigen ersetzt. Du siehst also
+  nie ein Passwort.
+- **Netzwerk:** Schnittstellen mit Zustand, Typ, MTU, MAC, Adressen und
+  Zählern (eingehend/ausgehend, Fehler, verworfen). Docker-Schnittstellen
+  (`veth…`, `br-…`) werden zu einer Zeile „N Docker-Schnittstellen“
+  zusammengefasst.
+- **Browser-Erweiterungen:** Browser, Name, Version, aktiv oder nicht und
+  Berechtigungen. Erweiterungen, die nicht aus dem Store kommen, sind
+  markiert.
+- **Windows-Updates:** Nur bei Windows-Geräten: die installierten
+  Hotfixes.
+
+Alle Karten haben eine Suchzeile und werden seitenweise geladen. Fehlt ein
+Bereich, steht dort, dass er nicht verfügbar ist – nie „alles gut“.
+
 ## Was das Dashboard nicht tut
 
 - Es blockiert keine Geräte, Programme oder Verbindungen.
@@ -329,3 +482,174 @@ Das Dashboard zeigt das Gerät danach nicht mehr an. Es blockiert nichts.
 - Es speichert keine Anmelde-Token. Der Befehl für ein neues Gerät wird genau
   einmal angezeigt.
 - Es überschreibt keine von Hand bearbeitete Wazuh-Konfiguration.
+
+## 16. Schwachstellen als Aufgabenliste
+
+Die Übersicht hat die Karte **Schwachstellen**. Wazuh meldet dazu
+`wazuh-states-vulnerabilities`. Die Karte gruppiert die Treffer nach Gerät
+und Programm und zeigt pro Aufgabe die schlimmste Bewertung, die CVEs und
+ob eine Aktualisierung verfügbar ist (`scanner.condition`), ob noch keine
+Lösung existiert oder ob das unbekannt ist. Bei einer Aktualisierung steht
+die höchste behebbare Version dabei. Enthält die Bedingung `+esm`, brauchst
+du Ubuntu Pro.
+
+Kernel-Pakete (`linux-image-*`, `linux-headers-*`, `linux-modules-*` und
+Flavour-Pakete) werden pro Gerät zu einer Aufgabe zusammengefasst, mit
+Schritten für alles, was nötig ist: Nur Kernel der gleichen Reihe, die älter
+sind als der laufende, zählen als „alt“ und werden zum Entfernen angeboten.
+Ein neuerer Kernel derselben Reihe, der nur auf einen Neustart wartet, wird
+nicht entfernt, sondern als „Neu starten, damit der neue Kernel … läuft“
+gezeigt (ohne Befehl). Ein Kernel einer anderen Reihe (z. B. `generic`, wenn
+`azure` läuft) ist ein Hinweis „von Hand prüfen“. Der laufende Kernel kommt
+aus der Bestanderfassung; die Dokumente der Schwachstellen dienen nur als
+Fallback. Ist er unbekannt, gibt es nie einen Entfernungsbefehl. Bewertungen
+unter `under_evaluation` stehen als „wird noch bewertet“ da und heben die
+Stufe nie an; ein Score von 0 mit Version „-“ gilt als nicht bewertet.
+
+Befehle (apt für Debian/Ubuntu, dnf für Fedora/RHEL u. a.) werden nur als
+Text zum Kopieren gezeigt – das Dashboard führt sie nie aus. Sie erscheinen
+nur bei sicheren Paketnamen und aktualisieren nur die genannten Pakete
+(`apt install --only-upgrade` bzw. `dnf upgrade`); ohne `-y`, damit apt/dnf
+zuerst fragen. SUSE/openSUSE (zypper) und unbekannte Systeme bekommen keinen
+Befehl. Ein Neustart wird nie an einen Befehl angehängt, sondern steht als
+eigener Schritt in Worten da.
+
+**Risiko akzeptieren:** Pro Gerät und Programm kannst du mit Grund und
+Gültigkeit (30, 90 oder 180 Tage, kein „unbegrenzt“) ein Risiko akzeptieren.
+Es gilt nur für die CVEs, die zum Zeitpunkt der Akzeptanz bekannt waren;
+eine neue CVE lässt die Aufgabe wieder erscheinen. Kritische akzeptierte
+Risiken bleiben in einer eigenen Liste sichtbar. Verschwindet eine Aufgabe,
+weil Wazuh sie nicht mehr meldet, steht sie 30 Tage unter „Erledigt in den
+letzten 30 Tagen“. Die Gesamtzahlen kommen aus Aggregationen, nicht aus
+einer abgeschnittenen Seite.
+
+## 17. Wochenbericht
+
+Unter **Einstellungen → Benachrichtigungen → Wochenbericht** stellst du
+Wochentag und Uhrzeit ein (Standard: aus, Montag 8 Uhr). Die Uhrzeit gilt
+für Europa/Berlin und rechnet Sommer- und Winterzeit richtig um. Der
+Bericht wird einmal pro Woche über die bestehenden Kanäle (ntfy, Telegram,
+Webhook) gesendet. War der Server beim Fälligkeitszeitpunkt aus, wird er
+bis zu 24 Stunden später nachgeholt; danach wird die Woche übersprungen.
+
+Der Bericht beginnt mit dem Gesamteindruck, dann folgen neue Vorfälle nach
+Schweregrad, neue Geräte/Ports/Benutzer, Sperren und Automatik-Ergebnisse,
+erledigte/neue/offene Schwachstellen mit Aktualisierung, Zustand und
+Speicherprognose sowie höchstens drei Vorschläge. Kein Bericht enthält
+Geheimnisse, Befehlszeilen oder rohe Logzeilen; fehlt eine Datenquelle,
+steht sie als „nicht verfügbar“ da. Mit **Vorschau** siehst du den Text,
+ohne dass etwas gesendet wird, und mit **Jetzt senden** schickst du ihn
+sofort.
+
+## 18. Funddetails direkt an der Meldung
+
+Klickst du bei einer Meldungsgruppe auf **Details**, lädt das Dashboard
+sofort die Angaben zu genau dieser Gruppe nach (`POST
+/api/wazuh/findings/context`, nur lesen). Geschlossen wird nichts nachgeladen.
+Die Abfrage nutzt denselben Zeitraum, dasselbe bekannte Rauschen und dieselben
+„Ist normal“-Markierungen wie die Gruppe, damit die Zahlen übereinstimmen.
+Schlägt ein Teil fehl, steht dort „Nicht verfügbar“ – der Rest bleibt sichtbar
+und „alles gut“ wird nie behauptet.
+
+Ganz oben stehen zwei Bereiche nebeneinander:
+
+- **Was genau passiert ist** – die neueste Meldung in einfachen Worten, nur
+  aus Feldern, die Wazuh wirklich erfasst hat: Programm (Name, Pfad,
+  Prozessnummer, gestartet von), Benutzer, Netzwerkkarte, Datei, Adresse,
+  Ergebnis und was Wazuh dazu schreibt. Fehlt das Programm, weil der
+  Audit-Dienst den passenden Systemeintrag (`wazuh-events-v5*`, gleiche
+  `event.sequence`, gleiche Zeit ±60 Sekunden) getrennt geschrieben hat,
+  wird es daraus ergänzt und als „aus dem zugehörigen Systemeintrag“
+  gekennzeichnet.
+- **Einschätzung** – eine kurze Einordnung mit Grund: „Wahrscheinlich
+  harmlos“, „Bitte prüfen“ oder „Nicht eindeutig“. Promiscuous-Modus
+  (eine Netzwerkkarte meldet jeden Datenverkehr) durch `dockerd` auf einer
+  Docker-Karte (`veth…`, `br-…`, `docker0`) gilt als wahrscheinlich
+  harmlos, weil Docker einen Container startet oder beendet. Mitlese-Programme
+  wie `tcpdump`, `tshark`, `wireshark`, `dumpcap` oder `ettercap` und jede
+  echte (physische) Netzwerkkarte bedeuten „Bitte prüfen“. Alles andere
+  bleibt „Nicht eindeutig“. Die Einschätzung ändert weder Stufe, Licht
+  noch Benachrichtigungen.
+
+Darunter, ruhiger gehalten:
+
+- **Wie oft** – Anzahl, erste und letzte Zeit, ein kleiner Balken über den
+  gewählten Zeitraum, „Auch auf anderen Geräten“ mit Gerätenamen und wie
+  viele gleiche Meldungen als bekanntes Rauschen ausgeblendet wurden.
+- **Einzelne Meldungen** – die letzten 10 mit Zeit und dem unterscheidenden
+  Feld (Netzwerkkarte, Datei, Programm …), per **Weitere laden** seitenweise
+  nachgeladen. Jede Meldung öffnet die bekannte Detailansicht mit allen
+  Feldern und der Originalzeile.
+- **Was sonst zu der Zeit war** – Meldungen desselben Geräts ±2 Minuten um
+  die neueste Meldung, nach Titel gruppiert (max. 8 Zeilen; Dateiänderungen
+  im eigenen Ordner der Gruppe werden nicht wiederholt), plus Anmeldungen
+  in dieser Zeit.
+
+Unten stehen die Buttons **In der Suche öffnen** (mit denselben Filtern:
+Gerät, Zeitraum, Stufe, Integration und Regeltitel) und **Geräteakte
+öffnen**, daneben bleiben die bisherigen Reaktionen (Ist normal, Weitere
+Aktionen). Die technischen Angaben (Originaltitel, Regel-ID, Technik,
+zuerst gesehen) stehen ganz am Ende.
+
+**Bekanntes Docker-Rauschen ohne Prozess:** Eine Promiscuous-Meldung ohne
+Programm zählt als bekanntes Docker-Rauschen, wenn ihre `event.sequence`
+zu einem `dockerd`-Eintrag desselben Geräts gehört und die Netzwerkkarte
+mit `veth` anfängt. Dafür werden höchstens 20 Nachschläge pro Übersicht
+gemacht; schlägt ein Nachschlag fehl, bleibt die Meldung sichtbar.
+
+## 19. Container startet ständig neu
+
+Alle fünf Minuten zählt das Dashboard, wie viele verschiedene Docker-Netzwerkkarten
+(`veth…`, Promiscuous-Meldung von `dockerd`) pro Gerät und Stunde neu auftauchen.
+Erscheinen in drei aufeinanderfolgenden ganzen Stunden jeweils mindestens 20
+neue Karten, liegt ein Container vor, der immer wieder neu startet: Es entsteht
+ein Vorfall der Schwere „mittel“ mit dem Text „Auf <Gerät> startet ständig ein
+Container neu, etwa N-mal pro Stunde“. Der Vorfall wird bei weiteren Runden
+nur aktualisiert, nicht wiederholt, und gilt nach zwei ruhigen Stunden als
+erledigt.
+
+Hat Wazuh Docker-Ereignisse (Integration `docker`), nennt der Vorfall die
+Container mit mindestens 5 Stopps pro Stunde, am häufigsten zuerst, in den
+Vorfalldetails. Die Abfrage zählt per Aggregation nur `started`/`stopped`
+(gesundheitsprüfende Ereignisse haben kein `event.action`); Container, die
+später bekannt werden, werden an einen laufenden Vorfall nachgereicht.
+Ohne diese Ereignisse zeigt die Geräteakte unter **Überwachung** zum Kopieren
+die Befehle `docker ps -a` und `docker events`. Das Dashboard startet oder
+stoppt nie Container selbst.
+
+## 20. Speicherplatz der Geräte
+
+Die Integration `wazuh-command-monitoring` mit dem Befehl `df -P` meldet
+für jedes Gerät die Belegung aller Speicherbereiche – ein Lauf schreibt ein
+Ereignis je Speicherbereich, bis zu 60 pro Gerät mit Overlay-Zeilen. Das
+Dashboard fragt deshalb pro aktivem Gerät (max. 200, je 200 neueste
+Ereignisse) und zeigt in der Geräteakte unter **Speicherplatz** den neuesten
+Wert je Speicherbereich (Stand: letzte 24 Stunden). Pseudo-Speicher wie
+`tmpfs`, `overlay` und `/run…` wird ausgeblendet; Netzwerk-Speicher
+(`host:/pfad`) steht als eigener Bereich dabei.
+
+Ab 85 % erscheint eine Warnung (nur in der Übersicht), ab 90 % ein Vorfall
+(„mittel“), ab 95 % ein Vorfall („hoch“). Erledigt wird der Vorfall unter
+88 %. Pro Speicherbereich speichert das Dashboard stündliche Werte für
+7 Tage (max. 40 Bereiche pro Gerät) und schätzt daraus „voll in etwa N Tagen“,
+wie auch bei der Wazuh-Platte: erst ab einem Zeitraum von mindestens 24 Stunden
+und nur bei steigender Belegung.
+
+## 21. Eingeschaltet, aber es kommt nichts an
+
+Für jedes eingeschaltete Merkmal eines aktiven Geräts prüft das Dashboard
+alle fünf Minuten, ob Daten da sind. Bei Docker und der Rootkit-Prüfung
+zählen Meldungen der letzten 24 Stunden, bei Bestandserfassung und
+Konfigurationsprüfung der gespeicherte Bestand. Bei der Dateiüberwachung
+genügt eines von beiden, ein ruhiges Gerät löst also keinen Hinweis aus.
+Geräte ohne Docker werden bei Docker übersprungen. Geprüft werden nur Geräte
+in der Gruppe `default`, bei anderen steht „nicht verfügbar“. In der Geräteakte unter **Überwachung** steht je
+Merkmal „liefert Daten“ oder „eingeschaltet, aber es kommt nichts an“, mit
+wahrscheinlichem Grund und dem nächsten Schritt. Das ist ein Hinweis, kein
+Vorfall.
+
+Bei Docker heißt das meist: die Quelle `docker` ist in Wazuh ausgeschaltet
+(dann kannst du sie direkt aus der Geräteakte einschalten) oder das
+Python-Modul `docker` fehlt auf dem Gerät (Befehl `python3 -m pip install docker`
+zum Kopieren, danach den Agenten auf dem Gerät neu starten). Lässt sich eine
+Prüfung nicht lesen, steht „nicht verfügbar“ da – nie „alles gut“.

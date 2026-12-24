@@ -546,8 +546,13 @@ test('new incident types exist everywhere and have en/de texts', () => {
     }
     assert.equal(
         translations.de['wazuh.todo.update_kernel_detail'],
-        'Läuft gerade: {0}. Nicht in Benutzung: {1}.'
+        'Läuft gerade: {0}.'
     );
+    for (const lang of ['de', 'en']) {
+        for (const key of ['wazuh.todo.update_kernel_old', 'wazuh.todo.update_kernel_newer', 'wazuh.todo.update_kernel_other']) {
+            assert.ok(translations[lang][key], `${lang} ${key}`);
+        }
+    }
 });
 
 // ---------- route source ----------

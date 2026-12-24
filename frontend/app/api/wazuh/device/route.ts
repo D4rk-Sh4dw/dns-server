@@ -22,6 +22,20 @@ import {
     loadWazuhDeviceState,
 } from '@/lib/wazuh-device-state';
 import { isOldAgentVersion } from '@/lib/wazuh-explain';
+import { loadWazuhOpsState } from '@/lib/wazuh-ops-state';
+import {
+    fetchDeviceExtensions,
+    fetchDeviceFileHistory,
+    fetchDeviceFiles,
+    fetchDeviceHotfixes,
+    fetchDeviceInterfaces,
+    fetchDeviceProcesses,
+    filterDeviceExtensions,
+    filterDeviceHotfixes,
+    filterDeviceInterfaces,
+    filterDeviceProcesses,
+    paginate,
+} from '@/lib/wazuh-device-extra';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,10 +70,14 @@ export async function GET(request: Request) {
         return NextResponse.json({ error: 'invalid_id' }, { status: 400 });
     }
     const list = params.get('list');
-    if (list !== null && list !== 'software' && list !== 'services') {
+    // 'files' and 'file-history' are POST-only (path stays out of the URL).
+    const EXTRA_LISTS = ['processes', 'interfaces', 'extensions', 'hotfixes'] as const;
+    if (list !== null && list !== 'software' && list !== 'services' && !EXTRA_LISTS.includes(list as (typeof EXTRA_LISTS)[number])) {
         return NextResponse.json({ error: 'invalid_list' }, { status: 400 });
     }
     const query = (params.get('q') ?? '').slice(0, 80);
+    const page = Number(params.get('page') ?? '1');
+    const safePage = Number.isFinite(page) && page >= 1 ? Math.trunc(page) : 1;
 
     let config;
     try {
@@ -114,7 +132,44 @@ export async function GET(request: Request) {
         }
     }
 
+    if (list === 'processes' || list === 'interfaces' || list === 'extensions' || list === 'hotfixes') {
+        if (!/^\d{3,10}$/.test(id)) return NextResponse.json({ error: 'invalid_id' }, { status: 400 });
+        try {
+            if (list === 'hotfixes' && agent.platform !== 'windows') {
+                return NextResponse.json({ agentId: id, list, present: false, incomplete: false, items: [], total: 0, page: 1, pageCount: 1 });
+            }
+            if (list === 'processes') {
+                const result = await fetchDeviceProcesses(search, id);
+                const paged = filterDeviceProcesses(result.processes, query, safePage);
+                return NextResponse.json({ agentId: id, list, present: result.present, incomplete: result.incomplete, ...paged });
+            }
+            if (list === 'interfaces') {
+                const result = await fetchDeviceInterfaces(search, id);
+                const paged = filterDeviceInterfaces(result, query, safePage);
+                return NextResponse.json({ agentId: id, list, present: result.present, incomplete: result.incomplete, ...paged });
+            }
+            if (list === 'extensions') {
+                const result = await fetchDeviceExtensions(search, id);
+                const paged = filterDeviceExtensions(result.extensions, query, safePage);
+                return NextResponse.json({ agentId: id, list, present: result.present, incomplete: result.incomplete, ...paged });
+            }
+            const result = await fetchDeviceHotfixes(search, id);
+            const paged = filterDeviceHotfixes(result.hotfixes, query, safePage);
+            return NextResponse.json({ agentId: id, list, present: result.present, incomplete: result.incomplete, ...paged });
+        } catch (error) {
+            return NextResponse.json({ error: toWazuhCode(error) }, { status: 502 });
+        }
+    }
     const oldAgent = isOldAgentVersion(agent.version);
+    const opsState = await loadWazuhOpsState().catch(() => null);
+    const ops = opsState
+        ? {
+              checkedAt: opsState.opsCheckedAt,
+              diskMounts: opsState.diskLatest[id] ?? [],
+              silentChecks: opsState.silentChecks[id] ?? [],
+              containerLoop: opsState.containerLoops[id] ?? null,
+          }
+        : null;
     const state = await loadWazuhDeviceState().catch(() => emptyWazuhDeviceState());
     const entry = state.agents[id];
     const changes = entry
@@ -128,6 +183,7 @@ export async function GET(request: Request) {
     if (oldAgent) {
         return NextResponse.json({
             agent,
+            ops,
             generatedAt: now,
             noInventory: true,
             system: { present: false, incomplete: false, facts: null },
@@ -228,6 +284,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
         agent,
+        ops,
         generatedAt: now,
         noInventory: !anyPresent,
         system,
@@ -263,4 +320,57 @@ export async function GET(request: Request) {
             logins: settledCode(logins),
         },
     });
+}
+
+
+/** POST only for the file lists: path prefix and file path travel in the body. */
+export async function POST(request: Request) {
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
+    }
+    const input = body as Record<string, unknown>;
+    const id = typeof input.id === 'string' ? input.id : '';
+    const list = input.list;
+    if (!/^\d{1,8}$/.test(id) || (list !== 'files' && list !== 'file-history')) {
+        return NextResponse.json({ error: 'invalid_list' }, { status: 400 });
+    }
+    const page = typeof input.page === 'number' && Number.isFinite(input.page) && input.page >= 1 ? Math.trunc(input.page) : 1;
+
+    let config;
+    try {
+        config = await loadWazuhConfig();
+    } catch {
+        return NextResponse.json({ error: 'invalid_response' }, { status: 500 });
+    }
+    if (!config) return NextResponse.json({ error: 'not_configured' }, { status: 400 });
+
+    let agents;
+    try {
+        agents = await fetchWazuhAgents(config);
+    } catch (error) {
+        return NextResponse.json({ error: toWazuhCode(error) }, { status: 502 });
+    }
+    const agent = agents.find(entry => entry.id === id);
+    if (!agent) return NextResponse.json({ error: 'unknown_agent' }, { status: 404 });
+    if (!/^\d{3,10}$/.test(id)) return NextResponse.json({ error: 'invalid_id' }, { status: 400 });
+
+    const search: DeviceSearch = wazuhIndexerSearch(config);
+    if (list === 'files') {
+        try {
+            const prefix = typeof input.q === 'string' ? input.q.slice(0, 1000) : '';
+            const result = await fetchDeviceFiles(search, id, prefix);
+            return NextResponse.json({ agentId: id, list, present: result.present, incomplete: result.incomplete, ...paginate(result.files, page) });
+        } catch (error) {
+            return NextResponse.json({ error: toWazuhCode(error) }, { status: 502 });
+        }
+    }
+    const path = typeof input.path === 'string' ? input.path.slice(0, 1000) : '';
+    if (!path) return NextResponse.json({ error: 'invalid_path' }, { status: 400 });
+    try {
+        const result = await fetchDeviceFileHistory(search, id, path);
+        return NextResponse.json({ agentId: id, list, present: result.present, incomplete: result.incomplete, ...paginate(result.entries, page) });
+    } catch (error) {
+        return NextResponse.json({ error: toWazuhCode(error) }, { status: 502 });
+    }
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, ChevronDown, Loader2, ShieldOff } from 'lucide-react';
 
 import { Button, Card, Checkbox, Modal, Skeleton, useConfirm, useToast } from '../components/ui';
@@ -22,15 +22,18 @@ import {
 } from './helpers';
 import { relativeTime } from '../security/helpers';
 import GroupsCard from './GroupsCard';
+import { HealthRows } from './HealthCard';
 import KnownNoise from './KnownNoise';
 import TodosCard from './TodosCard';
 import DeviceFile from './device/DeviceFile';
+import type { HealthResponse } from './types';
 
 interface OverviewTabProps {
     overview: WazuhOverview | null;
     loading: boolean;
     error: string | null;
     onReload: () => Promise<void>;
+    onOpenTab?: (tab: 'vulnerabilities' | 'storage') => void;
 }
 
 interface LoadedDetail {
@@ -163,10 +166,12 @@ function PartBadge({
 }
 
 /** Overview: summary, to-dos, groups, known noise and the device list. */
-export default function OverviewTab({ overview, loading, error, onReload }: OverviewTabProps) {
+export default function OverviewTab({ overview, loading, error, onReload, onOpenTab }: OverviewTabProps) {
     const { t } = useTranslation();
     const askConfirm = useConfirm();
     const toast = useToast();
+    const [health, setHealth] = useState<HealthResponse | null>(null);
+    const [healthOpen, setHealthOpen] = useState(false);
     const [details, setDetails] = useState<Record<string, DetailState>>({});
     const [muteBusyKey, setMuteBusyKey] = useState<string | null>(null);
     const [focusKey, setFocusKey] = useState<string | null>(null);
@@ -180,6 +185,23 @@ export default function OverviewTab({ overview, loading, error, onReload }: Over
     const [ignoreChoice, setIgnoreChoice] = useState('');
     const [ignoreSaving, setIgnoreSaving] = useState(false);
     const [ignoreError, setIgnoreError] = useState<string | null>(null);
+
+    // One health fetch for the one-liner in the status card.
+    useEffect(() => {
+        let cancelled = false;
+        void (async () => {
+            try {
+                const res = await fetch('/api/wazuh/health', { cache: 'no-store' });
+                const data = (await res.json().catch(() => null)) as HealthResponse | null;
+                if (!cancelled && res.ok && data) setHealth(data);
+            } catch {
+                // The one-liner simply stays hidden.
+            }
+        })();
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
     const openGroup = useCallback((groupKey: string) => {
         setFocusKey(groupKey);
@@ -469,6 +491,29 @@ export default function OverviewTab({ overview, loading, error, onReload }: Over
                         />
                     </div>
 
+                    {health && (
+                        <div>
+                            <p className="break-words text-sm text-gray-300">
+                                {health.problems.length === 0
+                                    ? t('wazuh.overview.self_ok')
+                                    : t('wazuh.overview.self_problems', [
+                                          health.problems
+                                              .map(problem => t(`wazuh.health.${problem}`))
+                                              .join(', '),
+                                      ])}
+                            </p>
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                aria-expanded={healthOpen}
+                                onClick={() => setHealthOpen(value => !value)}
+                            >
+                                {t('wazuh.overview.self_details')}
+                            </Button>
+                            {healthOpen && <HealthRows health={health} />}
+                        </div>
+                    )}
+
                     <p className="flex items-start gap-2 break-words text-xs text-gray-500">
                         <ShieldOff size={14} className="mt-0.5 flex-shrink-0" />
                         {t('wazuh.overview.block_note')}
@@ -476,7 +521,27 @@ export default function OverviewTab({ overview, loading, error, onReload }: Over
                 </div>
             </Card>
 
-            <TodosCard overview={overview} onOpenGroup={openGroup} />
+            {overview.opsWarnings && overview.opsWarnings.length > 0 && (
+                <Card>
+                    <ul className="space-y-1">
+                        {overview.opsWarnings.slice(0, 20).map((line, index) => (
+                            <li key={`${line.kind}:${line.agentId}:${line.mount ?? index}`} className="flex items-start gap-2 break-words text-xs text-amber-200">
+                                <AlertTriangle size={14} className="mt-0.5 flex-shrink-0" />
+                                {line.kind === 'disk'
+                                    ? t('wazuh.ops.overview_disk_line', [line.agentName, line.mount ?? '', line.usedPercent ?? 0])
+                                    : line.kind === 'container'
+                                      ? t('wazuh.ops.overview_container_line', [line.agentName, line.perHour ?? 0])
+                                      : t('wazuh.ops.overview_silent_line', [
+                                            line.agentName,
+                                            (line.features ?? []).map(feature => t(`wazuh.ops.feature.${feature}`)).join(', '),
+                                        ])}
+                            </li>
+                        ))}
+                    </ul>
+                </Card>
+            )}
+
+            <TodosCard overview={overview} onOpenGroup={openGroup} onOpenTab={onOpenTab} />
 
             <GroupsCard
                 overview={overview}

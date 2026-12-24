@@ -403,6 +403,27 @@ const INCIDENT_WORDINGS: Record<IncidentType, IncidentWording> = {
         },
         label: { de: 'Ausnahmen entfernt', en: 'exceptions removed' },
     },
+    wazuhHealth: {
+        title: {
+            de: 'Wazuh: Zustand prüfen',
+            en: 'Wazuh: check the health',
+        },
+        label: { de: 'Zustand', en: 'health' },
+    },
+    containerLoop: {
+        title: {
+            de: 'Container startet ständig neu',
+            en: 'A container keeps restarting',
+        },
+        label: { de: 'Container startet ständig neu', en: 'container keeps restarting' },
+    },
+    diskSpace: {
+        title: {
+            de: 'Speicherplatz fast voll',
+            en: 'Disk space nearly full',
+        },
+        label: { de: 'Speicherplatz fast voll', en: 'disk space nearly full' },
+    },
 };
 
 const FALLBACK_WORDING: IncidentWording = {

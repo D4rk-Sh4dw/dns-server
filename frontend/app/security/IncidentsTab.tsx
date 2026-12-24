@@ -7,7 +7,9 @@ import {
     Ban,
     Check,
     ChevronDown,
+    Container,
     EyeOff,
+    HardDrive,
     MonitorSmartphone,
     MoreHorizontal,
     RotateCcw,
@@ -56,6 +58,12 @@ interface IncidentsTabProps {
 }
 
 type StatusFilter = 'open' | 'acknowledged' | 'all';
+
+function incidentIcon(type: Incident['type']): React.ReactNode {
+    if (type === 'containerLoop') return <Container size={14} aria-hidden />;
+    if (type === 'diskSpace') return <HardDrive size={14} aria-hidden />;
+    return null;
+}
 
 export default function IncidentsTab({
     overview,
@@ -446,7 +454,8 @@ export default function IncidentsTab({
                                             <Badge variant={severityVariant(incident.severity)}>
                                                 {severityLabel(incident.severity, t)}
                                             </Badge>
-                                            <span className="text-sm font-medium text-white">
+                                            <span className="flex items-center gap-1.5 text-sm font-medium text-white">
+                                                {incidentIcon(incident.type)}
                                                 {incidentTypeLabel(incident.type, t)}
                                             </span>
                                             {incident.status === 'acknowledged' && (
@@ -473,7 +482,15 @@ export default function IncidentsTab({
                                             </p>
                                         )}
                                         <p className="break-words text-xs text-gray-500">
-                                            {incidentHint(incident.type, t)}
+                                            {incidentHint(
+                                                incident.type,
+                                                t,
+                                                incident.type === 'containerLoop' && typeof incident.details.perHour === 'number'
+                                                    ? [incident.details.perHour]
+                                                    : incident.type === 'diskSpace' && typeof incident.details.usedPercent === 'number'
+                                                      ? [incident.details.usedPercent]
+                                                      : undefined
+                                            )}
                                         </p>
                                     </div>
                                     <div className="flex-shrink-0 text-right text-xs text-gray-500">

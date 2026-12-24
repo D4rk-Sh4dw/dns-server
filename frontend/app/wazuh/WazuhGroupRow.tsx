@@ -8,6 +8,7 @@ import { useTranslation } from '@/lib/i18n-context';
 import { findingExplanationKeys } from '@/lib/wazuh-explain';
 import type { WazuhFindingGroup } from '@/lib/wazuh-types';
 import { absoluteTime, relativeTime } from '../security/helpers';
+import FindingContext from './FindingContext';
 import LevelBadge from './LevelBadge';
 
 interface WazuhGroupRowProps {
@@ -20,6 +21,9 @@ interface WazuhGroupRowProps {
     highlighted?: boolean;
     /** Anchor for the to-do "Ansehen" jump. */
     id?: string;
+    /** Group window; the context is loaded only while the row is open. */
+    sinceMs?: number;
+    untilMs?: number;
 }
 
 /** One rule/folder group: plain explanation first, technical part collapsed. */
@@ -31,6 +35,8 @@ export default function WazuhGroupRow({
     muteBusy = false,
     highlighted = false,
     id,
+    sinceMs,
+    untilMs,
 }: WazuhGroupRowProps) {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
@@ -53,11 +59,16 @@ export default function WazuhGroupRow({
                     <div className="flex flex-wrap items-center gap-2">
                         <LevelBadge level={group.level} />
                         <span className="min-w-0 break-words text-sm font-medium text-white">
-                            {primary
-                                ? t(primary.title)
-                                : group.title || t('wazuh.overview.unknown_rule')}
+                            {primary && !primary.known
+                                ? group.title || t('wazuh.overview.unknown_rule')
+                                : primary
+                                  ? t(primary.title)
+                                  : group.title || t('wazuh.overview.unknown_rule')}
                         </span>
                     </div>
+                    {primary && !primary.known && (
+                        <p className="break-words text-xs text-gray-500">{t(primary.title)}</p>
+                    )}
                     <p className="break-words text-xs text-gray-400">
                         <span className="text-gray-300">{device}</span>
                         {' · '}
@@ -164,6 +175,7 @@ export default function WazuhGroupRow({
                     id={panelId}
                     className="mt-2 space-y-1.5 break-words border-t border-gray-900 pt-2 text-xs text-gray-400"
                 >
+                    <FindingContext key={group.key} group={group} sinceMs={sinceMs} untilMs={untilMs} />
                     {explanations.map((explanation, index) => (
                         <p key={`${explanation.title}:${index}`}>
                             {index > 0 && (

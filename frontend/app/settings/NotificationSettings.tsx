@@ -124,6 +124,13 @@ export default function NotificationSettings() {
     const [cleared, setCleared] = useState<ClearState>(EMPTY_CLEARED);
     const [delivery, setDelivery] = useState<DeliveryRecord | null>(null);
     const [pending, setPending] = useState(0);
+    const [weekly, setWeekly] = useState<{ enabled: boolean; weekday: number; hour: number } | null>(null);
+    const [weeklyLastSent, setWeeklyLastSent] = useState<string | null>(null);
+    const [weeklyChannelsActive, setWeeklyChannelsActive] = useState(false);
+    const [weeklySaving, setWeeklySaving] = useState(false);
+    const [weeklyPreviewing, setWeeklyPreviewing] = useState(false);
+    const [weeklySending, setWeeklySending] = useState(false);
+    const [weeklyPreview, setWeeklyPreview] = useState<string | null>(null);
 
     const load = useCallback(async () => {
         const res = await fetch('/api/system/notifications', { cache: 'no-store' });
@@ -144,6 +151,67 @@ export default function NotificationSettings() {
             .catch(() => setConfig(null))
             .finally(() => setLoading(false));
     }, [load]);
+
+    const loadWeekly = useCallback(async () => {
+        const res = await fetch('/api/system/notifications/weekly-report', { cache: 'no-store' });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data) throw new Error('weekly load failed');
+        setWeekly(data.config);
+        setWeeklyLastSent(data.state?.lastSentWeek ?? null);
+        setWeeklyChannelsActive(!!data.channelsActive);
+    }, []);
+
+    useEffect(() => {
+        loadWeekly().catch(() => undefined);
+    }, [loadWeekly]);
+
+    const handleWeeklySave = async () => {
+        if (!weekly) return;
+        setWeeklySaving(true);
+        try {
+            const res = await fetch('/api/system/notifications/weekly-report', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(weekly),
+            });
+            if (!res.ok) throw new Error('save failed');
+            const data = await res.json();
+            setWeekly(data.config);
+            toast.success(t('notifications.weekly_report.saved'));
+        } catch {
+            toast.error(t('notifications.weekly_report.save_failed'));
+        } finally {
+            setWeeklySaving(false);
+        }
+    };
+
+    const handleWeeklyPreview = async () => {
+        setWeeklyPreviewing(true);
+        try {
+            const res = await fetch('/api/system/notifications/weekly-report/preview', { cache: 'no-store' });
+            const data = await res.json().catch(() => null);
+            if (!res.ok || !data) throw new Error('preview failed');
+            setWeeklyPreview(`${data.title}\n${data.message}`);
+        } catch {
+            toast.error(t('notifications.weekly_report.preview_failed'));
+        } finally {
+            setWeeklyPreviewing(false);
+        }
+    };
+
+    const handleWeeklySend = async () => {
+        setWeeklySending(true);
+        try {
+            const res = await fetch('/api/system/notifications/weekly-report/send', { method: 'POST' });
+            if (!res.ok) throw new Error('send failed');
+            toast.success(t('notifications.weekly_report.sent'));
+            await loadWeekly().catch(() => undefined);
+        } catch {
+            toast.error(t('notifications.weekly_report.send_failed'));
+        } finally {
+            setWeeklySending(false);
+        }
+    };
 
     const dirty =
         !!form &&
@@ -555,6 +623,73 @@ export default function NotificationSettings() {
                         )}
                     </div>
                 </section>
+
+                {weekly && (
+                    <section className="space-y-4 rounded-lg border border-gray-800 bg-gray-800/40 p-4">
+                        <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-400">
+                            {t('notifications.weekly_report.title')}
+                        </h3>
+                        <p className="text-sm text-gray-400">{t('notifications.weekly_report.desc')}</p>
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="min-w-0">
+                                <p className="font-medium text-white">{t('notifications.weekly_report.enabled')}</p>
+                                <p className="text-xs text-gray-500">{t('notifications.weekly_report.enabled_desc')}</p>
+                            </div>
+                            <Switch
+                                checked={weekly.enabled}
+                                onCheckedChange={enabled => setWeekly({ ...weekly, enabled })}
+                                ariaLabel={t('notifications.weekly_report.enabled')}
+                            />
+                        </div>
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <Select
+                                label={t('notifications.weekly_report.weekday')}
+                                value={String(weekly.weekday)}
+                                onChange={event => setWeekly({ ...weekly, weekday: Number(event.target.value) })}
+                            >
+                                {[0, 1, 2, 3, 4, 5, 6].map(day => (
+                                    <option key={day} value={day}>
+                                        {t(`notifications.weekly_report.weekday_${day}`)}
+                                    </option>
+                                ))}
+                            </Select>
+                            <Input
+                                label={t('notifications.weekly_report.hour')}
+                                hint={t('notifications.weekly_report.hour_desc')}
+                                type="number"
+                                min={0}
+                                max={23}
+                                value={weekly.hour}
+                                onChange={event => setWeekly({ ...weekly, hour: Number(event.target.value) })}
+                            />
+                        </div>
+                        <p className="text-xs text-gray-500">{t('notifications.weekly_report.timezone')}</p>
+                        <p className="text-xs text-gray-500">
+                            {weeklyLastSent
+                                ? t('notifications.weekly_report.last_sent', [weeklyLastSent])
+                                : t('notifications.weekly_report.never_sent')}
+                        </p>
+                        {!weeklyChannelsActive && (
+                            <p className="text-xs text-yellow-500">{t('notifications.weekly_report.no_channels')}</p>
+                        )}
+                        <div className="flex flex-wrap gap-2">
+                            <Button variant="primary" loading={weeklySaving} onClick={() => void handleWeeklySave()}>
+                                {weeklySaving ? t('notifications.weekly_report.saving') : t('notifications.weekly_report.save')}
+                            </Button>
+                            <Button variant="secondary" loading={weeklyPreviewing} onClick={() => void handleWeeklyPreview()}>
+                                {weeklyPreviewing ? t('notifications.weekly_report.previewing') : t('notifications.weekly_report.preview')}
+                            </Button>
+                            <Button variant="secondary" loading={weeklySending} disabled={!weeklyChannelsActive} onClick={() => void handleWeeklySend()}>
+                                {weeklySending ? t('notifications.weekly_report.sending') : t('notifications.weekly_report.send_now')}
+                            </Button>
+                        </div>
+                        {weeklyPreview && (
+                            <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-gray-800 bg-gray-950 p-3 text-xs text-gray-300">
+                                {weeklyPreview}
+                            </pre>
+                        )}
+                    </section>
+                )}
 
                 <div className="flex justify-end">
                     <Button

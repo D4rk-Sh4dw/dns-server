@@ -39,6 +39,21 @@ export function textArray(value: unknown, max: number): string[] {
     return result;
 }
 
+/**
+ * Cleaned, unique, non-empty texts from a scalar (string or number) or an
+ * array of scalars. Real Wazuh answers carry e.g. host.mac, network.ip and
+ * file.permissions as arrays, sometimes as a single value.
+ */
+export function scalarTextArray(value: unknown, max: number): string[] {
+    const items = Array.isArray(value) ? value : [value];
+    const result: string[] = [];
+    for (const item of items) {
+        const text = keyText(item, max);
+        if (text && !result.includes(text)) result.push(text);
+    }
+    return result;
+}
+
 /** Walks a dotted path through nested objects; never throws. */
 export function readPath(source: unknown, path: string): unknown {
     let current: unknown = source;
@@ -70,6 +85,16 @@ export function numberOrZero(value: unknown): number {
 
 export function isFiniteNumber(value: unknown): value is number {
     return typeof value === 'number' && Number.isFinite(value);
+}
+
+/** Numeric value from a JSON number or a numeric string (OpenSearch _cat returns strings). */
+export function numericValue(value: unknown): number | null {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+    if (typeof value === 'string' && value.trim() !== '') {
+        const parsed = Number(value.trim());
+        return Number.isFinite(parsed) ? parsed : null;
+    }
+    return null;
 }
 
 /**

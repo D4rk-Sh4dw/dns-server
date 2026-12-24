@@ -11,6 +11,7 @@ import type {
     WazuhTodo,
     WazuhVulnerablePackage,
 } from './wazuh-types';
+import { classifyKernelRelease, kernelReleaseFromPackage } from './wazuh-vulnerabilities.ts';
 
 export const MAX_TODOS = 8;
 const MAX_NAMES = 5;
@@ -39,6 +40,8 @@ export interface WazuhTodosInput {
     managerVersion: string | null;
     /** Running kernel per agent id (host.os.kernel); missing = unknown. */
     runningKernels?: Readonly<Record<string, string>>;
+    /** Switched-on features delivering nothing, per agent id. Hint only. */
+    silentFeatures?: Readonly<Record<string, readonly string[]>>;
 }
 
 function worstLevel(levels: readonly WazuhLevel[]): WazuhLevel {
@@ -105,17 +108,29 @@ export function buildWazuhTodos(input: WazuhTodosInput): WazuhTodo[] {
 
         if (kernel.length > 0) {
             const running = input.runningKernels?.[agentId]?.trim() || '';
+            // Same classification as the vulnerability tab: only older
+            // same-flavour releases can go; newer ones wait for a restart
+            // and other flavours need a hand check.
             const unused: string[] = [];
+            const newer: string[] = [];
+            const otherFlavour: string[] = [];
             if (running) {
                 for (const entry of kernel) {
-                    // Only real releases (starting with a digit). Meta
-                    // packages such as linux-image-generic are not kernels.
-                    const match = /^linux-image-(?:unsigned-)?(\d.*)$/i.exec(entry.packageName);
-                    if (!match) continue;
-                    const release = match[1];
-                    if (release !== running && !unused.includes(release)) unused.push(release);
+                    const release = kernelReleaseFromPackage(entry.packageName);
+                    if (!release) continue;
+                    const bucket =
+                        classifyKernelRelease(release, running) === 'old'
+                            ? unused
+                            : classifyKernelRelease(release, running) === 'newer'
+                              ? newer
+                              : classifyKernelRelease(release, running) === 'other_flavour'
+                                ? otherFlavour
+                                : null;
+                    if (bucket && !bucket.includes(release)) bucket.push(release);
                 }
                 unused.sort();
+                newer.sort();
+                otherFlavour.sort();
             }
             todos.push({
                 id: `update_kernel:${agentId}`,
@@ -126,7 +141,12 @@ export function buildWazuhTodos(input: WazuhTodosInput): WazuhTodo[] {
                 count: sumCounts(kernel),
                 names: namesByWorst(kernel),
                 ...(running
-                    ? { runningKernel: running, unusedKernels: unused }
+                    ? {
+                          runningKernel: running,
+                          unusedKernels: unused,
+                          newerKernels: newer,
+                          otherFlavourKernels: otherFlavour,
+                      }
                     : {}),
             });
         }
@@ -210,6 +230,23 @@ export function buildWazuhTodos(input: WazuhTodosInput): WazuhTodo[] {
             count: titles.length,
             names,
         });
+    }
+
+    // ---- silent monitoring (hint only, never an incident) ----
+    if (input.silentFeatures) {
+        for (const [agentId, features] of Object.entries(input.silentFeatures)) {
+            const unique = [...new Set(features.filter(feature => typeof feature === 'string' && feature))].slice(0, MAX_NAMES);
+            if (unique.length === 0) continue;
+            todos.push({
+                id: `silent_monitoring:${agentId}`,
+                kind: 'silent_monitoring',
+                agentId,
+                agentName: nameOf(agentId),
+                level: 'low',
+                count: unique.length,
+                names: unique,
+            });
+        }
     }
 
     // ---- outdated agent on a 5.x manager ----

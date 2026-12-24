@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { audited } from '@/lib/audited';
 import { loadWazuhConfig } from '@/lib/wazuh-config';
 import {
+    fetchWazuhGroupList,
     getWazuhAgentConf,
     putWazuhAgentConf,
     toWazuhCode,
@@ -14,7 +15,8 @@ import {
     validateIgnorePaths,
 } from '@/lib/wazuh-features';
 import { writeWazuhFeatures } from '@/lib/wazuh-feature-service';
-import { loadWazuhState, saveWazuhState } from '@/lib/wazuh-state';
+import { hashForGroup, loadWazuhState, updateWazuhState, withGroupHash } from '@/lib/wazuh-state';
+import { isValidGroupId } from '@/lib/wazuh-devices';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,26 +26,53 @@ function asRecord(value: unknown): Record<string, unknown> | null {
         : null;
 }
 
-/** Current switches plus who owns the remote file. */
-export async function GET() {
+function groupFromQuery(request: Request): string {
+    const group = new URL(request.url).searchParams.get('group') ?? 'default';
+    return group;
+}
+
+/** Current switches plus who owns the remote file, for one group. */
+export async function GET(request: Request) {
+    const group = groupFromQuery(request);
+    if (!isValidGroupId(group)) {
+        return NextResponse.json({ error: 'invalid_group' }, { status: 400 });
+    }
     try {
         const config = await loadWazuhConfig();
         if (!config) return NextResponse.json({ error: 'not_configured' }, { status: 400 });
 
-        const [xml, state] = await Promise.all([getWazuhAgentConf(config), loadWazuhState()]);
-        return NextResponse.json(buildWazuhFeaturesView(xml, state.lastWrittenHash));
+        let groups: string[] = ['default'];
+        try {
+            groups = await fetchWazuhGroupList(config);
+            if (!groups.includes(group)) groups = [...groups, group];
+        } catch {
+            groups = ['default'];
+        }
+        const [xml, state] = await Promise.all([
+            getWazuhAgentConf(config, group),
+            loadWazuhState(),
+        ]);
+        return NextResponse.json({
+            group,
+            groups,
+            ...buildWazuhFeaturesView(xml, hashForGroup(state, group)),
+        });
     } catch (error) {
         return NextResponse.json({ error: toWazuhCode(error) }, { status: 502 });
     }
 }
 
-/** Writes the switches. Foreign content is never overwritten. */
+/** Writes the switches for one group. Foreign content is never overwritten. */
 export const PUT = audited('wazuh.features', async function (request: Request) {
     try {
         const config = await loadWazuhConfig();
         if (!config) return NextResponse.json({ error: 'not_configured' }, { status: 400 });
 
         const body = asRecord(await request.json().catch(() => null));
+        const group = typeof body?.group === 'string' ? body.group : 'default';
+        if (!isValidGroupId(group)) {
+            return NextResponse.json({ error: 'invalid_group' }, { status: 400 });
+        }
         const rawSettings = asRecord(body?.settings);
         if (rawSettings?.ignorePaths !== undefined) {
             const checked = validateIgnorePaths(rawSettings.ignorePaths);
@@ -55,7 +84,7 @@ export const PUT = audited('wazuh.features', async function (request: Request) {
         // document first, so an older tab cannot clear it.
         const fallbackIgnorePaths =
             rawSettings?.ignorePaths === undefined
-                ? parseAgentConf(await getWazuhAgentConf(config)).ignorePaths
+                ? parseAgentConf(await getWazuhAgentConf(config, group)).ignorePaths
                 : undefined;
         const settings = parseWazuhFeatureSettings(rawSettings, fallbackIgnorePaths);
         if (!settings) {
@@ -63,17 +92,19 @@ export const PUT = audited('wazuh.features', async function (request: Request) {
         }
 
         const result = await writeWazuhFeatures(settings, {
-            read: () => getWazuhAgentConf(config),
-            write: xml => putWazuhAgentConf(config, xml),
-            loadHash: async () => (await loadWazuhState()).lastWrittenHash,
-            saveHash: hash => saveWazuhState({ version: 1, lastWrittenHash: hash }),
+            read: () => getWazuhAgentConf(config, group),
+            write: xml => putWazuhAgentConf(config, xml, group),
+            loadHash: async () => hashForGroup(await loadWazuhState(), group),
+            saveHash: async hash => {
+                await updateWazuhState(current => withGroupHash(current, group, hash));
+            },
         });
 
         if (!result.ok) {
             return NextResponse.json({ error: 'foreign_config' }, { status: 409 });
         }
 
-        return NextResponse.json({ owner: 'managed', settings });
+        return NextResponse.json({ owner: 'managed', group, settings });
     } catch (error) {
         console.error('[API] Wazuh features save failed');
         return NextResponse.json({ error: toWazuhCode(error) }, { status: 502 });
