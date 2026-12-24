@@ -27,6 +27,7 @@ export const SIDEBAR_NAV_GROUPS: SidebarNavGroup[] = [
             { href: '/security', labelKey: 'nav.security' },
             { href: '/devices', labelKey: 'nav.devices' },
             { href: '/wazuh', labelKey: 'nav.wazuh' },
+            { href: '/wazuh/search', labelKey: 'nav.wazuh_search' },
             { href: '/exposure', labelKey: 'nav.exposure' },
             { href: '/sensors', labelKey: 'nav.sensors' },
         ],
@@ -74,4 +75,15 @@ export const SIDEBAR_ROUTES: string[] = SIDEBAR_NAV_GROUPS.flatMap(group =>
 export function isNavActive(pathname: string, href: string): boolean {
     if (href === '/') return pathname === '/';
     return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/**
+ * Like `isNavActive`, but only for the longest matching entry: on
+ * `/wazuh/search` only "Funde suchen" is active, not "Geräteschutz".
+ */
+export function isNavActiveExclusive(pathname: string, href: string): boolean {
+    if (!isNavActive(pathname, href)) return false;
+    return !SIDEBAR_ROUTES.some(
+        other => other !== href && other.length > href.length && isNavActive(pathname, other)
+    );
 }

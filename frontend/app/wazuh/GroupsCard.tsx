@@ -82,6 +82,8 @@ export default function GroupsCard({
                             onIgnoreFolder={onIgnoreFolder}
                             muteBusy={muteBusyKey === group.key}
                             highlighted={focusKey === group.key}
+                            sinceMs={overview.generatedAt - 7 * 24 * 60 * 60 * 1000}
+                            untilMs={overview.generatedAt}
                         />
                     ))}
                 </ul>

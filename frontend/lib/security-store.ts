@@ -55,6 +55,9 @@ const INCIDENT_TYPE_NAMES = [
     'wazuhNewPort',
     'wazuhNewUser',
     'wazuhExceptionRemoved',
+    'wazuhHealth',
+    'containerLoop',
+    'diskSpace',
 ] as const satisfies readonly IncidentType[];
 
 const SEVERITIES: readonly Severity[] = ['low', 'medium', 'high'];

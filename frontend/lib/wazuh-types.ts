@@ -27,7 +27,28 @@ export type WazuhErrorCode =
     | 'unsupported_version'
     | 'address_not_in_certificate'
     | 'rate_limited'
-    | 'invalid_response';
+    | 'invalid_response'
+    | 'invalid_agent_id'
+    | 'invalid_group'
+    | 'manager_agent'
+    | 'agent_not_found'
+    | 'group_not_found'
+    | 'group_protected'
+    | 'group_not_empty'
+    | 'not_outdated'
+    | 'name_mismatch'
+    | 'already_member'
+    | 'not_member'
+    | 'group_exists'
+    | 'not_supported'
+    | 'not_verified'
+    | 'invalid_retention'
+    | 'invalid_index'
+    | 'disk_full'
+    | 'locked_source'
+    | 'protected_integration'
+    | 'count_changed'
+    | 'upgrade_unsupported';
 
 export type WazuhAgentStatus = 'active' | 'disconnected' | 'pending' | 'never_connected';
 export type WazuhPlatform = 'windows' | 'linux' | 'macos' | 'other';
@@ -41,6 +62,8 @@ export interface WazuhAgent {
     osName: string;
     version: string;
     lastSeen: number | null;
+    /** Group names from GET /agents (field `group`). */
+    groups: string[];
 }
 
 export const WAZUH_LEVELS = ['critical', 'high', 'medium', 'low', 'info', 'informational'] as const;
@@ -141,6 +164,7 @@ export const WAZUH_TODO_KINDS = [
     'agent_offline',
     'config_checks',
     'update_agent',
+    'silent_monitoring',
 ] as const;
 export type WazuhTodoKind = (typeof WAZUH_TODO_KINDS)[number];
 
@@ -155,8 +179,12 @@ export interface WazuhTodo {
     groupKey?: string;
     /** Running kernel, only for update_kernel when known. */
     runningKernel?: string;
-    /** Installed linux-image releases that are not running, only for update_kernel. */
+    /** Installed releases older than the running one (same flavour), only for update_kernel. */
     unusedKernels?: string[];
+    /** Installed releases newer than the running one, waiting for a restart. */
+    newerKernels?: string[];
+    /** Installed releases of a different flavour; check by hand. */
+    otherFlavourKernels?: string[];
 }
 
 /** The switches of the setup page. They map to one generated agent.conf. */

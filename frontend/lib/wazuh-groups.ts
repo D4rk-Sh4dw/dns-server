@@ -21,7 +21,7 @@ import {
     noiseExclusionQuery,
     type WazuhNoiseContext,
 } from './wazuh-noise.ts';
-import { muteExclusionQuery } from './wazuh-insights-state.ts';
+import { muteExclusionQuery } from './wazuh-mutes.ts';
 import { folderCoversSubfolders } from './wazuh-folder.ts';
 
 export const MAX_GROUPS = 200;

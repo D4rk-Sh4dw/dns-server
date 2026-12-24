@@ -66,6 +66,15 @@ const DETAIL_KEYS: ReadonlySet<string> = new Set([
     'example',
     'lastSeen',
     'hours',
+    'perHour',
+    'mount',
+    'usedPercent',
+    'daysUntilFull',
+    'topContainer',
+    'topCount',
+    'kind',
+    'containersKnown',
+    'containers',
 ]);
 
 export function errorMessage(err: unknown, fallback: string): string {
@@ -245,8 +254,8 @@ export function automationLogReasonKey(code: string | null | undefined): string 
         'security.automation.log_reason_unknown';
 }
 
-export function incidentHint(type: IncidentType, t: Translate): string {
-    return t(`security.incident_type.${type}_hint`);
+export function incidentHint(type: IncidentType, t: Translate, args?: (string | number)[]): string {
+    return t(`security.incident_type.${type}_hint`, args);
 }
 
 /** High first, then the most recent. Keeps a stable order for the list. */

@@ -209,3 +209,22 @@ test('ids stay unique and empty input gives an empty list', () => {
     const ids = todos.map(todo => todo.id);
     assert.equal(new Set(ids).size, ids.length);
 });
+
+test('kernel todo classifies old, newer and other-flavour releases', () => {
+    const todos = buildWazuhTodos(
+        input({
+            runningKernels: { '1': '7.0.0-1020-azure' },
+            vulnerablePackages: [
+                pkg('linux-image-7.0.0-1017-azure', 'high', 1),
+                pkg('linux-image-7.0.0-1030-azure', 'high', 1),
+                pkg('linux-image-6.8.0-155-generic', 'high', 1),
+            ],
+        })
+    );
+    const kernel = todos.find(todo => todo.kind === 'update_kernel');
+    assert.ok(kernel);
+    assert.deepEqual(kernel.unusedKernels, ['7.0.0-1017-azure']);
+    assert.deepEqual(kernel.newerKernels, ['7.0.0-1030-azure']);
+    assert.deepEqual(kernel.otherFlavourKernels, ['6.8.0-155-generic']);
+    assert.equal(kernel.runningKernel, '7.0.0-1020-azure');
+});

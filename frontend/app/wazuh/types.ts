@@ -24,6 +24,19 @@ import type {
     DeviceUser,
 } from '@/lib/wazuh-inventory';
 import type { DeviceChange } from '@/lib/wazuh-device-state';
+import type {
+    DeviceBrowserExtension,
+    DeviceFimFile,
+    DeviceFileHistoryEntry,
+    DeviceInterface,
+    DeviceProcess,
+} from '@/lib/wazuh-device-extra';
+import type { SearchHistogramBucket, WazuhSearchHit } from '@/lib/wazuh-search';
+import type {
+    AcceptedRisk,
+    CompletedVulnerabilityTask,
+    VulnerabilityTask,
+} from '@/lib/wazuh-vulnerabilities';
 
 export type { WazuhFindingGroup, WazuhMute, WazuhNoiseCount, WazuhTodo };
 
@@ -75,6 +88,56 @@ export type {
     DeviceUser,
 } from '@/lib/wazuh-inventory';
 export type { DeviceChange } from '@/lib/wazuh-device-state';
+export type {
+    DeviceBrowserExtension,
+    DeviceFimFile,
+    DeviceFileHistoryEntry,
+    DeviceInterface,
+    DeviceProcess,
+} from '@/lib/wazuh-device-extra';
+export type { SearchHistogramBucket, WazuhSearchHit } from '@/lib/wazuh-search';
+export type { FindingContextResult } from '@/lib/wazuh-finding-context';
+export type { AcceptedRisk, CompletedVulnerabilityTask, VulnerabilityTask } from '@/lib/wazuh-vulnerabilities';
+
+export interface VulnerabilitiesResponse {
+    configured?: boolean;
+    available?: boolean;
+    error?: string;
+    generatedAt: number;
+    total: number;
+    bySeverity: Record<string, number> | null;
+    incomplete: boolean;
+    taskCount: number;
+    tasks: VulnerabilityTask[];
+    page: number;
+    pageSize: number;
+    pageCount: number;
+    accepted: AcceptedRisk[];
+    acceptedTasks?: VulnerabilityTask[];
+    criticalAcceptedTasks?: VulnerabilityTask[];
+    completed: CompletedVulnerabilityTask[];
+}
+
+export interface DevicePagedListResponse {
+    agentId: string;
+    list: 'processes' | 'interfaces' | 'extensions' | 'hotfixes' | 'files' | 'file-history';
+    present: boolean;
+    incomplete: boolean;
+    items: DeviceProcess[] | DeviceInterface[] | DeviceBrowserExtension[] | string[] | DeviceFimFile[] | DeviceFileHistoryEntry[];
+    total: number;
+    page: number;
+    pageCount: number;
+    dockerCount?: number;
+}
+
+export interface SearchResponse {
+    hits: WazuhSearchHit[];
+    total: number;
+    totalCapped: boolean;
+    nextSearchAfter: [number, string] | null;
+    histogram: SearchHistogramBucket[];
+    histogramError: boolean;
+}
 
 export interface WazuhPart {
     ok: boolean;
@@ -93,8 +156,19 @@ export interface OverviewAgent extends WazuhAgent {
     highVulnerabilities: number;
 }
 
+export interface OpsWarningLine {
+    kind: 'disk' | 'container' | 'silent';
+    agentId: string;
+    agentName: string;
+    mount?: string;
+    usedPercent?: number;
+    perHour?: number;
+    features?: string[];
+}
+
 export interface WazuhOverview {
     generatedAt: number;
+    opsWarnings?: OpsWarningLine[];
     manager: WazuhPart;
     indexer: WazuhPart;
     agents: OverviewAgent[];
@@ -129,6 +203,79 @@ export interface FeaturesResponse {
     owner: WazuhConfigOwner;
     settings: WazuhFeatureSettings;
     saved: boolean;
+    group: string;
+    groups: string[];
+}
+
+export interface DeviceRow extends WazuhAgent {
+    outdated: boolean;
+    groups: string[];
+}
+
+export interface DevicesResponse {
+    agents: DeviceRow[];
+    total: number;
+    limit: number;
+    offset: number;
+    groups: string[];
+    groupsError: boolean;
+    outdatedError: boolean;
+    outdatedCount: number;
+}
+
+export interface HealthResponse {
+    generatedAt: number;
+    manager: { state: string; detail: string };
+    indexer: { state: string; detail: string };
+    disk: { usedBytes: number | null; totalBytes: number | null; usedPercent: number | null; state: string };
+    growth: { available: boolean; bytesPerDay: number | null; daysUntilFull: number | null };
+    rules: {
+        state: string;
+        status: string | null;
+        localOffset: number | null;
+        remoteOffset: number | null;
+        updatedAt: number | null;
+        pendingSyncPhases: number | null;
+    };
+    lastEventByAgent: Record<string, number>;
+    quietAgents: string[];
+    problems: string[];
+}
+
+export interface IntegrationRow {
+    id: string;
+    title: string;
+    category: string;
+    enabled: boolean;
+}
+
+export interface SourcesResponse {
+    integrations: IntegrationRow[];
+    suggested: string[];
+    query: string;
+}
+
+export interface StorageResponse {
+    families: Array<{ family: string; indices: number; storeBytes: number }>;
+    totalBytes: number;
+    old: { indices: Array<{ name: string; storeBytes: number; docs: number | null; date: string }>; totalBytes: number };
+    findingsStreams: string[];
+    disk: { usedBytes: number | null; totalBytes: number | null; usedPercent: number | null; state: string };
+    retention: {
+        enabled: boolean;
+        days: number;
+        lastRunAt: number | null;
+        lastPreviewCount: number | null;
+        lastPreviewAt: number | null;
+        lastPreviewDays: number | null;
+        lastPreviewCutoffMs: number | null;
+        queue: string[];
+        queueCutoffMs: number | null;
+        currentTaskId: string | null;
+        currentStream: string | null;
+        lastError: string | null;
+        runErrors: Array<{ stream: string; error: string }>;
+    };
 }
 
 export interface AgentDetailResponse {
@@ -150,8 +297,37 @@ export interface DeviceSectionMeta {
     incomplete: boolean;
 }
 
+export interface DeviceDiskMountRow {
+    agentId: string;
+    device: string;
+    mount: string;
+    kind: 'local' | 'network';
+    totalBytes: number;
+    usedBytes: number;
+    freeBytes: number;
+    usedPercent: number;
+    at: number;
+    daysUntilFull: number | null;
+}
+
+export interface DeviceSilentCheckRow {
+    feature: 'docker' | 'fileIntegrity' | 'inventory' | 'rootkit' | 'configCheck';
+    status: 'delivering' | 'silent' | 'unknown' | 'off' | 'not_applicable';
+    reason: 'none' | 'no_data' | 'no_state' | 'source_off' | 'source_unknown' | 'python_module_missing' | 'check_unavailable';
+    dockerIntegrationId: string | null;
+    checkedAt: number;
+}
+
+export interface DeviceOps {
+    checkedAt: number | null;
+    diskMounts: DeviceDiskMountRow[];
+    silentChecks: DeviceSilentCheckRow[];
+    containerLoop: { active: boolean; peakPerHour: number; since: number | null } | null;
+}
+
 export interface DeviceResponse {
     agent: WazuhAgent;
+    ops: DeviceOps | null;
     generatedAt: number;
     noInventory: boolean;
     system: DeviceSectionMeta & { facts: DeviceSystemFacts | null };

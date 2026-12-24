@@ -29,6 +29,8 @@ export function OverviewStatusCard({ input, loading }: { input: OverviewStatusIn
         if (id === 'mediumIncidents') return count === 1 ? t('dashboard.status_open_medium_incidents_one') : t('dashboard.status_open_medium_incidents', [format(count ?? 0)]);
         if (id === 'devices') return count === 1 ? t('dashboard.status_new_devices_one') : t('dashboard.status_new_devices', [format(count ?? 0)]);
         if (id === 'wazuhDevices') return count === 1 ? t('dashboard.status_wazuh_devices_one') : t('dashboard.status_wazuh_devices', [format(count ?? 0)]);
+        if (id === 'wazuhHealth' && kind === 'problem') return t('dashboard.status_wazuh_health_down');
+        if (id === 'wazuhHealth') return t('dashboard.status_wazuh_health');
         if (id === 'wazuh' && kind === 'problem') return t('dashboard.status_wazuh_down');
         if (id === 'wazuh') return t('dashboard.status_wazuh');
         if (id === 'technitium') return kind === 'problem' ? t('dashboard.status_technitium_down') : t('dashboard.status_technitium');
@@ -116,6 +118,7 @@ export function OverviewStatusCard({ input, loading }: { input: OverviewStatusIn
                             incidents: t('security.tab_incidents'),
                             mediumIncidents: t('security.tab_incidents'),
                             wazuhDevices: t('nav.wazuh'),
+                            wazuhHealth: t('nav.wazuh'),
                             devices: t('nav.devices'),
                             wazuh: t('nav.wazuh'),
                         };

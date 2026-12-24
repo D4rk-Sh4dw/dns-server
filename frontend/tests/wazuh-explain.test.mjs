@@ -361,6 +361,7 @@ test('every to-do kind and noise kind has its plain texts in both languages', ()
         'agent_offline',
         'check_finding',
         'config_checks',
+        'silent_monitoring',
         'update_agent',
         'update_kernel',
         'update_packages',
@@ -382,6 +383,7 @@ test('every to-do kind and noise kind has its plain texts in both languages', ()
     assert.equal(todoHowKey('update_kernel'), 'wazuh.todo.update_kernel_how');
     assert.equal(todoHowKey('config_checks'), 'wazuh.todo.config_checks_how');
     assert.equal(todoHowKey('update_agent'), 'wazuh.todo.update_agent_how');
+    assert.equal(todoHowKey('silent_monitoring'), 'wazuh.todo.silent_monitoring_how');
     assert.equal(todoHowKey('update_packages'), null);
     assert.equal(todoHowKey('agent_offline'), null);
     assert.equal(todoHowKey('check_finding'), null);

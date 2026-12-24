@@ -28,7 +28,10 @@ export type IncidentType =
     | 'wazuhOffline'
     | 'wazuhNewPort'
     | 'wazuhNewUser'
-    | 'wazuhExceptionRemoved';
+    | 'wazuhExceptionRemoved'
+    | 'wazuhHealth'
+    | 'containerLoop'
+    | 'diskSpace';
 
 export type Detector =
     | 'malware'

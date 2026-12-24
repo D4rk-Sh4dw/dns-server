@@ -37,6 +37,11 @@ function todoSentence(todo: WazuhTodo, t: Translate): string {
         }
         case 'update_agent':
             return t(todoTitleKey(todo.kind), [todo.agentName, todo.names[0] ?? '']);
+        case 'silent_monitoring':
+            return t(todoTitleKey(todo.kind), [
+                todo.agentName,
+                todo.names.map(name => t(`wazuh.ops.feature.${name}`, [])).join(', ') || todo.names[0] || '',
+            ]);
         default:
             return t(todoTitleKey(todo.kind));
     }
@@ -45,10 +50,12 @@ function todoSentence(todo: WazuhTodo, t: Translate): string {
 interface TodosCardProps {
     overview: WazuhOverview;
     onOpenGroup: (groupKey: string) => void;
+    /** Program to-dos jump to the tab that holds their list. */
+    onOpenTab?: (tab: 'vulnerabilities' | 'storage') => void;
 }
 
 /** "What you should do": the short list from the overview, most urgent first. */
-export default function TodosCard({ overview, onOpenGroup }: TodosCardProps) {
+export default function TodosCard({ overview, onOpenGroup, onOpenTab }: TodosCardProps) {
     const { t } = useTranslation();
     const dataComplete =
         overview.manager.ok && overview.indexer.configured && overview.indexer.ok;
@@ -80,12 +87,32 @@ export default function TodosCard({ overview, onOpenGroup }: TodosCardProps) {
                                         {todoSentence(todo, t)}
                                     </p>
                                     {todo.kind === 'update_kernel' && todo.runningKernel && (
-                                        <p className="break-words text-xs text-gray-400">
-                                            {t('wazuh.todo.update_kernel_detail', [
-                                                todo.runningKernel,
-                                                (todo.unusedKernels ?? []).join(', ') || '—',
-                                            ])}
-                                        </p>
+                                        <>
+                                            <p className="break-words text-xs text-gray-400">
+                                                {t('wazuh.todo.update_kernel_detail', [todo.runningKernel])}
+                                            </p>
+                                            {(todo.unusedKernels ?? []).length > 0 && (
+                                                <p className="break-words text-xs text-gray-400">
+                                                    {t('wazuh.todo.update_kernel_old', [
+                                                        (todo.unusedKernels ?? []).join(', '),
+                                                    ])}
+                                                </p>
+                                            )}
+                                            {(todo.newerKernels ?? []).length > 0 && (
+                                                <p className="break-words text-xs text-gray-400">
+                                                    {t('wazuh.todo.update_kernel_newer', [
+                                                        (todo.newerKernels ?? []).join(', '),
+                                                    ])}
+                                                </p>
+                                            )}
+                                            {(todo.otherFlavourKernels ?? []).length > 0 && (
+                                                <p className="break-words text-xs text-gray-400">
+                                                    {t('wazuh.todo.update_kernel_other', [
+                                                        (todo.otherFlavourKernels ?? []).join(', '),
+                                                    ])}
+                                                </p>
+                                            )}
+                                        </>
                                     )}
                                     {howKey && (
                                         <p className="break-words text-xs text-gray-400">
@@ -106,6 +133,17 @@ export default function TodosCard({ overview, onOpenGroup }: TodosCardProps) {
                                         {t('wazuh.todo.view')}
                                     </Button>
                                 )}
+                                {(todo.kind === 'update_kernel' || todo.kind === 'update_packages') &&
+                                    onOpenTab && (
+                                        <Button
+                                            variant="secondary"
+                                            size="sm"
+                                            icon={<ArrowRight size={14} />}
+                                            onClick={() => onOpenTab('vulnerabilities')}
+                                        >
+                                            {t('wazuh.todo.view')}
+                                        </Button>
+                                    )}
                             </li>
                         );
                     })}

@@ -27,6 +27,9 @@ export const INCIDENT_TYPES = [
     'wazuhNewPort', // a new network port opened on a Wazuh agent
     'wazuhNewUser', // a new login-capable user (or a new admin) on a Wazuh agent
     'wazuhExceptionRemoved', // safety watch removed dashboard exceptions in Wazuh
+    'wazuhHealth', // Wazuh health problem in two rounds in a row
+    'containerLoop', // a container restarts again and again (many new veth cards)
+    'diskSpace', // a device mount point is nearly full (df -P)
 ] as const;
 export type IncidentType = (typeof INCIDENT_TYPES)[number];
 

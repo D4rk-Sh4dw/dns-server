@@ -48,9 +48,55 @@ import {
     type WazuhNoiseContext,
 } from './wazuh-noise.ts';
 import { fetchWazuhGroups, type WazuhGroupsOptions, type WazuhGroupsResult } from './wazuh-groups.ts';
+import {
+    parseVulnerabilityHits,
+    type VulnerabilityRecord,
+} from './wazuh-vulnerabilities.ts';
 import { fetchRunningKernels, type DeviceSearch } from './wazuh-inventory.ts';
 import { buildWazuhTodos } from './wazuh-todos.ts';
-import { muteExclusionQuery } from './wazuh-insights-state.ts';
+import { muteExclusionQuery } from './wazuh-mutes.ts';
+import {
+    isValidAgentId,
+    isValidGroupId,
+    isManagerAgent,
+    parseGroupList,
+    parseOutdatedAgents,
+    parseUpgradeTaskId,
+} from './wazuh-devices.ts';
+import {
+    activeAgents,
+    diskState,
+    evaluateHealth,
+    parseAllocation,
+    parseClusterHealthcheck,
+    parseClusterStatus,
+    parseCtiConsumers,
+    parseIndexerHealth,
+    parseLastEventTimes,
+    type WazuhHealthReport,
+} from './wazuh-health.ts';
+import {
+    buildIntegrationUpdate,
+    filterIntegrations,
+    isLockedIntegrationTitle,
+    isProtectedIntegrationTitle,
+    parseIntegrations,
+    type WazuhIntegration,
+} from './wazuh-sources.ts';
+import {
+    buildDeleteByQueryBody,
+    DELETE_BY_QUERY_PARAMS,
+    isFindingsStream,
+    isOldIndex,
+    isValidDeleteByQueryTaskId,
+    listOldIndices,
+    parseCatIndices,
+    parseDataStreams,
+    parseDeleteByQueryTaskId,
+    parseDeleteByQueryTaskStatus,
+    type DeleteByQueryTaskStatus,
+    summarizeFamilies,
+} from './wazuh-storage.ts';
 
 const REQUEST_TIMEOUT_MS = 15000;
 const MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
@@ -402,7 +448,7 @@ function invalidateToken(config: WazuhConfig): void {
 
 async function managerRequest(
     config: WazuhConfig,
-    method: 'GET' | 'POST' | 'PUT',
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     path: string,
     options: { body?: string; contentType?: string } = {}
 ): Promise<HttpResult> {
@@ -434,14 +480,14 @@ async function managerRequest(
     }
 
     if (response.status < 200 || response.status >= 300) {
-        throw new WazuhError(codeFromStatus(response.status, response.body));
+        throw new WazuhError(codeFromStatus(response.status, response.body), response.status);
     }
     return response;
 }
 
 async function managerJson(
     config: WazuhConfig,
-    method: 'GET' | 'POST' | 'PUT',
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     path: string,
     options: { body?: string; contentType?: string } = {}
 ): Promise<unknown> {
@@ -449,7 +495,7 @@ async function managerJson(
     const parsed = parseJson(response.body);
     const data = asRecord(parsed);
     if (data && typeof data.error === 'number' && data.error !== 0) {
-        throw new WazuhError(codeFromStatus(200, response.body));
+        throw new WazuhError(codeFromStatus(200, response.body), response.status);
     }
     return parsed;
 }
@@ -510,6 +556,7 @@ export function parseAgentsResponse(raw: unknown): WazuhAgent[] {
             osName,
             version: cleanText(row.version, 60),
             lastSeen: parseTime(row.lastKeepAlive),
+            groups: textArray(row.group, 128),
         });
     }
     return agents;
@@ -525,7 +572,7 @@ export async function fetchWazuhAgents(config: WazuhConfig): Promise<WazuhAgent[
         const parsed = await managerJson(
             config,
             'GET',
-            `/agents?limit=${AGENT_PAGE_SIZE}&offset=${offset}&select=id,name,ip,status,os.name,os.version,os.platform,os.type,version,lastKeepAlive`
+            `/agents?limit=${AGENT_PAGE_SIZE}&offset=${offset}&select=id,name,ip,status,os.name,os.version,os.platform,os.type,version,lastKeepAlive,group`
         );
         const page = parseAgentsResponse(parsed);
         const data = asRecord(asRecord(parsed)?.data);
@@ -591,12 +638,16 @@ export async function createWazuhEnrollmentToken(
     };
 }
 
-/** Raw content of the default group's agent.conf. */
-export async function getWazuhAgentConf(config: WazuhConfig): Promise<string> {
+/** Raw content of a group's agent.conf. */
+export async function getWazuhAgentConf(
+    config: WazuhConfig,
+    group: string = 'default'
+): Promise<string> {
+    if (!isValidGroupId(group)) throw new WazuhError('invalid_group');
     const response = await managerRequest(
         config,
         'GET',
-        '/groups/default/files/agent.conf?raw=true'
+        `/groups/${encodeURIComponent(group)}/files/agent.conf?raw=true`
     );
     const body = response.body;
     if (body.trim().startsWith('<')) return body;
@@ -620,18 +671,144 @@ export async function getWazuhAgentConf(config: WazuhConfig): Promise<string> {
     return body;
 }
 
-/** Replaces the default group's agent.conf. The body is fixed XML. */
-export async function putWazuhAgentConf(config: WazuhConfig, xml: string): Promise<void> {
-    const response = await managerRequest(config, 'PUT', '/groups/default/configuration', {
-        body: xml,
-        contentType: 'application/xml',
-    });
+/** Replaces a group's agent.conf. The body is fixed XML. */
+export async function putWazuhAgentConf(
+    config: WazuhConfig,
+    xml: string,
+    group: string = 'default'
+): Promise<void> {
+    if (!isValidGroupId(group)) throw new WazuhError('invalid_group');
+    const response = await managerRequest(
+        config,
+        'PUT',
+        `/groups/${encodeURIComponent(group)}/configuration`,
+        {
+            body: xml,
+            contentType: 'application/xml',
+        }
+    );
 
     if (!response.body.trim()) return;
     const parsed = asRecord(parseJson(response.body));
     if (parsed && typeof parsed.error === 'number' && parsed.error !== 0) {
         throw new WazuhError(codeFromStatus(200, response.body));
     }
+}
+
+// ==================== devices and groups ====================
+
+function requireAgentId(id: string): void {
+    if (!isValidAgentId(id) || isManagerAgent(id)) {
+        throw new WazuhError(isManagerAgent(id) ? 'manager_agent' : 'invalid_agent_id');
+    }
+}
+
+function requireGroupId(group: string): void {
+    if (!isValidGroupId(group)) throw new WazuhError('invalid_group');
+}
+
+export async function fetchWazuhOutdatedIds(config: WazuhConfig): Promise<string[]> {
+    return parseOutdatedAgents(
+        await managerJson(config, 'GET', '/agents/outdated?limit=5000&offset=0')
+    );
+}
+
+export async function restartWazuhAgent(config: WazuhConfig, agentId: string): Promise<void> {
+    requireAgentId(agentId);
+    await managerJson(config, 'PUT', `/agents/${encodeURIComponent(agentId)}/restart`);
+}
+
+export async function upgradeWazuhAgent(
+    config: WazuhConfig,
+    agentId: string
+): Promise<string | null> {
+    requireAgentId(agentId);
+    const parsed = await managerJson(
+        config,
+        'PUT',
+        `/agents/upgrade?agents_list=${encodeURIComponent(agentId)}`
+    );
+    return parseUpgradeTaskId(parsed);
+}
+
+export async function deleteWazuhAgent(config: WazuhConfig, agentId: string): Promise<void> {
+    requireAgentId(agentId);
+    const params = new URLSearchParams({
+        agents_list: agentId,
+        status: 'all',
+        older_than: '0s',
+        purge: 'true',
+    });
+    await managerJson(config, 'DELETE', `/agents?${params.toString()}`);
+}
+
+export async function fetchWazuhGroupList(config: WazuhConfig): Promise<string[]> {
+    const groups: string[] = [];
+    let offset = 0;
+    while (offset < 500) {
+        const parsed = await managerJson(config, 'GET', `/groups?limit=100&offset=${offset}`);
+        const page = parseGroupList(parsed);
+        for (const group of page) if (!groups.includes(group)) groups.push(group);
+        const data = asRecord(asRecord(parsed)?.data);
+        const rawItems = Array.isArray(data?.affected_items) ? data.affected_items.length : 0;
+        if (rawItems === 0) break;
+        offset += rawItems;
+        const total =
+            typeof data?.total_affected_items === 'number' ? data.total_affected_items : null;
+        if (total !== null && offset >= total) break;
+    }
+    return groups;
+}
+
+export async function createWazuhGroup(config: WazuhConfig, group: string): Promise<void> {
+    requireGroupId(group);
+    await managerJson(config, 'POST', '/groups', {
+        body: JSON.stringify({ group_id: group }),
+        contentType: 'application/json',
+    });
+}
+
+export async function deleteWazuhGroup(config: WazuhConfig, group: string): Promise<void> {
+    requireGroupId(group);
+    if (group === 'default') throw new WazuhError('group_protected');
+    await managerJson(
+        config,
+        'DELETE',
+        `/groups?groups_list=${encodeURIComponent(group)}`
+    );
+}
+
+export async function addWazuhAgentToGroup(
+    config: WazuhConfig,
+    agentId: string,
+    group: string
+): Promise<void> {
+    requireAgentId(agentId);
+    requireGroupId(group);
+    await managerJson(
+        config,
+        'PUT',
+        `/agents/${encodeURIComponent(agentId)}/group/${encodeURIComponent(group)}`
+    );
+}
+
+export async function removeWazuhAgentFromGroup(
+    config: WazuhConfig,
+    agentId: string,
+    group: string
+): Promise<void> {
+    requireAgentId(agentId);
+    requireGroupId(group);
+    await managerJson(
+        config,
+        'DELETE',
+        `/agents/${encodeURIComponent(agentId)}/group/${encodeURIComponent(group)}`
+    );
+}
+
+/** Agent ids that belong to a group, from the `group` field of GET /agents. */
+export function agentIdsInGroup(agents: readonly WazuhAgent[], group: string): string[] {
+    return agents.filter(agent => agent.groups.includes(group)).map(agent => agent.id);
 }
 
 // ==================== indexer ====================
@@ -705,7 +882,7 @@ const EVENTS_INDEX = 'wazuh-events-v5*';
 /** One indexer request outside _search (content manager). */
 async function indexerRequest(
     config: WazuhConfig,
-    method: 'GET' | 'POST' | 'DELETE',
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     path: string,
     body?: unknown
 ): Promise<HttpResult> {
@@ -1317,6 +1494,193 @@ export async function fetchWazuhVulnerabilityCounts(
     );
 }
 
+export interface VulnerabilityRecordsResult {
+    records: VulnerabilityRecord[];
+    /** Real total from the first page's hits.total, never a page length. */
+    total: number;
+    present: boolean;
+    incomplete: boolean;
+}
+
+const VULNERABILITY_PAGE_SIZE = 5000;
+const VULNERABILITY_MAX_RECORDS = 20000;
+const VULNERABILITY_CACHE_MS = 5 * 60 * 1000;
+
+interface VulnerabilityRecordsCacheEntry {
+    key: string;
+    at: number;
+    data: VulnerabilityRecordsResult;
+}
+let vulnerabilityRecordsCache: VulnerabilityRecordsCacheEntry | null = null;
+let vulnerabilityRecordsInflight: { key: string; promise: Promise<VulnerabilityRecordsResult> } | null = null;
+
+function vulnerabilityRecordsKey(config: WazuhConfig, agentId: string | null): string {
+    return `${config.indexerUrl}\u0000${config.indexerUser}\u0000${agentId ?? 'all'}`;
+}
+
+export function buildVulnerabilityHitsQuery(
+    agentId: string | null,
+    searchAfter: unknown[] | null
+): Record<string, unknown> {
+    return {
+        size: VULNERABILITY_PAGE_SIZE,
+        track_total_hits: true,
+        _source: [
+            '@timestamp',
+            'wazuh.agent.id',
+            'wazuh.agent.name',
+            'vulnerability.id',
+            'vulnerability.severity',
+            'vulnerability.under_evaluation',
+            'vulnerability.score.base',
+            'vulnerability.score.version',
+            'vulnerability.scanner.condition',
+            'vulnerability.detected_at',
+            'vulnerability.published_at',
+            'package.name',
+            'package.version',
+            'host.os.kernel',
+        ],
+        sort: [
+            { '@timestamp': { order: 'asc', unmapped_type: 'date' } },
+            { _id: { order: 'asc', unmapped_type: 'keyword' } },
+        ],
+        query: {
+            bool: {
+                filter: [...agentFilter(agentId)],
+            },
+        },
+        ...(searchAfter ? { search_after: searchAfter } : {}),
+    };
+}
+
+/**
+ * All vulnerability documents, paged with search_after. The result is
+ * incomplete when a page is timed out / has failed shards or the cap hits.
+ */
+async function fetchVulnerabilityRecordsUncached(
+    config: WazuhConfig,
+    agentId: string | null = null
+): Promise<VulnerabilityRecordsResult> {
+    if (agentId !== null && !/^\d{3,10}$/.test(agentId)) {
+        throw new WazuhError('invalid_agent_id');
+    }
+    const records: VulnerabilityRecord[] = [];
+    let total = 0;
+    let present = true;
+    let incomplete = false;
+    let searchAfter: unknown[] | null = null;
+
+    for (;;) {
+        const raw = await indexerSearch(
+            config,
+            VULNERABILITIES_INDEX,
+            buildVulnerabilityHitsQuery(agentId, searchAfter)
+        );
+        const root = asRecord(raw);
+        const shards = asRecord(root?._shards);
+        if (typeof shards?.total === 'number' && shards.total === 0) present = false;
+        if (root?.timed_out === true || (typeof shards?.failed === 'number' && shards.failed > 0)) {
+            incomplete = true;
+        }
+        if (total === 0) total = hitTotal(raw);
+        const documents = Array.isArray(asRecord(root?.hits)?.hits)
+            ? (asRecord(root?.hits)?.hits as unknown[])
+            : [];
+        records.push(...parseVulnerabilityHits(raw));
+        if (documents.length === 0 || records.length >= VULNERABILITY_MAX_RECORDS) {
+            if (records.length >= VULNERABILITY_MAX_RECORDS && total > records.length) {
+                incomplete = true;
+            }
+            break;
+        }
+        const last = asRecord(documents[documents.length - 1]);
+        const sort = Array.isArray(last?.sort) ? last.sort : null;
+        if (!sort || sort.length === 0) break;
+        searchAfter = sort;
+    }
+    return { records, total, present, incomplete };
+}
+
+/**
+ * Cached for 5 minutes per agent filter, in memory. Concurrent requests for
+ * the same filter share one running fetch; failures are never cached.
+ */
+export async function fetchVulnerabilityRecords(
+    config: WazuhConfig,
+    agentId: string | null = null,
+    now: number = Date.now()
+): Promise<VulnerabilityRecordsResult> {
+    const key = vulnerabilityRecordsKey(config, agentId);
+    if (
+        vulnerabilityRecordsCache &&
+        vulnerabilityRecordsCache.key === key &&
+        now - vulnerabilityRecordsCache.at < VULNERABILITY_CACHE_MS
+    ) {
+        return vulnerabilityRecordsCache.data;
+    }
+    if (vulnerabilityRecordsInflight && vulnerabilityRecordsInflight.key === key) {
+        return vulnerabilityRecordsInflight.promise;
+    }
+    const promise = fetchVulnerabilityRecordsUncached(config, agentId)
+        .then(data => {
+            vulnerabilityRecordsCache = { key, at: now, data };
+            return data;
+        })
+        .finally(() => {
+            if (vulnerabilityRecordsInflight?.key === key) vulnerabilityRecordsInflight = null;
+        });
+    vulnerabilityRecordsInflight = { key, promise };
+    return promise;
+}
+
+export interface VulnerabilityTotals {
+    total: number;
+    /** Counts per severity text as stored ("critical", "-", ...). */
+    bySeverity: Record<string, number>;
+    present: boolean;
+    incomplete: boolean;
+}
+
+/** Real totals from a terms aggregation, not from a fetched page. */
+export function parseVulnerabilityTotals(raw: unknown): VulnerabilityTotals {
+    const root = asRecord(raw);
+    const aggregation = asRecord(asRecord(root?.aggregations)?.by_severity);
+    const meta = readIndexMeta(root, aggregation);
+    const bySeverity: Record<string, number> = {};
+    const buckets = Array.isArray(aggregation?.buckets) ? aggregation.buckets : [];
+    for (const item of buckets) {
+        const bucket = asRecord(item);
+        const key = keyText(bucket?.key, 20);
+        if (!key) continue;
+        bySeverity[key] = numberOrZero(bucket?.doc_count);
+    }
+    return { total: hitTotal(raw), bySeverity, ...meta };
+}
+
+export async function fetchVulnerabilityTotals(
+    config: WazuhConfig,
+    agentId: string | null = null
+): Promise<VulnerabilityTotals> {
+    if (agentId !== null && !/^\d{3,10}$/.test(agentId)) {
+        throw new WazuhError('invalid_agent_id');
+    }
+    const raw = await indexerSearch(config, VULNERABILITIES_INDEX, {
+        size: 0,
+        track_total_hits: true,
+        query: {
+            bool: {
+                filter: [...agentFilter(agentId)],
+                must_not: [{ term: { 'vulnerability.under_evaluation': true } }],
+            },
+        },
+        aggs: {
+            by_severity: { terms: { field: 'vulnerability.severity', size: 20 } },
+        },
+    });
+    return parseVulnerabilityTotals(raw);
+}
+
 // ==================== inventory packages (evidence of monitoring) ====================
 
 export function parseInventoryAgents(raw: unknown): WazuhInventoryData {
@@ -1484,6 +1848,320 @@ export async function fetchWazuhFindingGroups(
     options: WazuhGroupsOptions
 ): Promise<WazuhGroupsResult> {
     return fetchWazuhGroups(body => indexerSearch(config, FINDINGS_INDEX, body), options);
+}
+
+// ==================== health ====================
+
+async function indexerJson(
+    config: WazuhConfig,
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+    path: string,
+    body?: unknown
+): Promise<unknown> {
+    const response = await indexerRequest(config, method, path, body);
+    if (response.status < 200 || response.status >= 300) {
+        throw new WazuhError(codeFromStatus(response.status, response.body), response.status);
+    }
+    return parseJson(response.body);
+}
+
+async function tryHealthPart<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
+    try {
+        return await fn();
+    } catch {
+        return fallback;
+    }
+}
+
+/**
+ * Fetches every health part independently: one failing part becomes
+ * 'unknown' and never breaks the others. `samples` are the stored hourly
+ * disk sizes used for the growth estimate.
+ */
+export async function fetchWazuhHealth(
+    config: WazuhConfig,
+    now: number = Date.now(),
+    agents: readonly WazuhAgent[] = [],
+    samples: readonly import('./wazuh-health.ts').HealthSample[] = []
+): Promise<WazuhHealthReport> {
+    const manager = await tryHealthPart(async () => {
+        const [status, healthcheck] = await Promise.all([
+            managerJson(config, 'GET', '/cluster/status'),
+            managerJson(config, 'GET', '/cluster/healthcheck'),
+        ]);
+        const a = parseClusterStatus(status);
+        const b = parseClusterHealthcheck(healthcheck);
+        if (a.state === 'problem' || b.state === 'problem') return { state: 'problem' as const, detail: 'unhealthy' };
+        if (a.state === 'unknown' || b.state === 'unknown') return { state: 'unknown' as const, detail: 'no_answer' };
+        return { state: 'ok' as const, detail: 'reachable' };
+    }, { state: 'unknown' as const, detail: 'no_answer' });
+
+    const indexer = await tryHealthPart(async () => parseIndexerHealth(await indexerJson(config, 'GET', '/_cluster/health')), {
+        state: 'unknown' as const,
+        detail: 'no_answer',
+    });
+
+    const allocation = await tryHealthPart(async () => parseAllocation(await indexerJson(config, 'GET', '/_cat/allocation?format=json&bytes=b')), {
+        usedBytes: null,
+        totalBytes: null,
+        usedPercent: null,
+    });
+
+    const rules = await tryHealthPart(
+        async () =>
+            parseCtiConsumers(
+                await indexerSearch(config, '.wazuh-cti-consumers', { size: 10, query: { match_all: {} } })
+            ),
+        { status: null, localOffset: null, remoteOffset: null, updatedAt: null, pendingSyncPhases: null }
+    );
+
+    let lastEventByAgent: Record<string, number> = {};
+    let lastEventByAgentKnown = true;
+    const active = activeAgents(agents);
+    if (active.length > 0) {
+        const found = await tryHealthPart(
+            async () => {
+                const raw = await indexerSearch(config, EVENTS_INDEX, {
+                    size: 0,
+                    query: {
+                        bool: {
+                            filter: [
+                                { range: { '@timestamp': { gte: now - 7 * 24 * 60 * 60 * 1000 } } },
+                            ],
+                        },
+                    },
+                    aggs: {
+                        by_agent: {
+                            terms: { field: 'wazuh.agent.id', size: 5000 },
+                            aggs: { latest: { max: { field: '@timestamp' } } },
+                        },
+                    },
+                });
+                return parseLastEventTimes(raw);
+            },
+            null as Record<string, number> | null
+        );
+        if (found === null) {
+            lastEventByAgentKnown = false;
+        } else {
+            lastEventByAgent = found;
+        }
+    }
+
+    return evaluateHealth({
+        manager,
+        indexer,
+        disk: allocation,
+        rules,
+        samples,
+        lastEventByAgent,
+        lastEventByAgentKnown,
+        agents,
+        now,
+    });
+}
+
+// ==================== log sources (integrations) ====================
+
+const INTEGRATIONS_INDEX = 'wazuh-threatintel-integrations';
+
+/**
+ * All integrations of `space.name = standard` (size 500), searched in
+ * memory. No wildcard query ever reaches the indexer.
+ */
+export async function fetchWazuhIntegrations(
+    config: WazuhConfig,
+    query: string = ''
+): Promise<WazuhIntegration[]> {
+    const parsed = parseIntegrations(
+        await indexerSearch(config, INTEGRATIONS_INDEX, {
+            size: 500,
+            query: { bool: { filter: [{ term: { 'space.name': 'standard' } }] } },
+        })
+    );
+    return filterIntegrations(parsed, query);
+}
+
+async function fetchWazuhIntegrationDoc(config: WazuhConfig, id: string): Promise<unknown | null> {
+    const raw = await indexerSearch(config, INTEGRATIONS_INDEX, {
+        size: 1,
+        query: {
+            bool: {
+                filter: [{ term: { 'space.name': 'standard' } }, { term: { 'document.id': id } }],
+            },
+        },
+    });
+    const hits = asRecord(asRecord(raw)?.hits);
+    const documents = Array.isArray(hits?.hits) ? hits.hits : [];
+    return asRecord(asRecord(documents[0])?._source) ?? null;
+}
+
+function integrationDocTitle(stored: unknown): string {
+    return cleanText(asRecord(asRecord(asRecord(stored)?.document)?.metadata)?.title, 200);
+}
+
+/**
+ * Toggles one integration by uuid and verifies by re-reading. The lock and
+ * the protected warning are decided against the re-read title, not the
+ * client-supplied id. A 400 from the content manager becomes
+ * `not_supported`.
+ */
+export async function setWazuhIntegrationEnabled(
+    config: WazuhConfig,
+    id: string,
+    enabled: boolean,
+    options: {
+        attempts?: number;
+        delayMs?: number;
+        sleep?: (ms: number) => Promise<void>;
+        confirmProtected?: boolean;
+    } = {}
+): Promise<'verified' | 'pending'> {
+    const stored = await fetchWazuhIntegrationDoc(config, id);
+    if (!stored) throw new WazuhError('invalid_response');
+    const title = integrationDocTitle(stored);
+    if (!title) throw new WazuhError('invalid_response');
+    if (isLockedIntegrationTitle(title)) throw new WazuhError('locked_source');
+    if (!enabled && isProtectedIntegrationTitle(title) && options.confirmProtected !== true) {
+        throw new WazuhError('protected_integration');
+    }
+    const body = buildIntegrationUpdate(stored, enabled);
+    if (!body) throw new WazuhError('invalid_response');
+
+    const response = await indexerRequest(
+        config,
+        'PUT',
+        `/_plugins/_content_manager/integrations/${encodeURIComponent(id)}`,
+        body
+    );
+    if (response.status === 400) throw new WazuhError('not_supported', 400);
+    if (response.status < 200 || response.status >= 300) {
+        throw new WazuhError(codeFromStatus(response.status, response.body), response.status);
+    }
+
+    // Poll at most 20 s (first check immediately, then every 5 s). The PUT
+    // already landed; if verification has not caught up, report 'pending'
+    // instead of blocking the request for a minute.
+    const attempts = Math.max(1, options.attempts ?? 5);
+    const delayMs = options.delayMs ?? 5000;
+    const sleep = options.sleep ?? ((ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)));
+    for (let attempt = 0; attempt < attempts; attempt++) {
+        if (attempt > 0) await sleep(delayMs);
+        try {
+            const current = await fetchWazuhIntegrationDoc(config, id);
+            if (current && asRecord(asRecord(current)?.document)?.enabled === enabled) return 'verified';
+        } catch {
+            // Keep polling; an unclear read is not proof of failure.
+        }
+    }
+    return 'pending';
+}
+
+// ==================== storage ====================
+
+export interface WazuhStorageData {
+    families: ReturnType<typeof summarizeFamilies>;
+    totalBytes: number;
+    old: { indices: ReturnType<typeof listOldIndices>['indices']; totalBytes: number };
+    findingsStreams: string[];
+    disk: ReturnType<typeof parseAllocation> & { state: ReturnType<typeof diskState> };
+}
+
+/** Findings data streams from GET /_data_stream (there is no bare `wazuh-findings-v5`). */
+export async function fetchWazuhFindingsStreams(config: WazuhConfig): Promise<string[]> {
+    return parseDataStreams(await indexerJson(config, 'GET', '/_data_stream'));
+}
+
+export async function fetchWazuhStorage(config: WazuhConfig): Promise<WazuhStorageData> {
+    const [indicesRaw, allocationRaw] = await Promise.all([
+        indexerJson(config, 'GET', '/_cat/indices?format=json&bytes=b&h=index,store.size,docs.count'),
+        indexerJson(config, 'GET', '/_cat/allocation?format=json&bytes=b'),
+    ]);
+    const rows = parseCatIndices(indicesRaw);
+    const allocation = parseAllocation(allocationRaw);
+    const findingsStreams = await fetchWazuhFindingsStreams(config).catch(() => [] as string[]);
+    return {
+        families: summarizeFamilies(rows),
+        totalBytes: rows.reduce((sum, row) => sum + row.storeBytes, 0),
+        old: listOldIndices(rows),
+        findingsStreams,
+        disk: { ...allocation, state: diskState(allocation) },
+    };
+}
+
+/** Deletes one exact index name (never a wildcard). */
+export async function deleteWazuhIndex(config: WazuhConfig, name: string): Promise<void> {
+    if (!isOldIndex(name)) throw new WazuhError('invalid_index');
+    const response = await indexerRequest(config, 'DELETE', `/${encodeURIComponent(name)}`);
+    if (response.status < 200 || response.status >= 300) {
+        throw new WazuhError(codeFromStatus(response.status, response.body), response.status);
+    }
+}
+
+export async function countFindingsOlderThan(config: WazuhConfig, cutoffMs: number): Promise<number> {
+    if (!Number.isFinite(cutoffMs) || cutoffMs <= 0) throw new WazuhError('invalid_response');
+    const raw = await indexerSearch(config, FINDINGS_INDEX, {
+        size: 0,
+        track_total_hits: true,
+        query: { range: { '@timestamp': { lt: cutoffMs, format: 'epoch_millis' } } },
+    });
+    return hitTotal(raw);
+}
+
+/**
+ * One delete_by_query run on one findings data stream, at the given
+ * absolute cutoff. Returns the async task id, or null when the answer
+ * carries none (the caller treats that as `start_failed`, never as done).
+ */
+export async function deleteFindingsOlderThan(
+    config: WazuhConfig,
+    stream: string,
+    cutoffMs: number
+): Promise<string | null> {
+    if (!isFindingsStream(stream)) throw new WazuhError('invalid_index');
+    if (!Number.isFinite(cutoffMs) || cutoffMs <= 0) throw new WazuhError('invalid_response');
+    const response = await indexerRequest(
+        config,
+        'POST',
+        `/${stream}/_delete_by_query?${DELETE_BY_QUERY_PARAMS}`,
+        buildDeleteByQueryBody(cutoffMs)
+    );
+    if (response.status < 200 || response.status >= 300) {
+        throw new WazuhError(codeFromStatus(response.status, response.body), response.status);
+    }
+    return parseDeleteByQueryTaskId(response.body);
+}
+
+/** Status of a running delete_by_query task, for the five-minute round. */
+export async function fetchDeleteByQueryTask(
+    config: WazuhConfig,
+    taskId: string
+): Promise<DeleteByQueryTaskStatus> {
+    if (!isValidDeleteByQueryTaskId(taskId)) throw new WazuhError('invalid_response');
+    try {
+        return parseDeleteByQueryTaskStatus(
+            await indexerJson(config, 'GET', `/_tasks/${encodeURIComponent(taskId)}`)
+        );
+    } catch (error) {
+        // 404: the task is gone (e.g. indexer restart). That is a known
+        // state, unlike every other read error, which keeps waiting.
+        if (error instanceof WazuhError && error.status === 404) return 'lost';
+        throw error;
+    }
+}
+
+/** Cancels a running delete_by_query task (turning retention off). */
+export async function cancelDeleteByQueryTask(config: WazuhConfig, taskId: string): Promise<void> {
+    if (!isValidDeleteByQueryTaskId(taskId)) throw new WazuhError('invalid_response');
+    const response = await indexerRequest(
+        config,
+        'POST',
+        `/_tasks/${encodeURIComponent(taskId)}/_cancel`,
+        {}
+    );
+    if (response.status < 200 || response.status >= 300) {
+        throw new WazuhError(codeFromStatus(response.status, response.body), response.status);
+    }
 }
 
 // ==================== shared light calculation ====================
@@ -1878,6 +2556,8 @@ export function resetWazuhCaches(): void {
     cachedToken = null;
     overviewCache = null;
     overviewInflight = null;
+    vulnerabilityRecordsCache = null;
+    vulnerabilityRecordsInflight = null;
 }
 
 export interface WazuhAgentDetail {
