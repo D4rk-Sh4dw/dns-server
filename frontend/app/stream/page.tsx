@@ -233,7 +233,7 @@ export default function StreamPage() {
             </div>
 
             {/* Filters */}
-            <div className="flex items-center gap-2 px-4 py-2 border-b border-gray-800 bg-gray-950/50">
+            <div className="flex min-w-0 flex-wrap items-center gap-2 px-4 py-2 border-b border-gray-800 bg-gray-950/50">
                 <Filter size={14} className="text-gray-500" />
                 <button
                     onClick={() => setFilterBlocked(!filterBlocked)}
@@ -248,14 +248,14 @@ export default function StreamPage() {
                     value={filterClient}
                     onChange={e => setFilterClient(e.target.value)}
                     placeholder="Client IP..."
-                    className="bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white w-32 focus:outline-none focus:border-blue-500"
+                    className="min-w-0 flex-1 bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white sm:w-32 sm:flex-none focus:outline-none focus:border-blue-500"
                 />
                 <input
                     type="text"
                     value={filterDomain}
                     onChange={e => setFilterDomain(e.target.value)}
                     placeholder="Domain..."
-                    className="bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white w-40 focus:outline-none focus:border-blue-500"
+                    className="min-w-0 flex-1 bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white sm:w-40 sm:flex-none focus:outline-none focus:border-blue-500"
                 />
                 {(filterBlocked || filterClient || filterDomain) && (
                     <button
@@ -277,7 +277,7 @@ export default function StreamPage() {
             <div
                 ref={scrollRef}
                 onScroll={handleScroll}
-                className="overflow-y-auto"
+                className="overflow-x-auto overflow-y-auto"
             >
                 <table className="w-full text-sm">
                     <thead className="sticky top-0 bg-gray-950 z-10">

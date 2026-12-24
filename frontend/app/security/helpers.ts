@@ -54,6 +54,11 @@ const DETAIL_KEYS: ReadonlySet<string> = new Set([
     'day',
     'agent',
     'agentId',
+    'transport',
+    'process',
+    'user',
+    'admin',
+    'count',
     'level',
     'ruleId',
     'folder',
@@ -143,6 +148,7 @@ export function relativeTime(ms: number | null, t: Translate): string {
     const hours = Math.floor(minutes / 60);
     if (hours < 24) return t('security.time.hours_ago', [hours]);
     const days = Math.floor(hours / 24);
+    if (days === 1) return t('security.time.days_ago_one');
     if (days < 30) return t('security.time.days_ago', [days]);
     return new Date(ms).toLocaleDateString();
 }

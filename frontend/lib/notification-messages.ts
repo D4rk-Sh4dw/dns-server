@@ -388,6 +388,14 @@ const INCIDENT_WORDINGS: Record<IncidentType, IncidentWording> = {
         },
         label: { de: 'Gerät meldet sich nicht mehr', en: 'agent silent' },
     },
+    wazuhNewPort: {
+        title: { de: 'Wazuh: neuer offener Port', en: 'Wazuh: new open port' },
+        label: { de: 'neuer offener Port', en: 'new open port' },
+    },
+    wazuhNewUser: {
+        title: { de: 'Wazuh: neuer Benutzer', en: 'Wazuh: new user' },
+        label: { de: 'neuer Benutzer', en: 'new user' },
+    },
 };
 
 const FALLBACK_WORDING: IncidentWording = {

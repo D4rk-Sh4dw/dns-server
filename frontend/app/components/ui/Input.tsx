@@ -36,7 +36,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
                 aria-invalid={error ? true : undefined}
                 aria-describedby={describedBy}
                 className={cn(
-                    'w-full rounded-lg border bg-gray-900 px-3 py-2 text-sm text-white placeholder-gray-500 transition-colors focus:outline-none disabled:cursor-not-allowed disabled:opacity-60',
+                    'w-full h-10 rounded-lg border bg-gray-900 px-3 py-2 text-sm text-white placeholder-gray-500 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-60',
                     error
                         ? 'border-red-600 focus:border-red-500'
                         : 'border-gray-800 focus:border-blue-500',
@@ -49,7 +49,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
                     {error}
                 </p>
             ) : hint ? (
-                <p id={hintId} className="mt-1 text-xs text-gray-500">
+                <p id={hintId} className="mt-1 text-xs text-gray-400">
                     {hint}
                 </p>
             ) : null}

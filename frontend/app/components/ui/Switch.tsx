@@ -45,7 +45,7 @@ export default function Switch({
                 disabled={disabled}
                 onClick={() => onCheckedChange(!checked)}
                 className={cn(
-                    'relative inline-flex h-5 w-9 flex-shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-gray-950 disabled:cursor-not-allowed disabled:opacity-50',
+                    'relative inline-flex h-5 w-9 flex-shrink-0 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-950 disabled:cursor-not-allowed disabled:opacity-50',
                     checked ? activeClassName : 'bg-gray-700',
                     className
                 )}

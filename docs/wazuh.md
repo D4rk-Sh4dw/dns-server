@@ -231,6 +231,39 @@ Gerät gilt nach 24 Stunden ohne Meldung als schweigend. Diese Vorfälle
 erscheinen nur, wenn der Sicherheitsmonitor eingeschaltet ist. Das Dashboard
 blockiert dabei nichts.
 
+## Geräteakte
+
+Wenn du ein Gerät in der Übersicht öffnest, siehst du eine Geräteakte mit
+fünf Registerkarten: Überblick, Offene Ports, Anmeldungen, Benutzer,
+Programme & Dienste und Sicherheit. Die Sicherheit-Karte zeigt die bisherigen
+Details: Funde, Programme mit Sicherheitslücken und nicht bestandene
+Sicherheitseinstellungen. Die anderen Karten zeigen in einfacher Sprache, was
+auf dem Gerät läuft: welche Ports offen sind, wer sich angemeldet hat, welche
+Benutzerkonten es gibt, welche Programme und Dienste installiert sind und wie
+das System aussieht.
+
+Die erste Erfassung eines Geräts ist eine Lernphase von 24 Stunden: Das
+Dashboard merkt sich alles, meldet aber noch keine Änderungen und keine
+Vorfälle. Erst danach werden Unterschiede zur letzten Erfassung als
+Änderung gespeichert, zum Beispiel ein geöffneter oder geschlossener Port,
+ein neuer oder entfernter Benutzer, ein neues oder aktualisiertes Programm
+oder ein fehlerhafter Dienst. Fehlen Daten für einen Bereich oder ist die
+Antwort unvollständig, wird dieser Bereich komplett übersprungen: Aus
+fehlenden Daten wird nie eine Änderung.
+
+Nur zwei Änderungen werden als Sicherheitsvorfall gemeldet: ein wirklich
+neuer Port, der aus dem Netzwerk erreichbar ist (temporäre Ports zählen
+nicht, ein Port, der nur kurz zu war und wieder aufgetaucht ist, wird nur
+als Änderung gezeigt), und ein neuer Benutzer, mit dem man sich anmelden
+kann – als hoch, wenn er gleich Admin ist oder ein vorhandenes Konto Admin
+wird. Mehr als 20 neue Ports in einer Runde werden zu einem einzigen
+Vorfall mit der Anzahl zusammengefasst. Programme und Dienste erzeugen
+nie Vorfälle.
+
+Das Dashboard blockiert dabei nichts und schreibt nichts nach Wazuh. Es
+liest nur und speichert die letzte Erfassung, damit es Änderungen erkennen
+kann.
+
 ## 7. Benutzer und Rechte
 
 Der offizielle API-Benutzer `wazuh` ist ein Superuser, und der Indexer-Benutzer

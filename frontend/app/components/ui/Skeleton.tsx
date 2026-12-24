@@ -6,7 +6,7 @@ export interface SkeletonProps {
 
 /** Animated grey block used as a loading placeholder. */
 export function Skeleton({ className }: SkeletonProps) {
-    return <div className={cn('animate-pulse rounded bg-gray-800', className)} />;
+    return <div className={cn('animate-pulse rounded-md bg-gray-700', className)} />;
 }
 
 export interface SkeletonRowsProps {
@@ -22,7 +22,7 @@ export function SkeletonRows({ rows = 5, cols }: SkeletonRowsProps) {
     return (
         <>
             {Array.from({ length: rows }).map((_, rowIndex) => (
-                <tr key={rowIndex} className="border-t border-gray-900">
+                <tr key={rowIndex} className="border-t border-gray-700">
                     {Array.from({ length: cols }).map((__, columnIndex) => (
                         <td key={columnIndex} className="px-4 py-4">
                             <Skeleton

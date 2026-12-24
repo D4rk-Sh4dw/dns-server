@@ -36,6 +36,8 @@ export interface WazuhTodosInput {
     failedChecks: readonly WazuhFailedCheck[];
     /** Manager API version, e.g. "5.0.0"; null when unknown. */
     managerVersion: string | null;
+    /** Running kernel per agent id (host.os.kernel); missing = unknown. */
+    runningKernels?: Readonly<Record<string, string>>;
 }
 
 function worstLevel(levels: readonly WazuhLevel[]): WazuhLevel {
@@ -101,6 +103,19 @@ export function buildWazuhTodos(input: WazuhTodosInput): WazuhTodo[] {
         const other = packages.filter(entry => !KERNEL_PACKAGE.test(entry.packageName));
 
         if (kernel.length > 0) {
+            const running = input.runningKernels?.[agentId]?.trim() || '';
+            const unused: string[] = [];
+            if (running) {
+                for (const entry of kernel) {
+                    // Only real releases (starting with a digit). Meta
+                    // packages such as linux-image-generic are not kernels.
+                    const match = /^linux-image-(?:unsigned-)?(\d.*)$/i.exec(entry.packageName);
+                    if (!match) continue;
+                    const release = match[1];
+                    if (release !== running && !unused.includes(release)) unused.push(release);
+                }
+                unused.sort();
+            }
             todos.push({
                 id: `update_kernel:${agentId}`,
                 kind: 'update_kernel',
@@ -109,6 +124,9 @@ export function buildWazuhTodos(input: WazuhTodosInput): WazuhTodo[] {
                 level: worstLevel(kernel.map(entry => entry.worst)),
                 count: sumCounts(kernel),
                 names: namesByWorst(kernel),
+                ...(running
+                    ? { runningKernel: running, unusedKernels: unused }
+                    : {}),
             });
         }
         if (other.length > 0) {

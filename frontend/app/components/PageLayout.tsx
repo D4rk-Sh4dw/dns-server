@@ -19,18 +19,20 @@ interface PageLayoutProps {
  */
 export default function PageLayout({ children, header, flush, noHeaderBorder }: PageLayoutProps) {
     return (
-        <div className="flex flex-col h-full bg-black min-h-0">
+        <div className="flex h-full min-h-0 w-full max-w-full flex-col bg-gray-950">
             {header && (
                 <div
-                    className={`flex-shrink-0 sticky top-0 z-20 bg-gray-950 ${
+                    className={`sticky top-0 z-20 flex-shrink-0 bg-gray-900 ${
                         noHeaderBorder ? '' : 'border-b border-gray-800'
                     }`}
                 >
                     {header}
                 </div>
             )}
-            <div className={`flex-1 min-h-0 overflow-y-auto ${flush ? '' : 'p-4 md:p-8'}`}>
-                {children}
+            <div className={`min-h-0 min-w-0 flex-1 overflow-y-auto ${flush ? '' : 'px-4 py-4 md:px-8 md:py-8'}`}>
+                <div className={flush ? 'min-w-0 w-full' : 'mx-auto w-full min-w-0 max-w-[1600px]'}>
+                    {children}
+                </div>
             </div>
         </div>
     );
@@ -55,7 +57,7 @@ interface PageHeaderProps {
  */
 export function PageHeader({ icon, title, subtitle, actions, dense, wrapSubtitle = false, wrapTitle = false }: PageHeaderProps) {
     return (
-        <div className={`flex items-center justify-between gap-4 ${wrapTitle ? 'flex-wrap' : ''} ${dense ? 'px-6 py-3' : 'px-4 md:px-6 py-4'}`}>
+        <div className={`flex flex-wrap items-center justify-between gap-4 ${dense ? 'px-4 py-3 md:px-6' : 'px-4 py-4 md:px-6'}`}>
             <div className="flex items-center gap-3 min-w-0">
                 {icon && <div className="flex-shrink-0 text-blue-400">{icon}</div>}
                 <div className="min-w-0">

@@ -147,6 +147,10 @@ export interface WazuhTodo {
     count: number;
     names: string[];
     groupKey?: string;
+    /** Running kernel, only for update_kernel when known. */
+    runningKernel?: string;
+    /** Installed linux-image releases that are not running, only for update_kernel. */
+    unusedKernels?: string[];
 }
 
 /** The switches of the setup page. They map to one generated agent.conf. */

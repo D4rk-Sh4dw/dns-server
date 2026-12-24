@@ -24,6 +24,8 @@ export const INCIDENT_TYPES = [
     'uploadSpike', // a device sent unusually many bytes through the firewall
     'wazuhFinding', // an important, not-yet-normal finding group from Wazuh
     'wazuhOffline', // a Wazuh agent has not reported for more than a day
+    'wazuhNewPort', // a new network port opened on a Wazuh agent
+    'wazuhNewUser', // a new login-capable user (or a new admin) on a Wazuh agent
 ] as const;
 export type IncidentType = (typeof INCIDENT_TYPES)[number];
 

@@ -22,8 +22,8 @@ const VARIANT_CLASSES: Record<BadgeVariant, string> = {
 };
 
 const SIZE_CLASSES: Record<BadgeSize, string> = {
-    sm: 'px-2 py-0.5 text-xs',
-    md: 'px-2.5 py-1 text-xs',
+    sm: 'h-6 px-2 py-0.5 text-xs',
+    md: 'h-7 px-2.5 py-1 text-xs',
 };
 
 /** Small inline status pill. */
@@ -32,7 +32,7 @@ export default function Badge({ children, variant = 'neutral', size = 'sm', clas
         <span
             title={title}
             className={cn(
-                'inline-flex items-center gap-1 whitespace-nowrap rounded font-medium',
+                'inline-flex items-center gap-1 whitespace-nowrap rounded-lg font-medium',
                 VARIANT_CLASSES[variant],
                 SIZE_CLASSES[size],
                 className
