@@ -483,6 +483,24 @@ function newestDigest(rows: readonly unknown[]): string | null {
 }
 
 /**
+ * Rows newer than the stored digest. A null digest means "first run" and
+ * yields nothing; a rotated log (digest gone) yields at most the first
+ * MAX_FIREWALL_ROWS rows. Throws for a non-array response, as the caller
+ * expects.
+ */
+export function newFirewallRows(response: unknown, digest: string | null): unknown[] {
+    if (!Array.isArray(response)) throw new Error('invalid_firewall_response');
+    if (digest === null) return [];
+
+    const index = response.findIndex(row => {
+        const record = asRecord(row);
+        return readDigest(record?.__digest__) === digest;
+    });
+
+    return index === -1 ? response.slice(0, MAX_FIREWALL_ROWS) : response.slice(0, index);
+}
+
+/**
  * Turns firewall log rows into `dnsDirect` findings (53/853 straight to an
  * external resolver). The digest is a cursor: every row newer than the stored
  * digest is new. A rotated log (digest gone) processes at most the first 5000
@@ -504,14 +522,7 @@ export function detectFirewallFindings({
         return { findings: [], digest: nextDigest };
     }
 
-    const index = rows.findIndex(row => {
-        const record = asRecord(row);
-        return readDigest(record?.__digest__) === digest;
-    });
-
-    const candidates = index === -1
-        ? rows.slice(0, MAX_FIREWALL_ROWS)
-        : rows.slice(0, index);
+    const candidates = newFirewallRows(response, digest);
 
     const ignored = new Set(ignoredIps.map(ip => ip.trim()).filter(Boolean));
 

@@ -1113,6 +1113,48 @@ export type TranslationKeys =
     | 'nav.exposure'
     | 'security.tab_blocks'
     | 'security.tab_automation'
+    | 'security.tab_port_scans'
+    | 'security.audit.action.portScan.config'
+    | 'security.port_scans.dry_run_banner'
+    | 'security.port_scans.monitor_off'
+    | 'security.port_scans.source_unconfigured'
+    | 'security.port_scans.source_error'
+    | 'security.port_scans.config_disabled'
+    | 'security.port_scans.settings_title'
+    | 'security.port_scans.enabled'
+    | 'security.port_scans.enabled_hint'
+    | 'security.port_scans.min_ports'
+    | 'security.port_scans.min_ports_hint'
+    | 'security.port_scans.window_minutes'
+    | 'security.port_scans.window_minutes_hint'
+    | 'security.port_scans.exceptions'
+    | 'security.port_scans.exceptions_hint'
+    | 'security.port_scans.save'
+    | 'security.port_scans.saved'
+    | 'security.port_scans.save_failed'
+    | 'security.port_scans.load_failed'
+    | 'security.port_scans.counts_title'
+    | 'security.port_scans.count_hour'
+    | 'security.port_scans.count_day'
+    | 'security.port_scans.col_address'
+    | 'security.port_scans.col_status'
+    | 'security.port_scans.col_ports'
+    | 'security.port_scans.col_first_seen'
+    | 'security.port_scans.col_last_seen'
+    | 'security.port_scans.empty'
+    | 'security.port_scans.status_wouldBlock'
+    | 'security.port_scans.status_limit'
+    | 'security.port_scans.status_protected'
+    | 'security.port_scans.reason_exception'
+    | 'security.port_scans.reason_ignored'
+    | 'security.port_scans.reason_admin'
+    | 'security.port_scans.reason_admins_unavailable'
+    | 'security.port_scans.error_invalid_config'
+    | 'security.port_scans.error_invalid_enabled'
+    | 'security.port_scans.error_invalid_min_ports'
+    | 'security.port_scans.error_invalid_window'
+    | 'security.port_scans.error_invalid_exceptions'
+    | 'security.port_scans.error_unknown_field'
     | 'wazuh.response.block_ip'
     | 'wazuh.response.lock_user'
     | 'wazuh.response.duration'
@@ -2967,6 +3009,55 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.tab_new_domains': 'New domains',
         'security.tab_blocks': 'Blocks',
         'security.tab_automation': 'Automation',
+        'security.tab_port_scans': 'Port scans',
+        'security.audit.action.portScan.config': 'Port scan settings',
+        'security.port_scans.dry_run_banner':
+            'Trial run only: this tab only records which addresses would be blocked. Nothing is ever blocked, and no incidents or notifications are created.',
+        'security.port_scans.monitor_off':
+            'The security monitor is off, so no new firewall log data is collected.',
+        'security.port_scans.source_unconfigured':
+            'OPNsense is not connected, or the "opnsenseFirewall" detector is off. No firewall log data is available.',
+        'security.port_scans.source_error':
+            'The firewall log could not be read. Check the OPNsense connection.',
+        'security.port_scans.config_disabled':
+            'Port scan detection is off. Turn it on to collect new data.',
+        'security.port_scans.settings_title': 'Settings',
+        'security.port_scans.enabled': 'Port scan detection',
+        'security.port_scans.enabled_hint': 'Collects new data from the firewall log.',
+        'security.port_scans.min_ports': 'Minimum ports',
+        'security.port_scans.min_ports_hint': 'Distinct ports in the window (5 to 100).',
+        'security.port_scans.window_minutes': 'Window in minutes',
+        'security.port_scans.window_minutes_hint': 'Time window for counting ports (1 to 60).',
+        'security.port_scans.exceptions': 'Exceptions',
+        'security.port_scans.exceptions_hint':
+            'One IPv4 address or network (CIDR) per line. These addresses are never counted as would-block.',
+        'security.port_scans.save': 'Save settings',
+        'security.port_scans.saved': 'Port scan settings saved.',
+        'security.port_scans.save_failed': 'The settings could not be saved.',
+        'security.port_scans.load_failed': 'Port scan data could not be loaded.',
+        'security.port_scans.counts_title': 'Would-block decisions',
+        'security.port_scans.count_hour': '{0} of {1} in the last hour',
+        'security.port_scans.count_day': '{0} of {1} in the last 24 hours',
+        'security.port_scans.col_address': 'Address',
+        'security.port_scans.col_status': 'Status',
+        'security.port_scans.col_ports': 'Ports',
+        'security.port_scans.col_first_seen': 'First seen',
+        'security.port_scans.col_last_seen': 'Last seen',
+        'security.port_scans.empty': 'No port scans found yet.',
+        'security.port_scans.status_wouldBlock': 'Would block',
+        'security.port_scans.status_limit': 'Limit reached',
+        'security.port_scans.status_protected': 'Protected',
+        'security.port_scans.reason_exception': 'Exception',
+        'security.port_scans.reason_ignored': 'Ignored address',
+        'security.port_scans.reason_admin': 'Admin address',
+        'security.port_scans.reason_admins_unavailable': 'Admin addresses unavailable',
+        'security.port_scans.error_invalid_config': 'The settings are invalid.',
+        'security.port_scans.error_invalid_enabled': 'The switch is invalid.',
+        'security.port_scans.error_invalid_min_ports': 'Enter a number of ports from 5 to 100.',
+        'security.port_scans.error_invalid_window': 'Enter a window from 1 to 60 minutes.',
+        'security.port_scans.error_invalid_exceptions':
+            'Check the exceptions: one IPv4 address or network per line, at most 100.',
+        'security.port_scans.error_unknown_field': 'The settings contain an unknown field.',
         'wazuh.response.block_ip': 'Block address on this device',
         'wazuh.response.lock_user': 'Lock user',
         'wazuh.response.duration': 'Duration',
@@ -5274,6 +5365,55 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.tab_new_domains': 'Neue Domains',
         'security.tab_blocks': 'Sperren',
         'security.tab_automation': 'Automatik',
+        'security.tab_port_scans': 'Portscans',
+        'security.audit.action.portScan.config': 'Portscan-Einstellungen',
+        'security.port_scans.dry_run_banner':
+            'Nur Probelauf: Diese Ansicht notiert nur, welche Adressen gesperrt würden. Es wird nie etwas gesperrt, und es entstehen keine Vorfälle und keine Benachrichtigungen.',
+        'security.port_scans.monitor_off':
+            'Der Sicherheitsmonitor ist aus, deshalb werden keine neuen Firewall-Protokolldaten gesammelt.',
+        'security.port_scans.source_unconfigured':
+            'OPNsense ist nicht verbunden oder der Detektor „opnsenseFirewall“ ist aus. Es gibt keine Firewall-Protokolldaten.',
+        'security.port_scans.source_error':
+            'Das Firewall-Protokoll konnte nicht gelesen werden. Prüfe die OPNsense-Verbindung.',
+        'security.port_scans.config_disabled':
+            'Die Portscan-Erkennung ist aus. Schalte sie ein, um neue Daten zu sammeln.',
+        'security.port_scans.settings_title': 'Einstellungen',
+        'security.port_scans.enabled': 'Portscan-Erkennung',
+        'security.port_scans.enabled_hint': 'Sammelt neue Daten aus dem Firewall-Protokoll.',
+        'security.port_scans.min_ports': 'Mindestanzahl an Ports',
+        'security.port_scans.min_ports_hint': 'Verschiedene Ports im Zeitfenster (5 bis 100).',
+        'security.port_scans.window_minutes': 'Zeitfenster in Minuten',
+        'security.port_scans.window_minutes_hint': 'Zeitfenster zum Zählen der Ports (1 bis 60).',
+        'security.port_scans.exceptions': 'Ausnahmen',
+        'security.port_scans.exceptions_hint':
+            'Eine IPv4-Adresse oder ein Netz (CIDR) pro Zeile. Diese Adressen werden nie als „würde sperren“ gezählt.',
+        'security.port_scans.save': 'Einstellungen speichern',
+        'security.port_scans.saved': 'Portscan-Einstellungen gespeichert.',
+        'security.port_scans.save_failed': 'Die Einstellungen konnten nicht gespeichert werden.',
+        'security.port_scans.load_failed': 'Portscan-Daten konnten nicht geladen werden.',
+        'security.port_scans.counts_title': '„Würde sperren“-Entscheidungen',
+        'security.port_scans.count_hour': '{0} von {1} in der letzten Stunde',
+        'security.port_scans.count_day': '{0} von {1} in den letzten 24 Stunden',
+        'security.port_scans.col_address': 'Adresse',
+        'security.port_scans.col_status': 'Status',
+        'security.port_scans.col_ports': 'Ports',
+        'security.port_scans.col_first_seen': 'Erst gesehen',
+        'security.port_scans.col_last_seen': 'Zuletzt gesehen',
+        'security.port_scans.empty': 'Noch keine Portscans gefunden.',
+        'security.port_scans.status_wouldBlock': 'Würde sperren',
+        'security.port_scans.status_limit': 'Limit erreicht',
+        'security.port_scans.status_protected': 'Geschützt',
+        'security.port_scans.reason_exception': 'Ausnahme',
+        'security.port_scans.reason_ignored': 'Ignorierte Adresse',
+        'security.port_scans.reason_admin': 'Admin-Adresse',
+        'security.port_scans.reason_admins_unavailable': 'Admin-Adressen nicht verfügbar',
+        'security.port_scans.error_invalid_config': 'Die Einstellungen sind ungültig.',
+        'security.port_scans.error_invalid_enabled': 'Der Schalter ist ungültig.',
+        'security.port_scans.error_invalid_min_ports': 'Gib eine Portanzahl von 5 bis 100 ein.',
+        'security.port_scans.error_invalid_window': 'Gib ein Zeitfenster von 1 bis 60 Minuten ein.',
+        'security.port_scans.error_invalid_exceptions':
+            'Prüfe die Ausnahmen: eine IPv4-Adresse oder ein Netz pro Zeile, höchstens 100.',
+        'security.port_scans.error_unknown_field': 'Die Einstellungen enthalten ein unbekanntes Feld.',
         'wazuh.response.block_ip': 'Adresse auf diesem Gerät sperren',
         'wazuh.response.lock_user': 'Benutzer sperren',
         'wazuh.response.duration': 'Dauer',

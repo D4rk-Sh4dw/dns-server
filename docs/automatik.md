@@ -41,6 +41,29 @@ die Automatik aus und hebt alle Sperren auf, die die Automatik gesetzt hat
 Wazuh-Sperren enden von selbst, wenn ihre Zeit um ist, und können vorher nur
 am Gerät aufgehoben werden.
 
+## Portscans (Probelauf)
+
+Der Portscan-Detektor im Tab „Portscans“ nutzt das Firewall-Protokoll aus
+OPNsense, das der Sicherheitsmonitor schon holt. Er erkennt nur IPv4-Adressen
+aus dem Internet, die viele verschiedene Ports mit einem reinen SYN-Paket
+ansprechen – typisch für einen Portscan an geschlossenen Ports. UDP und
+Antworten normaler Server werden ignoriert, damit normale Webserver keine
+falschen Treffer erzeugen.
+
+Standardmäßig gilt: mindestens 10 verschiedene Ports in 10 Minuten. Als
+Grenzen gelten höchstens 50 „würde sperren“-Entscheidungen pro Stunde und 200
+pro Tag. Ausnahmen kannst du als IPv4-Adresse oder Netz (CIDR) eintragen; sie
+werden nie als „würde sperren“ gezählt. Auch ignorierte Adressen und deine
+eigenen Admin-Adressen werden geschützt, und wenn die Admin-Adressen nicht
+gelesen werden können, gilt das als geschützt.
+
+**Es wird nie etwas gesperrt.** Der Detektor erstellt auch keine Vorfälle und
+sendet keine Benachrichtigungen. Er ist unabhängig von den Automatik-Regeln
+oben: Er nutzt deren Sperren nicht und wird von ihnen nicht beeinflusst. Nach
+dem Start oder nach einer Pause von über 5 Minuten werden die ersten Daten
+nur zur Kontrolle gespeichert; richtig zählen sie erst, nachdem ein paar
+Minuten Daten da sind.
+
 ## Dateien
 
 Die Regeln liegen in `response-rules.json`, das Protokoll in
