@@ -80,6 +80,14 @@ export default function TodosCard({ overview, onOpenGroup }: TodosCardProps) {
                                     <p className="break-words text-sm text-white">
                                         {todoSentence(todo, t)}
                                     </p>
+                                    {todo.kind === 'update_kernel' && todo.runningKernel && (
+                                        <p className="break-words text-xs text-gray-400">
+                                            {t('wazuh.todo.update_kernel_detail', [
+                                                todo.runningKernel,
+                                                (todo.unusedKernels ?? []).join(', ') || '—',
+                                            ])}
+                                        </p>
+                                    )}
                                     {howKey && (
                                         <p className="break-words text-xs text-gray-400">
                                             <span className="text-gray-500">

@@ -52,6 +52,8 @@ const INCIDENT_TYPE_NAMES = [
     'uploadSpike',
     'wazuhFinding',
     'wazuhOffline',
+    'wazuhNewPort',
+    'wazuhNewUser',
 ] as const satisfies readonly IncidentType[];
 
 const SEVERITIES: readonly Severity[] = ['low', 'medium', 'high'];

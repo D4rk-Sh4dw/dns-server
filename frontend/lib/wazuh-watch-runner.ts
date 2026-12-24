@@ -23,15 +23,25 @@ import {
     fetchWazuhAgents,
     fetchWazuhFindingGroups,
     fetchWazuhNoiseContext,
+    wazuhIndexerSearch,
 } from './wazuh-client.ts';
+import { fetchDeviceInventory } from './wazuh-inventory.ts';
 import { loadWazuhInsightsState, updateWazuhInsightsState } from './wazuh-insights-state.ts';
+import {
+    loadWazuhDeviceState,
+    pruneWazuhDeviceState,
+    updateWazuhDeviceState,
+} from './wazuh-device-state.ts';
+import { planDeviceChanges } from './wazuh-device-watch.ts';
 import {
     planWazuhWatch,
     WAZUH_WATCH_LAG_MS,
     WAZUH_WATCH_MAX_LOOKBACK_MS,
     type WazuhWatchDevice,
 } from './wazuh-watch.ts';
-import type { WazuhAgent, WazuhFindingGroup } from './wazuh-types.ts';
+import type { WazuhAgent, WazuhFindingGroup, WazuhConfig } from './wazuh-types.ts';
+import type { Finding, SecurityConfig } from './security-types.ts';
+import type { DeviceAgentState, WazuhDeviceState } from './wazuh-device-state.ts';
 
 type RunGuard = { running: boolean };
 
@@ -68,6 +78,74 @@ function wazuhDevice(
         name: device.name || agent.name || agent.id,
         ip: device.ip,
     };
+}
+
+const DEVICE_WATCH_INTERVAL_MS = 15 * 60 * 1000;
+const DEVICE_WATCH_MAX_AGENTS = 50;
+
+/**
+ * Geräteakte round: at most every 15 minutes per agent, active 5.x agents
+ * only, at most 50 per round, sequential. Incidents first, then state.
+ */
+async function runDeviceWatch(
+    config: WazuhConfig,
+    agents: readonly WazuhAgent[] | null,
+    inventory: DeviceInventoryFile,
+    now: number,
+    security: SecurityConfig
+): Promise<void> {
+    if (!agents || !indexerReady(config)) return;
+    const candidates = agents
+        .filter(agent => agent.status === 'active' && /^v?5\./.test(agent.version.trim()))
+        .slice(0, DEVICE_WATCH_MAX_AGENTS);
+    if (candidates.length === 0) return;
+
+    const state = await loadWazuhDeviceState();
+    const search = wazuhIndexerSearch(config);
+    const updates = new Map<string, DeviceAgentState>();
+    const findings: Finding[] = [];
+    for (const agent of candidates) {
+        const previous = state.agents[agent.id] ?? null;
+        if (previous && now - previous.lastCheckedAt < DEVICE_WATCH_INTERVAL_MS) continue;
+        let inventoryData;
+        try {
+            inventoryData = await fetchDeviceInventory(search, agent.id, now);
+        } catch {
+            continue; // One failing agent must not stop the others.
+        }
+        const plan = planDeviceChanges({
+            now,
+            agentId: agent.id,
+            agentName: agent.name,
+            previous,
+            inventory: inventoryData,
+            device: wazuhDevice(inventory, agent, now),
+        });
+        updates.set(agent.id, plan.next);
+        findings.push(...plan.findings);
+    }
+    if (findings.length > 0) {
+        await updateSecurityState(restoreDetectorState, current =>
+            applyFindings({
+                state: current,
+                findings,
+                newDomains: [],
+                retentionDays: security.retentionDays,
+                now,
+                createId: () => randomUUID(),
+            })
+        );
+    }
+    if (updates.size > 0) {
+        await updateWazuhDeviceState(current => {
+            const merged: WazuhDeviceState = {
+                version: 1,
+                agents: { ...current.agents },
+            };
+            for (const [id, next] of updates) merged.agents[id] = next;
+            return pruneWazuhDeviceState(merged, now, agents.map(agent => agent.id));
+        });
+    }
 }
 
 /** One watch round. Safe to call even when Wazuh or the monitor is off. */
@@ -141,6 +219,14 @@ export async function runWazuhWatch(now: number = Date.now()): Promise<void> {
                     createId: () => randomUUID(),
                 })
             );
+        }
+
+        // Geräteakte: own try/catch, never stops the findings part above.
+        // Incidents are stored BEFORE the device state file.
+        try {
+            await runDeviceWatch(config, agents, inventory, now, security);
+        } catch {
+            console.warn('[Wazuh] Device watch failed');
         }
 
         // Then the cursor. Mutes of a concurrent request stay untouched.

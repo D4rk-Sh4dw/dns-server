@@ -25,7 +25,9 @@ export type IncidentType =
     | 'syslogLogin'
     | 'uploadSpike'
     | 'wazuhFinding'
-    | 'wazuhOffline';
+    | 'wazuhOffline'
+    | 'wazuhNewPort'
+    | 'wazuhNewUser';
 
 export type Detector =
     | 'malware'

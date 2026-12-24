@@ -14,8 +14,26 @@ import type {
     WazuhVulnerablePackage,
 } from '@/lib/wazuh-types';
 import type { WazuhLight } from '@/lib/wazuh-explain';
+import type {
+    DeviceLogin,
+    DevicePackage,
+    DevicePort,
+    DeviceService,
+    DeviceSystemFacts,
+    DeviceUser,
+} from '@/lib/wazuh-inventory';
+import type { DeviceChange } from '@/lib/wazuh-device-state';
 
 export type { WazuhFindingGroup, WazuhMute, WazuhNoiseCount, WazuhTodo };
+export type {
+    DeviceLogin,
+    DevicePackage,
+    DevicePort,
+    DeviceService,
+    DeviceSystemFacts,
+    DeviceUser,
+} from '@/lib/wazuh-inventory';
+export type { DeviceChange } from '@/lib/wazuh-device-state';
 
 export interface WazuhPart {
     ok: boolean;
@@ -84,6 +102,38 @@ export interface AgentDetailResponse {
     scaCode: WazuhErrorCode | null;
     groups: WazuhFindingGroup[];
     noise: WazuhNoiseCount[];
+}
+
+export interface DeviceSectionMeta {
+    present: boolean;
+    incomplete: boolean;
+}
+
+export interface DeviceResponse {
+    agent: WazuhAgent;
+    generatedAt: number;
+    noInventory: boolean;
+    system: DeviceSectionMeta & { facts: DeviceSystemFacts | null };
+    ports: DeviceSectionMeta & { ports: DevicePort[] };
+    users: DeviceSectionMeta & { users: DeviceUser[] };
+    logins: DeviceSectionMeta & { logins: DeviceLogin[] };
+    services: DeviceSectionMeta & {
+        services: DeviceService[];
+        summary: { running: number; failed: DeviceService[]; enabled: number };
+    };
+    software: DeviceSectionMeta & { count: number; recent: DeviceChange[] };
+    changes: DeviceChange[];
+    learningUntil: number | null;
+    codes: Record<'system' | 'ports' | 'users' | 'software' | 'services' | 'logins', WazuhErrorCode | null>;
+}
+
+export interface DeviceListResponse {
+    agentId: string;
+    list: 'software' | 'services';
+    present: boolean;
+    incomplete: boolean;
+    items: DevicePackage[] | DeviceService[];
+    truncated: boolean;
 }
 
 export interface PublicConfig {

@@ -48,6 +48,7 @@ import {
     type WazuhNoiseContext,
 } from './wazuh-noise.ts';
 import { fetchWazuhGroups, type WazuhGroupsOptions, type WazuhGroupsResult } from './wazuh-groups.ts';
+import { fetchRunningKernels, type DeviceSearch } from './wazuh-inventory.ts';
 import { buildWazuhTodos } from './wazuh-todos.ts';
 import { muteExclusionQuery } from './wazuh-insights-state.ts';
 
@@ -685,6 +686,11 @@ export async function testWazuhIndexer(config: WazuhConfig): Promise<WazuhPartRe
     } catch (error) {
         return { ok: false, code: toWazuhCode(error) };
     }
+}
+
+/** Indexer search bound to one config, for the injected-search modules. */
+export function wazuhIndexerSearch(config: WazuhConfig): DeviceSearch {
+    return (index, body) => indexerSearch(config, index, body);
 }
 
 /** A term query that ignores the stored case ("Failed" vs "failed"). */
@@ -1497,6 +1503,7 @@ export async function buildWazuhOverview(
         vulnerabilitiesResult,
         scaResult,
         groupsResult,
+        runningKernelsResult,
     ] = await Promise.allSettled([
         indexerConfiguredNow ? fetchWazuhFindingsCounts(config, null, exclusion) : notConfigured(),
         indexerConfiguredNow ? fetchWazuhVulnerabilityCounts(config) : notConfigured(),
@@ -1505,6 +1512,8 @@ export async function buildWazuhOverview(
         indexerConfiguredNow ? fetchWazuhVulnerabilities(config) : notConfigured(),
         indexerConfiguredNow ? fetchWazuhSca(config) : notConfigured(),
         indexerConfiguredNow ? fetchWazuhFindingGroups(config, groupOptions) : notConfigured(),
+        // Kernel detail for the to-do list only; failure is tolerated.
+        indexerConfiguredNow ? fetchRunningKernels(wazuhIndexerSearch(config)) : notConfigured(),
     ]);
 
     const findingsCounts =
@@ -1581,6 +1590,8 @@ export async function buildWazuhOverview(
         vulnerablePackages: packages,
         failedChecks,
         managerVersion: apiVersion ?? null,
+        runningKernels:
+            runningKernelsResult.status === 'fulfilled' ? runningKernelsResult.value : undefined,
     });
 
     return {

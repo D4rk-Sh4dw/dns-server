@@ -807,6 +807,15 @@ export type TranslationKeys =
     | 'security.incident_type.wazuhFinding_hint'
     | 'security.incident_type.wazuhOffline'
     | 'security.incident_type.wazuhOffline_hint'
+    | 'security.incident_type.wazuhNewPort'
+    | 'security.incident_type.wazuhNewPort_hint'
+    | 'security.incident_type.wazuhNewUser'
+    | 'security.incident_type.wazuhNewUser_hint'
+    | 'security.detail.transport'
+    | 'security.detail.process'
+    | 'security.detail.user'
+    | 'security.detail.admin'
+    | 'security.detail.count'
     | 'security.detail.sourceMasked'
     | 'security.detail.agent'
     | 'security.detail.agentId'
@@ -1444,6 +1453,77 @@ export type TranslationKeys =
     | 'wazuh.generic.low.action'
     | 'wazuh.generic.info.title'
     | 'wazuh.generic.info.action'
+    | 'wazuh.device.tab_overview'
+    | 'wazuh.device.tab_ports'
+    | 'wazuh.device.tab_logins'
+    | 'wazuh.device.tab_users'
+    | 'wazuh.device.tab_software'
+    | 'wazuh.device.tab_security'
+    | 'wazuh.device.learning'
+    | 'wazuh.device.no_inventory'
+    | 'wazuh.device.no_inventory_old'
+    | 'wazuh.device.section_error'
+    | 'wazuh.device.hostname'
+    | 'wazuh.device.os'
+    | 'wazuh.device.kernel'
+    | 'wazuh.device.architecture'
+    | 'wazuh.device.memory'
+    | 'wazuh.device.memory_of'
+    | 'wazuh.device.cpu'
+    | 'wazuh.device.cores'
+    | 'wazuh.device.recent_changes'
+    | 'wazuh.device.no_changes'
+    | 'wazuh.device.ports_network'
+    | 'wazuh.device.ports_local'
+    | 'wazuh.device.ports_dynamic'
+    | 'wazuh.device.ports_dynamic_note'
+    | 'wazuh.device.ports_db_note'
+    | 'wazuh.device.ports_empty'
+    | 'wazuh.device.port.514'
+    | 'wazuh.device.port.5433'
+    | 'wazuh.device.port.9001'
+    | 'wazuh.device.logins_empty'
+    | 'wazuh.device.logins_local'
+    | 'wazuh.device.logins_success'
+    | 'wazuh.device.logins_failure'
+    | 'wazuh.device.logins_from'
+    | 'wazuh.device.logins_count'
+    | 'wazuh.device.logins_last'
+    | 'wazuh.device.users_empty'
+    | 'wazuh.device.users_admin'
+    | 'wazuh.device.users_hidden'
+    | 'wazuh.device.users_system'
+    | 'wazuh.device.users_system_count'
+    | 'wazuh.device.users_shell'
+    | 'wazuh.device.users_id'
+    | 'wazuh.device.users_last_login'
+    | 'wazuh.device.software_title'
+    | 'wazuh.device.services_title'
+    | 'wazuh.device.search_placeholder'
+    | 'wazuh.device.search_empty'
+    | 'wazuh.device.search_loading'
+    | 'wazuh.device.service_running'
+    | 'wazuh.device.service_stopped'
+    | 'wazuh.device.service_failed'
+    | 'wazuh.device.service_other'
+    | 'wazuh.device.service_enabled'
+    | 'wazuh.device.service_disabled'
+    | 'wazuh.device.summary_running'
+    | 'wazuh.device.summary_failed'
+    | 'wazuh.device.summary_enabled'
+    | 'wazuh.device.software_count'
+    | 'wazuh.device.software_recent'
+    | 'wazuh.device.change.port_opened'
+    | 'wazuh.device.change.port_closed'
+    | 'wazuh.device.change.user_added'
+    | 'wazuh.device.change.user_removed'
+    | 'wazuh.device.change.user_became_admin'
+    | 'wazuh.device.change.software_added'
+    | 'wazuh.device.change.software_removed'
+    | 'wazuh.device.change.software_updated'
+    | 'wazuh.device.change.service_added'
+    | 'wazuh.device.change.service_failed'
+    | 'wazuh.todo.update_kernel_detail'
     | 'devices.col_wazuh'
     | 'devices.private_mac'
     | 'devices.wazuh_display_only';
@@ -2676,6 +2756,17 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.incident_type.wazuhOffline': 'Wazuh: agent silent',
         'security.incident_type.wazuhOffline_hint':
             'A device has not reported to Wazuh for more than a day. Check whether it is switched off or offline; if it should be running, check the agent service.',
+        'security.incident_type.wazuhNewPort': 'Wazuh: new open port',
+        'security.incident_type.wazuhNewPort_hint':
+            'A new port opened on a device and is reachable from the network. This can be a new program. Check whether you installed something, and close the port again if you do not need it. This is not proof of an attack.',
+        'security.incident_type.wazuhNewUser': 'Wazuh: new user',
+        'security.incident_type.wazuhNewUser_hint':
+            'A new account that can log in appeared on a device, or an existing account became an admin. This can be a new user. Check whether you or someone else created it, and remove it if you do not recognise it. This is not proof of an attack.',
+        'security.detail.transport': 'Transport',
+        'security.detail.process': 'Process',
+        'security.detail.user': 'User',
+        'security.detail.admin': 'Admin',
+        'security.detail.count': 'Count',
         'security.detail.source': 'Source',
         'security.detail.category': 'Category',
         'security.detail.blocked': 'Blocked',
@@ -3259,7 +3350,8 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.todos.empty_missing': 'Some data is missing right now, so there is no list.',
         'wazuh.todo.update_kernel': 'Update the kernel on {0} ({1} entries).',
         'wazuh.todo.update_kernel_how':
-            'Install the updates, reboot, then remove old kernels. Check with “uname -r” which kernel is running and never remove that one.',
+            'Install the updates, reboot, then remove unused old kernels. Keep one old kernel as a fallback and never remove the running one.',
+        'wazuh.todo.update_kernel_detail': 'Running now: {0}. Not in use: {1}.',
         'wazuh.todo.update_packages': 'Update {0} programs on {1}: {2}.',
         'wazuh.todo.check_finding': 'Check “{0}” on {1} ({2} times).',
         'wazuh.todo.agent_offline': '{0} has not reported for {1} days.',
@@ -3282,6 +3374,76 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.groups.first_seen': 'First seen',
         'wazuh.groups.examples': 'Examples',
         'wazuh.groups.device': 'Device',
+        'wazuh.device.tab_overview': 'Overview',
+        'wazuh.device.tab_ports': 'Open ports',
+        'wazuh.device.tab_logins': 'Logins',
+        'wazuh.device.tab_users': 'Users',
+        'wazuh.device.tab_software': 'Programs & services',
+        'wazuh.device.tab_security': 'Security',
+        'wazuh.device.learning': 'Learning phase: Wazuh is still collecting the first data. Changes are only reported after 24 hours.',
+        'wazuh.device.no_inventory': 'No inventory data yet for this device. Check whether the agent is installed and running.',
+        'wazuh.device.no_inventory_old': 'This agent is too old for Wazuh 5. Update the agent to see the device file.',
+        'wazuh.device.section_error': 'This section could not be loaded.',
+        'wazuh.device.hostname': 'Name',
+        'wazuh.device.os': 'Operating system',
+        'wazuh.device.kernel': 'Kernel',
+        'wazuh.device.architecture': 'Architecture',
+        'wazuh.device.memory': 'Memory used',
+        'wazuh.device.memory_of': '{0} of {1}',
+        'wazuh.device.cpu': 'Processor',
+        'wazuh.device.cores': '{0} cores',
+        'wazuh.device.recent_changes': 'Recent changes',
+        'wazuh.device.no_changes': 'No changes yet.',
+        'wazuh.device.ports_network': 'Reachable from the network',
+        'wazuh.device.ports_local': 'Only on this device itself',
+        'wazuh.device.ports_dynamic': 'Temporary ports',
+        'wazuh.device.ports_dynamic_note': 'Temporary ports appear and disappear again. They are usually harmless.',
+        'wazuh.device.ports_db_note': 'A database or file share is reachable from the network. This should only be reachable if you really need it.',
+        'wazuh.device.ports_empty': 'No open ports.',
+        'wazuh.device.port.514': 'syslog (log messages)',
+        'wazuh.device.port.5433': 'PostgreSQL database',
+        'wazuh.device.port.9001': 'Admin service (e.g. MinIO or Portainer)',
+        'wazuh.device.logins_empty': 'No logins in the last 7 days.',
+        'wazuh.device.logins_local': 'On the device itself',
+        'wazuh.device.logins_success': 'Success',
+        'wazuh.device.logins_failure': 'Failed',
+        'wazuh.device.logins_from': 'From',
+        'wazuh.device.logins_count': '{0} times',
+        'wazuh.device.logins_last': 'Last time',
+        'wazuh.device.users_empty': 'No users recorded.',
+        'wazuh.device.users_admin': 'Admin',
+        'wazuh.device.users_hidden': 'Hidden',
+        'wazuh.device.users_system': 'System accounts',
+        'wazuh.device.users_system_count': '{0} system accounts',
+        'wazuh.device.users_shell': 'Shell',
+        'wazuh.device.users_id': 'ID',
+        'wazuh.device.users_last_login': 'Last login',
+        'wazuh.device.software_title': 'Programs',
+        'wazuh.device.services_title': 'Services',
+        'wazuh.device.search_placeholder': 'Search programs and services',
+        'wazuh.device.search_empty': 'Nothing found for this search.',
+        'wazuh.device.search_loading': 'Searching…',
+        'wazuh.device.service_running': 'Running',
+        'wazuh.device.service_stopped': 'Stopped',
+        'wazuh.device.service_failed': 'Failed',
+        'wazuh.device.service_other': 'Other',
+        'wazuh.device.service_enabled': 'Starts automatically',
+        'wazuh.device.service_disabled': 'Does not start automatically',
+        'wazuh.device.summary_running': '{0} running',
+        'wazuh.device.summary_failed': '{0} failed',
+        'wazuh.device.summary_enabled': '{0} start automatically',
+        'wazuh.device.software_count': '{0} programs installed',
+        'wazuh.device.software_recent': 'Recent software changes',
+        'wazuh.device.change.port_opened': 'Port {0} opened',
+        'wazuh.device.change.port_closed': 'Port {0} closed',
+        'wazuh.device.change.user_added': 'New user {0}',
+        'wazuh.device.change.user_removed': 'User {0} removed',
+        'wazuh.device.change.user_became_admin': 'User {0} became an admin',
+        'wazuh.device.change.software_added': 'Program {0} installed',
+        'wazuh.device.change.software_removed': 'Program {0} removed',
+        'wazuh.device.change.software_updated': 'Program {0} updated',
+        'wazuh.device.change.service_added': 'Service {0} added',
+        'wazuh.device.change.service_failed': 'Service {0} failed',
         'wazuh.mute.title': 'Mark as normal?',
         'wazuh.mute.intro': 'Hide: {0}, rule “{1}”.',
         'wazuh.mute.scope_folder': 'Only this folder: {0}',
@@ -4603,6 +4765,17 @@ export const translations: Record<Language, Record<string, string>> = {
         'security.incident_type.wazuhOffline': 'Wazuh: Gerät meldet sich nicht mehr',
         'security.incident_type.wazuhOffline_hint':
             'Ein Gerät hat sich seit mehr als einem Tag nicht mehr bei Wazuh gemeldet. Prüfe, ob es ausgeschaltet oder offline ist; wenn es laufen sollte, prüfe den Agent-Dienst.',
+        'security.incident_type.wazuhNewPort': 'Wazuh: neuer offener Port',
+        'security.incident_type.wazuhNewPort_hint':
+            'Auf einem Gerät ist ein neuer Port offen und aus dem Netzwerk erreichbar. Das kann ein neues Programm sein. Prüfe, ob du etwas installiert hast, und schließe den Port wieder, wenn du ihn nicht brauchst. Ein Angriff ist damit nicht bewiesen.',
+        'security.incident_type.wazuhNewUser': 'Wazuh: neuer Benutzer',
+        'security.incident_type.wazuhNewUser_hint':
+            'Auf einem Gerät ist ein neues Konto aufgetaucht, mit dem man sich anmelden kann, oder ein vorhandenes Konto wurde Admin. Das kann ein neuer Benutzer sein. Prüfe, ob du oder jemand anders das Konto angelegt hat, und entferne es, wenn du es nicht kennst. Ein Angriff ist damit nicht bewiesen.',
+        'security.detail.transport': 'Übertragen',
+        'security.detail.process': 'Programm',
+        'security.detail.user': 'Benutzer',
+        'security.detail.admin': 'Admin',
+        'security.detail.count': 'Anzahl',
         'security.detail.source': 'Quelle',
         'security.detail.category': 'Kategorie',
         'security.detail.blocked': 'Blockiert',
@@ -5191,7 +5364,8 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.todos.empty_missing': 'Daten fehlen gerade, deshalb gibt es keine Liste.',
         'wazuh.todo.update_kernel': 'Kernel auf {0} aktualisieren ({1} Einträge).',
         'wazuh.todo.update_kernel_how':
-            'Installiere die Updates, starte neu und entferne danach alte Kernel. Prüfe vorher mit „uname -r“, welcher Kernel läuft, und entferne den nie.',
+            'Installiere die Updates, starte neu und entferne danach nicht benutzte alte Kernel. Behalte einen alten Kernel als Fallback und entferne den laufenden nie.',
+        'wazuh.todo.update_kernel_detail': 'Läuft gerade: {0}. Nicht in Benutzung: {1}.',
         'wazuh.todo.update_packages': '{0} Programme auf {1} aktualisieren: {2}.',
         'wazuh.todo.check_finding': '„{0}“ auf {1} prüfen ({2}-mal).',
         'wazuh.todo.agent_offline': '{0} meldet sich seit {1} Tagen nicht.',
@@ -5214,6 +5388,76 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.groups.first_seen': 'Zuerst gesehen',
         'wazuh.groups.examples': 'Beispiele',
         'wazuh.groups.device': 'Gerät',
+        'wazuh.device.tab_overview': 'Überblick',
+        'wazuh.device.tab_ports': 'Offene Ports',
+        'wazuh.device.tab_logins': 'Anmeldungen',
+        'wazuh.device.tab_users': 'Benutzer',
+        'wazuh.device.tab_software': 'Programme & Dienste',
+        'wazuh.device.tab_security': 'Sicherheit',
+        'wazuh.device.learning': 'Lernphase: Wazuh sammelt noch die ersten Daten. Änderungen werden erst nach 24 Stunden gemeldet.',
+        'wazuh.device.no_inventory': 'Für dieses Gerät gibt es noch keine Bestandsdaten. Prüfe, ob der Agent installiert und gestartet ist.',
+        'wazuh.device.no_inventory_old': 'Dieser Agent ist zu alt für Wazuh 5. Aktualisiere den Agenten, um die Geräteakte zu sehen.',
+        'wazuh.device.section_error': 'Dieser Bereich konnte nicht geladen werden.',
+        'wazuh.device.hostname': 'Name',
+        'wazuh.device.os': 'Betriebssystem',
+        'wazuh.device.kernel': 'Kernel',
+        'wazuh.device.architecture': 'Architektur',
+        'wazuh.device.memory': 'Arbeitsspeicher belegt',
+        'wazuh.device.memory_of': '{0} von {1}',
+        'wazuh.device.cpu': 'Prozessor',
+        'wazuh.device.cores': '{0} Kerne',
+        'wazuh.device.recent_changes': 'Letzte Änderungen',
+        'wazuh.device.no_changes': 'Noch keine Änderungen.',
+        'wazuh.device.ports_network': 'Im Netzwerk erreichbar',
+        'wazuh.device.ports_local': 'Nur auf dem Gerät selbst',
+        'wazuh.device.ports_dynamic': 'Temporäre Ports',
+        'wazuh.device.ports_dynamic_note': 'Temporäre Ports kommen und gehen wieder. Meistens ist das harmlos.',
+        'wazuh.device.ports_db_note': 'Eine Datenbank oder eine Dateifreigabe ist aus dem Netzwerk erreichbar. Sollte nur erreichbar sein, wenn du es wirklich brauchst.',
+        'wazuh.device.ports_empty': 'Keine offenen Ports.',
+        'wazuh.device.port.514': 'syslog (Meldungen)',
+        'wazuh.device.port.5433': 'PostgreSQL-Datenbank',
+        'wazuh.device.port.9001': 'Verwaltungsdienst (z. B. MinIO oder Portainer)',
+        'wazuh.device.logins_empty': 'Keine Anmeldungen in den letzten 7 Tagen.',
+        'wazuh.device.logins_local': 'Auf dem Gerät selbst',
+        'wazuh.device.logins_success': 'Erfolgreich',
+        'wazuh.device.logins_failure': 'Fehlgeschlagen',
+        'wazuh.device.logins_from': 'Von',
+        'wazuh.device.logins_count': '{0}-mal',
+        'wazuh.device.logins_last': 'Zuletzt',
+        'wazuh.device.users_empty': 'Keine Benutzer gespeichert.',
+        'wazuh.device.users_admin': 'Admin',
+        'wazuh.device.users_hidden': 'Versteckt',
+        'wazuh.device.users_system': 'Systemkonten',
+        'wazuh.device.users_system_count': '{0} Systemkonten',
+        'wazuh.device.users_shell': 'Shell',
+        'wazuh.device.users_id': 'ID',
+        'wazuh.device.users_last_login': 'Letzte Anmeldung',
+        'wazuh.device.software_title': 'Programme',
+        'wazuh.device.services_title': 'Dienste',
+        'wazuh.device.search_placeholder': 'Programme und Dienste suchen',
+        'wazuh.device.search_empty': 'Zu dieser Suche wurde nichts gefunden.',
+        'wazuh.device.search_loading': 'Suche läuft …',
+        'wazuh.device.service_running': 'Läuft',
+        'wazuh.device.service_stopped': 'Gestoppt',
+        'wazuh.device.service_failed': 'Fehlerhaft',
+        'wazuh.device.service_other': 'Andere',
+        'wazuh.device.service_enabled': 'Startet automatisch',
+        'wazuh.device.service_disabled': 'Startet nicht automatisch',
+        'wazuh.device.summary_running': '{0} laufen',
+        'wazuh.device.summary_failed': '{0} fehlerhaft',
+        'wazuh.device.summary_enabled': '{0} starten automatisch',
+        'wazuh.device.software_count': '{0} Programme installiert',
+        'wazuh.device.software_recent': 'Letzte Programmänderungen',
+        'wazuh.device.change.port_opened': 'Port {0} geöffnet',
+        'wazuh.device.change.port_closed': 'Port {0} geschlossen',
+        'wazuh.device.change.user_added': 'Neuer Benutzer {0}',
+        'wazuh.device.change.user_removed': 'Benutzer {0} entfernt',
+        'wazuh.device.change.user_became_admin': 'Benutzer {0} wurde Admin',
+        'wazuh.device.change.software_added': 'Programm {0} installiert',
+        'wazuh.device.change.software_removed': 'Programm {0} entfernt',
+        'wazuh.device.change.software_updated': 'Programm {0} aktualisiert',
+        'wazuh.device.change.service_added': 'Dienst {0} hinzugefügt',
+        'wazuh.device.change.service_failed': 'Dienst {0} fehlerhaft',
         'wazuh.mute.title': 'Als normal markieren?',
         'wazuh.mute.intro': 'Ausblenden: {0}, Regel „{1}“.',
         'wazuh.mute.scope_folder': 'Nur dieser Ordner: {0}',
