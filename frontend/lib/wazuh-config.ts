@@ -28,7 +28,8 @@ export type WazuhConfigErrorCode =
     | 'invalid_indexer_user'
     | 'invalid_indexer_credentials'
     | 'invalid_agent_address'
-    | 'invalid_ca';
+    | 'invalid_ca'
+    | 'invalid_dashboard_url';
 
 export type WazuhMergeResult = { config: WazuhConfig } | { error: WazuhConfigErrorCode };
 
@@ -43,6 +44,8 @@ export interface PublicWazuhConfig {
     hasCa: boolean;
     skipTlsVerify: boolean;
     agentAddress: string;
+    /** Optional link to the Wazuh web interface. '' = not set. */
+    dashboardUrl: string;
 }
 
 const MAX_CA_BYTES = 32 * 1024;
@@ -74,6 +77,7 @@ export function getDefaultWazuhConfig(): WazuhConfig {
         caPem: '',
         skipTlsVerify: false,
         agentAddress: '',
+        dashboardUrl: '',
     };
 }
 
@@ -94,6 +98,7 @@ function cloneConfig(config: WazuhConfig): WazuhConfig {
         caPem: config.caPem ?? '',
         skipTlsVerify: config.skipTlsVerify === true,
         agentAddress: config.agentAddress ?? '',
+        dashboardUrl: config.dashboardUrl ?? '',
     };
 }
 
@@ -257,6 +262,18 @@ export function mergeWazuhConfig(
         agentAddressInput === undefined ? base.agentAddress : agentAddressInput;
     if (!isValidAgentAddress(agentAddress)) return { error: 'invalid_agent_address' };
 
+    const dashboardUrlInput = readString(data.dashboardUrl);
+    const dashboardUrlRaw =
+        dashboardUrlInput === undefined ? base.dashboardUrl : dashboardUrlInput;
+    // '' switches the link off. Only a link: the server never requests it.
+    const dashboardUrl = dashboardUrlRaw ? normalizeServerUrl(dashboardUrlRaw) : '';
+    if (dashboardUrl) {
+        const parsed = parseHttpsUrl(dashboardUrl);
+        if (!parsed || parsed.search || parsed.hash) {
+            return { error: 'invalid_dashboard_url' };
+        }
+    }
+
     return {
         config: {
             apiUrl,
@@ -271,6 +288,7 @@ export function mergeWazuhConfig(
                     ? data.skipTlsVerify
                     : base.skipTlsVerify === true,
             agentAddress,
+            dashboardUrl,
         },
     };
 }
@@ -287,6 +305,7 @@ export function toPublicWazuhConfig(config: WazuhConfig | null): PublicWazuhConf
         hasCa: !!config?.caPem,
         skipTlsVerify: config?.skipTlsVerify === true,
         agentAddress: config?.agentAddress ?? '',
+        dashboardUrl: config?.dashboardUrl ?? '',
     };
 }
 
@@ -326,6 +345,14 @@ function parseStoredConfig(raw: unknown): WazuhConfig | null {
     const indexerPassword =
         typeof data.indexerPassword === 'string' ? data.indexerPassword : '';
 
+    let dashboardUrl = normalizeServerUrl(
+        typeof data.dashboardUrl === 'string' ? data.dashboardUrl.trim() : ''
+    );
+    if (dashboardUrl) {
+        const parsed = parseHttpsUrl(dashboardUrl);
+        if (!parsed || parsed.search || parsed.hash) dashboardUrl = '';
+    }
+
     return {
         apiUrl,
         apiUser,
@@ -336,6 +363,7 @@ function parseStoredConfig(raw: unknown): WazuhConfig | null {
         caPem,
         skipTlsVerify: data.skipTlsVerify === true,
         agentAddress,
+        dashboardUrl,
     };
 }
 

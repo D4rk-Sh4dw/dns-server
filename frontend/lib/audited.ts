@@ -121,14 +121,19 @@ async function writeEntry(params: {
  * Wraps a route handler with auditing and keeps its signature. The request is
  * inspected before the handler runs, the entry is written afterwards; a thrown
  * handler is logged as 500 and rethrown.
+ *
+ * `extraSummary` runs after the handler and merges values the body alone
+ * cannot carry (for example a derived package count); it must only return
+ * allowlisted, secret-free values.
  */
 export function audited<Args extends unknown[]>(
     action: string,
-    handler: RouteHandler<Args>
+    handler: RouteHandler<Args>,
+    extraSummary?: (request: Request | undefined, response: Response) => AuditSummary | Promise<AuditSummary>
 ): RouteHandler<Args> {
     return async (...args: Args) => {
         const request = args[0] instanceof Request ? args[0] : undefined;
-        const summary = await summarizeRequest(request);
+        let summary = await summarizeRequest(request);
 
         let response: Response;
         try {
@@ -136,6 +141,14 @@ export function audited<Args extends unknown[]>(
         } catch (error) {
             await writeEntry({ action, request, status: 500, ok: false, summary });
             throw error;
+        }
+
+        if (extraSummary) {
+            try {
+                summary = mergeSummaries(summary, await extraSummary(request, response));
+            } catch {
+                // Auditing must never break or change the response.
+            }
         }
 
         await writeEntry({

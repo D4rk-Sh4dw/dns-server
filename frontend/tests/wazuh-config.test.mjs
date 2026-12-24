@@ -57,6 +57,7 @@ test('the default config is empty and the public view has no secrets', () => {
         hasCa: false,
         skipTlsVerify: false,
         agentAddress: '',
+        dashboardUrl: '',
     });
 });
 
@@ -268,4 +269,44 @@ test('load drops a broken CA or indexer instead of the connection', async () => 
     assert.equal(config.indexerUrl, '');
     assert.equal(config.indexerPassword, '');
     assert.equal(config.skipTlsVerify, true);
+});
+
+test('dashboardUrl is an optional https link, empty stays valid', () => {
+    assert.equal(mergeOk(stored(), { dashboardUrl: '' }).dashboardUrl, '');
+    assert.equal(
+        mergeOk(stored(), { dashboardUrl: 'https://192.168.1.30/' }).dashboardUrl,
+        'https://192.168.1.30'
+    );
+    for (const dashboardUrl of [
+        'http://192.168.1.30',
+        'https://user:secret@192.168.1.30',
+        'https://192.168.1.30/?x=1',
+        'https://192.168.1.30/#frag',
+    ]) {
+        assert.deepEqual(mergeWazuhConfig(stored(), { dashboardUrl }), {
+            error: 'invalid_dashboard_url',
+        });
+    }
+    assert.equal(toPublicWazuhConfig(stored({ dashboardUrl: 'https://example.local' })).dashboardUrl, 'https://example.local');
+});
+
+test('old config files without dashboardUrl still load', async () => {
+    const filePath = await tempFile();
+    await fs.writeFile(
+        filePath,
+        JSON.stringify({
+            apiUrl: 'https://192.168.1.30:55000',
+            apiUser: 'wazuh',
+            apiPassword: 'pw',
+            indexerUrl: '',
+            indexerUser: '',
+            indexerPassword: '',
+            caPem: '',
+            skipTlsVerify: false,
+            agentAddress: '192.168.1.30',
+        })
+    );
+    const config = await loadWazuhConfig(filePath);
+    assert.ok(config);
+    assert.equal(config.dashboardUrl, '');
 });

@@ -189,6 +189,7 @@ export interface PublicConfig {
     hasCa: boolean;
     skipTlsVerify: boolean;
     agentAddress: string;
+    dashboardUrl: string;
 }
 
 export interface EnrollResponse {

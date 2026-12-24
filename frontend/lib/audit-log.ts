@@ -60,6 +60,8 @@ const SUMMARY_ALLOWLIST: ReadonlySet<string> = new Set([
     'incidentId',
     'sid',
     'remote',
+    'hostId',
+    'packageCount',
 ]);
 
 export function getAuditLogPath(): string {

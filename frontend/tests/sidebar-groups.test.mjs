@@ -5,7 +5,7 @@ import { SIDEBAR_NAV_GROUPS, SIDEBAR_ROUTES, isNavActive } from '../lib/sidebar-
 
 const EXPECTED_ROUTES = [
     '/',
-    '/security', '/devices', '/wazuh', '/exposure', '/sensors',
+    '/security', '/devices', '/wazuh', '/patchmon', '/exposure', '/sensors',
     '/logs', '/stream', '/filtering', '/services', '/clients', '/forwarding', '/zones', '/cloudflare',
     '/dhcp', '/topology', '/cache', '/diagnose',
     '/advanced', '/settings',

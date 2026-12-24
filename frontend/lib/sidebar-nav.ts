@@ -27,6 +27,7 @@ export const SIDEBAR_NAV_GROUPS: SidebarNavGroup[] = [
             { href: '/security', labelKey: 'nav.security' },
             { href: '/devices', labelKey: 'nav.devices' },
             { href: '/wazuh', labelKey: 'nav.wazuh' },
+            { href: '/patchmon', labelKey: 'nav.patchmon' },
             { href: '/exposure', labelKey: 'nav.exposure' },
             { href: '/sensors', labelKey: 'nav.sensors' },
         ],

@@ -1854,7 +1854,133 @@ export type TranslationKeys =
     | 'wazuh.todo.update_kernel_detail'
     | 'devices.col_wazuh'
     | 'devices.private_mac'
-    | 'devices.wazuh_display_only';
+    | 'devices.wazuh_display_only'
+    | 'nav.patchmon'
+    | 'security.audit.action.patchmon.config'
+    | 'security.audit.action.patchmon.update'
+    | 'wazuh.field.dashboard_url'
+    | 'wazuh.field.dashboard_url_hint'
+    | 'wazuh.error.invalid_dashboard_url'
+    | 'advanced.patchmon'
+    | 'advanced.wazuh_link'
+    | 'advanced.not_set_up'
+    | 'patchmon.title'
+    | 'patchmon.subtitle'
+    | 'patchmon.tab_hosts'
+    | 'patchmon.tab_connection'
+    | 'patchmon.refresh'
+    | 'patchmon.open_in_patchmon'
+    | 'patchmon.not_configured_title'
+    | 'patchmon.not_configured_desc'
+    | 'patchmon.setup_hint'
+    | 'patchmon.load_failed'
+    | 'patchmon.save_failed'
+    | 'patchmon.saved'
+    | 'patchmon.test'
+    | 'patchmon.testing'
+    | 'patchmon.saving'
+    | 'patchmon.save'
+    | 'patchmon.test_ok'
+    | 'patchmon.test_failed'
+    | 'patchmon.summary.hosts'
+    | 'patchmon.summary.hosts_security'
+    | 'patchmon.summary.open_security'
+    | 'patchmon.summary.reboot_needed'
+    | 'patchmon.host.last_report'
+    | 'patchmon.host.stale'
+    | 'patchmon.host.never'
+    | 'patchmon.host.reboot_badge'
+    | 'patchmon.host.security_updates'
+    | 'patchmon.host.updates'
+    | 'patchmon.host.packages'
+    | 'patchmon.host.load_packages_failed'
+    | 'patchmon.packages.col_package'
+    | 'patchmon.packages.col_installed'
+    | 'patchmon.packages.col_available'
+    | 'patchmon.packages.col_security'
+    | 'patchmon.packages.security_badge'
+    | 'patchmon.packages.none'
+    | 'patchmon.packages.no_updates'
+    | 'patchmon.action.install_security'
+    | 'patchmon.action.install_all'
+    | 'patchmon.action.update_not_configured'
+    | 'patchmon.action.starting'
+    | 'patchmon.action.run_active'
+    | 'patchmon.confirm.title_security'
+    | 'patchmon.confirm.title_all'
+    | 'patchmon.confirm.host'
+    | 'patchmon.confirm.count'
+    | 'patchmon.confirm.package_list'
+    | 'patchmon.confirm.note_services'
+    | 'patchmon.confirm.note_dependencies'
+    | 'patchmon.confirm.note_no_rollback'
+    | 'patchmon.confirm.note_no_reboot'
+    | 'patchmon.confirm.note_dns'
+    | 'patchmon.confirm.start'
+    | 'patchmon.run.status.queued'
+    | 'patchmon.run.status.scheduled'
+    | 'patchmon.run.status.running'
+    | 'patchmon.run.status.agent_disconnected'
+    | 'patchmon.run.status.pending_validation'
+    | 'patchmon.run.status.pending_approval'
+    | 'patchmon.run.status.validated'
+    | 'patchmon.run.status.approved'
+    | 'patchmon.run.status.completed'
+    | 'patchmon.run.status.failed'
+    | 'patchmon.run.status.cancelled'
+    | 'patchmon.run.status.timed_out'
+    | 'patchmon.run.status.unknown'
+    | 'patchmon.run.reboot_required'
+    | 'patchmon.run.output'
+    | 'patchmon.run.no_output'
+    | 'patchmon.run.error'
+    | 'patchmon.run.unknown_result'
+    | 'patchmon.run.start_failed'
+    | 'patchmon.connection.desc'
+    | 'patchmon.connection.api_key_desc'
+    | 'patchmon.connection.user_desc'
+    | 'patchmon.connection.user_role'
+    | 'patchmon.connection.no_2fa'
+    | 'patchmon.connection.read_label'
+    | 'patchmon.connection.login_label'
+    | 'patchmon.field.url'
+    | 'patchmon.field.url_hint'
+    | 'patchmon.field.api_key'
+    | 'patchmon.field.api_key_hint'
+    | 'patchmon.field.api_secret'
+    | 'patchmon.field.username'
+    | 'patchmon.field.username_hint'
+    | 'patchmon.field.password'
+    | 'patchmon.field.ca_pem'
+    | 'patchmon.field.ca_pem_hint'
+    | 'patchmon.field.ca_pem_saved'
+    | 'patchmon.field.skip_tls'
+    | 'patchmon.field.secret_saved'
+    | 'patchmon.error.not_configured'
+    | 'patchmon.error.update_not_configured'
+    | 'patchmon.error.unauthorized'
+    | 'patchmon.error.forbidden'
+    | 'patchmon.error.tfa_required'
+    | 'patchmon.error.login_failed'
+    | 'patchmon.error.locked'
+    | 'patchmon.error.run_active'
+    | 'patchmon.error.not_found'
+    | 'patchmon.error.unsupported'
+    | 'patchmon.error.unreachable'
+    | 'patchmon.error.timeout'
+    | 'patchmon.error.tls_error'
+    | 'patchmon.error.invalid_response'
+    | 'patchmon.error.invalid_url'
+    | 'patchmon.error.invalid_api_key'
+    | 'patchmon.error.invalid_username'
+    | 'patchmon.error.invalid_ca'
+    | 'patchmon.error.invalid_id'
+    | 'patchmon.error.invalid_input'
+    | 'patchmon.error.packages_changed'
+    | 'patchmon.error.nothing_to_update'
+    | 'patchmon.error.invalid_package'
+    | 'patchmon.error.too_many_packages'
+    | 'patchmon.error.unknown_result';
 
 export const translations: Record<Language, Record<string, string>> = {
     en: {
@@ -3860,6 +3986,132 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.error.invalid_ignore_path': 'This folder is not allowed.',
         'wazuh.error.protected_path': 'This folder is a system folder and can never be excluded.',
         'wazuh.error.too_many_ignore_paths': 'Too many folders. At most 100 are allowed.',
+        'nav.patchmon': 'Updates',
+        'security.audit.action.patchmon.config': 'PatchMon settings',
+        'security.audit.action.patchmon.update': 'PatchMon update',
+        'wazuh.field.dashboard_url': 'Wazuh web interface (link)',
+        'wazuh.field.dashboard_url_hint': 'Only a link, for example https://192.168.1.20:443. The dashboard never requests it.',
+        'wazuh.error.invalid_dashboard_url': 'The web interface address must start with https:// and contain no user name, query or fragment.',
+        'advanced.patchmon': 'PatchMon',
+        'advanced.wazuh_link': 'Wazuh',
+        'advanced.not_set_up': 'Not set up yet',
+        'patchmon.title': 'Updates (PatchMon)',
+        'patchmon.subtitle': 'Open updates on your Linux hosts. You start an update yourself.',
+        'patchmon.tab_hosts': 'Hosts',
+        'patchmon.tab_connection': 'Connection',
+        'patchmon.refresh': 'Refresh',
+        'patchmon.open_in_patchmon': 'Open in PatchMon',
+        'patchmon.not_configured_title': 'PatchMon is not set up yet',
+        'patchmon.not_configured_desc': 'Connect PatchMon first so you can see open updates. Nothing is updated automatically.',
+        'patchmon.setup_hint': 'Set up the connection in the Connection tab. You need an API key for reading and a separate PatchMon user for starting updates.',
+        'patchmon.load_failed': 'The hosts could not be loaded.',
+        'patchmon.save_failed': 'Saving failed. Please try again.',
+        'patchmon.saved': 'Connection saved.',
+        'patchmon.test': 'Test connection',
+        'patchmon.testing': 'Testing…',
+        'patchmon.saving': 'Saving…',
+        'patchmon.save': 'Save connection',
+        'patchmon.test_ok': 'Works.',
+        'patchmon.test_failed': 'Does not work.',
+        'patchmon.summary.hosts': 'Hosts',
+        'patchmon.summary.hosts_security': 'Hosts with security updates',
+        'patchmon.summary.open_security': 'Open security updates',
+        'patchmon.summary.reboot_needed': 'Hosts needing a reboot',
+        'patchmon.host.last_report': 'Last report',
+        'patchmon.host.stale': 'Stale',
+        'patchmon.host.never': 'Never',
+        'patchmon.host.reboot_badge': 'Reboot needed',
+        'patchmon.host.security_updates': 'security updates',
+        'patchmon.host.updates': 'updates',
+        'patchmon.host.packages': 'packages',
+        'patchmon.host.load_packages_failed': 'The packages could not be loaded.',
+        'patchmon.packages.col_package': 'Package',
+        'patchmon.packages.col_installed': 'Installed',
+        'patchmon.packages.col_available': 'Available',
+        'patchmon.packages.col_security': 'Security',
+        'patchmon.packages.security_badge': 'Security',
+        'patchmon.packages.none': 'No packages with open updates.',
+        'patchmon.packages.no_updates': 'Up to date',
+        'patchmon.action.install_security': 'Install security updates',
+        'patchmon.action.install_all': 'Install all updates',
+        'patchmon.action.update_not_configured': 'Starting updates needs a PatchMon user. Set it up in the Connection tab.',
+        'patchmon.action.starting': 'Starting…',
+        'patchmon.action.run_active': 'A run is already active for this host.',
+        'patchmon.confirm.title_security': 'Install security updates?',
+        'patchmon.confirm.title_all': 'Install all updates?',
+        'patchmon.confirm.host': 'Host',
+        'patchmon.confirm.count': '{0} packages will be updated.',
+        'patchmon.confirm.package_list': 'Packages',
+        'patchmon.confirm.note_services': 'Services on the host may restart.',
+        'patchmon.confirm.note_dependencies': 'Further dependent packages may be updated too.',
+        'patchmon.confirm.note_no_rollback': 'There is no automatic rollback.',
+        'patchmon.confirm.note_no_reboot': 'There is no automatic reboot. If a reboot is needed, you reboot the host yourself.',
+        'patchmon.confirm.note_dns': 'If this host runs the dashboard or the DNS servers, DNS can fail briefly.',
+        'patchmon.confirm.start': 'Start update',
+        'patchmon.run.status.queued': 'Queued',
+        'patchmon.run.status.scheduled': 'Scheduled',
+        'patchmon.run.status.running': 'Running',
+        'patchmon.run.status.agent_disconnected': 'Agent disconnected',
+        'patchmon.run.status.pending_validation': 'Waiting for validation',
+        'patchmon.run.status.pending_approval': 'Waiting for approval',
+        'patchmon.run.status.validated': 'Validated',
+        'patchmon.run.status.approved': 'Approved',
+        'patchmon.run.status.completed': 'Completed',
+        'patchmon.run.status.failed': 'Failed',
+        'patchmon.run.status.cancelled': 'Cancelled',
+        'patchmon.run.status.timed_out': 'Timed out',
+        'patchmon.run.status.unknown': 'Unknown status',
+        'patchmon.run.reboot_required': 'Reboot needed',
+        'patchmon.run.output': 'Output',
+        'patchmon.run.no_output': 'No output yet.',
+        'patchmon.run.error': 'Error',
+        'patchmon.run.unknown_result': 'The result is unknown. Check PatchMon before you try again. The update may already have started.',
+        'patchmon.run.start_failed': 'The update could not be started.',
+        'patchmon.connection.desc': 'PatchMon reads the open updates. Starting an update needs a separate PatchMon user.',
+        'patchmon.connection.api_key_desc': 'Use an API key with only the host:get scope. It can only read.',
+        'patchmon.connection.user_desc': 'Create a separate PatchMon user only for the dashboard.',
+        'patchmon.connection.user_role': 'Give the role only can_view_hosts and can_manage_patching.',
+        'patchmon.connection.no_2fa': 'The user must not have two-factor authentication (2FA).',
+        'patchmon.connection.read_label': 'Reading (API key)',
+        'patchmon.connection.login_label': 'Login (starting updates)',
+        'patchmon.field.url': 'PatchMon address',
+        'patchmon.field.url_hint': 'For example https://192.168.1.20:8443. http is only allowed for a private IP address.',
+        'patchmon.field.api_key': 'API key',
+        'patchmon.field.api_key_hint': 'Only the host:get scope.',
+        'patchmon.field.api_secret': 'API secret',
+        'patchmon.field.username': 'PatchMon user',
+        'patchmon.field.username_hint': 'Only for starting updates.',
+        'patchmon.field.password': 'User password',
+        'patchmon.field.ca_pem': 'CA certificate (PEM)',
+        'patchmon.field.ca_pem_hint': 'Paste the CA certificate of PatchMon.',
+        'patchmon.field.ca_pem_saved': 'A certificate is stored. Leave empty to keep it.',
+        'patchmon.field.skip_tls': 'Do not verify the certificate',
+        'patchmon.field.secret_saved': 'Saved. Leave empty to keep it.',
+        'patchmon.error.not_configured': 'PatchMon is not set up yet.',
+        'patchmon.error.update_not_configured': 'Starting updates is not set up yet. Add a PatchMon user and password in the Connection tab.',
+        'patchmon.error.unauthorized': 'The API key was rejected. Check the key and secret.',
+        'patchmon.error.forbidden': 'This user may not do that. Check the role of the PatchMon user.',
+        'patchmon.error.tfa_required': 'Two-factor authentication is enabled for this user. Use a user without 2FA.',
+        'patchmon.error.login_failed': 'User name or password is wrong.',
+        'patchmon.error.locked': 'The account is locked. Wait a while and try again.',
+        'patchmon.error.run_active': 'A run is already active for this host. Wait until it finishes.',
+        'patchmon.error.not_found': 'This host or run is unknown to PatchMon.',
+        'patchmon.error.unsupported': 'PatchMon does not support this here. For example, selecting packages is not possible on pacman hosts.',
+        'patchmon.error.unreachable': 'PatchMon cannot be reached. Check the address and the network.',
+        'patchmon.error.timeout': 'PatchMon did not answer in time.',
+        'patchmon.error.tls_error': 'The certificate is not trusted. Paste the CA certificate.',
+        'patchmon.error.invalid_response': 'PatchMon answered in an unexpected way.',
+        'patchmon.error.invalid_url': 'The address is not allowed. Use https, or http only for a private IP address. No user name, query or fragment.',
+        'patchmon.error.invalid_api_key': 'Please enter an API key.',
+        'patchmon.error.invalid_username': 'The user name is too long.',
+        'patchmon.error.invalid_ca': 'This is not a valid PEM certificate.',
+        'patchmon.error.invalid_id': 'Invalid host or run number.',
+        'patchmon.error.invalid_input': 'Please check the entry and try again.',
+        'patchmon.error.packages_changed': 'The packages have changed. Reload the host and try again.',
+        'patchmon.error.nothing_to_update': 'There is nothing to update.',
+        'patchmon.error.invalid_package': 'A package name is not allowed.',
+        'patchmon.error.too_many_packages': 'Too many packages at once. At most 100 are allowed.',
+        'patchmon.error.unknown_result': 'The result is unknown. Check PatchMon before you try again. The update may already have started.',
         'wazuh.light.red': 'Critical',
         'wazuh.light.yellow': 'Check',
         'wazuh.light.green': 'Good',
@@ -6224,6 +6476,132 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.error.invalid_ignore_path': 'Dieser Ordner ist nicht erlaubt.',
         'wazuh.error.protected_path': 'Das ist ein Systemordner und darf nie ausgeschlossen werden.',
         'wazuh.error.too_many_ignore_paths': 'Zu viele Ordner. Es sind höchstens 100 erlaubt.',
+        'nav.patchmon': 'Updates',
+        'security.audit.action.patchmon.config': 'PatchMon-Einstellungen',
+        'security.audit.action.patchmon.update': 'PatchMon-Update',
+        'wazuh.field.dashboard_url': 'Wazuh-Weboberfläche (Link)',
+        'wazuh.field.dashboard_url_hint': 'Nur ein Link, zum Beispiel https://192.168.1.20:443. Das Dashboard ruft ihn nie auf.',
+        'wazuh.error.invalid_dashboard_url': 'Die Adresse der Weboberfläche muss mit https:// beginnen und darf keine Zugangsdaten, Abfrage oder Fragment enthalten.',
+        'advanced.patchmon': 'PatchMon',
+        'advanced.wazuh_link': 'Wazuh',
+        'advanced.not_set_up': 'Noch nicht eingerichtet',
+        'patchmon.title': 'Updates (PatchMon)',
+        'patchmon.subtitle': 'Offene Updates auf deinen Linux-Hosts. Du startest ein Update selbst.',
+        'patchmon.tab_hosts': 'Hosts',
+        'patchmon.tab_connection': 'Verbindung',
+        'patchmon.refresh': 'Aktualisieren',
+        'patchmon.open_in_patchmon': 'In PatchMon öffnen',
+        'patchmon.not_configured_title': 'PatchMon ist noch nicht eingerichtet',
+        'patchmon.not_configured_desc': 'Verbinde zuerst PatchMon, damit du offene Updates siehst. Es wird nichts automatisch aktualisiert.',
+        'patchmon.setup_hint': 'Richte die Verbindung im Tab „Verbindung“ ein. Du brauchst einen API-Schlüssel zum Lesen und einen eigenen PatchMon-Benutzer zum Starten von Updates.',
+        'patchmon.load_failed': 'Die Hosts konnten nicht geladen werden.',
+        'patchmon.save_failed': 'Speichern hat nicht geklappt. Versuch es bitte nochmal.',
+        'patchmon.saved': 'Verbindung gespeichert.',
+        'patchmon.test': 'Verbindung testen',
+        'patchmon.testing': 'Teste …',
+        'patchmon.saving': 'Speichere …',
+        'patchmon.save': 'Verbindung speichern',
+        'patchmon.test_ok': 'Klappt.',
+        'patchmon.test_failed': 'Klappt nicht.',
+        'patchmon.summary.hosts': 'Hosts',
+        'patchmon.summary.hosts_security': 'Hosts mit Sicherheitsupdates',
+        'patchmon.summary.open_security': 'Offene Sicherheitsupdates',
+        'patchmon.summary.reboot_needed': 'Hosts mit Neustart nötig',
+        'patchmon.host.last_report': 'Letzter Bericht',
+        'patchmon.host.stale': 'Veraltet',
+        'patchmon.host.never': 'Nie',
+        'patchmon.host.reboot_badge': 'Neustart nötig',
+        'patchmon.host.security_updates': 'Sicherheitsupdates',
+        'patchmon.host.updates': 'Updates',
+        'patchmon.host.packages': 'Pakete',
+        'patchmon.host.load_packages_failed': 'Die Pakete konnten nicht geladen werden.',
+        'patchmon.packages.col_package': 'Paket',
+        'patchmon.packages.col_installed': 'Installiert',
+        'patchmon.packages.col_available': 'Verfügbar',
+        'patchmon.packages.col_security': 'Sicherheit',
+        'patchmon.packages.security_badge': 'Sicherheit',
+        'patchmon.packages.none': 'Keine Pakete mit offenen Updates.',
+        'patchmon.packages.no_updates': 'Aktuell',
+        'patchmon.action.install_security': 'Sicherheitsupdates installieren',
+        'patchmon.action.install_all': 'Alle Updates installieren',
+        'patchmon.action.update_not_configured': 'Zum Starten von Updates brauchst du einen PatchMon-Benutzer. Richte ihn im Tab „Verbindung“ ein.',
+        'patchmon.action.starting': 'Starte …',
+        'patchmon.action.run_active': 'Für diesen Host läuft schon ein Vorgang.',
+        'patchmon.confirm.title_security': 'Sicherheitsupdates installieren?',
+        'patchmon.confirm.title_all': 'Alle Updates installieren?',
+        'patchmon.confirm.host': 'Host',
+        'patchmon.confirm.count': '{0} Pakete werden aktualisiert.',
+        'patchmon.confirm.package_list': 'Pakete',
+        'patchmon.confirm.note_services': 'Dienste auf dem Host können neu starten.',
+        'patchmon.confirm.note_dependencies': 'Weitere abhängige Pakete können auch aktualisiert werden.',
+        'patchmon.confirm.note_no_rollback': 'Es gibt keine automatische Rücksetzung.',
+        'patchmon.confirm.note_no_reboot': 'Es gibt keinen automatischen Neustart. Falls ein Neustart nötig ist, startest du den Host selbst neu.',
+        'patchmon.confirm.note_dns': 'Falls dieser Host das Dashboard oder die DNS-Server betreibt, kann das DNS kurz ausfallen.',
+        'patchmon.confirm.start': 'Update starten',
+        'patchmon.run.status.queued': 'Wartend',
+        'patchmon.run.status.scheduled': 'Geplant',
+        'patchmon.run.status.running': 'Läuft',
+        'patchmon.run.status.agent_disconnected': 'Agent getrennt',
+        'patchmon.run.status.pending_validation': 'Wartet auf Prüfung',
+        'patchmon.run.status.pending_approval': 'Wartet auf Freigabe',
+        'patchmon.run.status.validated': 'Geprüft',
+        'patchmon.run.status.approved': 'Freigegeben',
+        'patchmon.run.status.completed': 'Abgeschlossen',
+        'patchmon.run.status.failed': 'Fehlgeschlagen',
+        'patchmon.run.status.cancelled': 'Abgebrochen',
+        'patchmon.run.status.timed_out': 'Zeit abgelaufen',
+        'patchmon.run.status.unknown': 'Unbekannter Status',
+        'patchmon.run.reboot_required': 'Neustart nötig',
+        'patchmon.run.output': 'Ausgabe',
+        'patchmon.run.no_output': 'Noch keine Ausgabe.',
+        'patchmon.run.error': 'Fehler',
+        'patchmon.run.unknown_result': 'Das Ergebnis ist unbekannt. Prüfe PatchMon, bevor du es nochmal versuchst. Das Update hat vielleicht schon begonnen.',
+        'patchmon.run.start_failed': 'Das Update konnte nicht gestartet werden.',
+        'patchmon.connection.desc': 'PatchMon liest die offenen Updates. Zum Starten eines Updates brauchst du einen eigenen PatchMon-Benutzer.',
+        'patchmon.connection.api_key_desc': 'Nutze einen API-Schlüssel nur mit dem Bereich host:get. Er kann nur lesen.',
+        'patchmon.connection.user_desc': 'Lege einen eigenen PatchMon-Benutzer nur für das Dashboard an.',
+        'patchmon.connection.user_role': 'Gib der Rolle nur can_view_hosts und can_manage_patching.',
+        'patchmon.connection.no_2fa': 'Der Benutzer darf keine Zwei-Faktor-Authentifizierung (2FA) haben.',
+        'patchmon.connection.read_label': 'Lesen (API-Schlüssel)',
+        'patchmon.connection.login_label': 'Anmeldung (Updates starten)',
+        'patchmon.field.url': 'PatchMon-Adresse',
+        'patchmon.field.url_hint': 'Zum Beispiel https://192.168.1.20:8443. http ist nur für eine private IP-Adresse erlaubt.',
+        'patchmon.field.api_key': 'API-Schlüssel',
+        'patchmon.field.api_key_hint': 'Nur der Bereich host:get.',
+        'patchmon.field.api_secret': 'API-Geheimnis',
+        'patchmon.field.username': 'PatchMon-Benutzer',
+        'patchmon.field.username_hint': 'Nur zum Starten von Updates.',
+        'patchmon.field.password': 'Benutzerpasswort',
+        'patchmon.field.ca_pem': 'CA-Zertifikat (PEM)',
+        'patchmon.field.ca_pem_hint': 'Füge das CA-Zertifikat von PatchMon ein.',
+        'patchmon.field.ca_pem_saved': 'Ein Zertifikat ist gespeichert. Leer lassen, um es zu behalten.',
+        'patchmon.field.skip_tls': 'Zertifikat nicht prüfen',
+        'patchmon.field.secret_saved': 'Gespeichert. Leer lassen, um es zu behalten.',
+        'patchmon.error.not_configured': 'PatchMon ist noch nicht eingerichtet.',
+        'patchmon.error.update_not_configured': 'Zum Starten von Updates ist noch nichts eingerichtet. Trage im Tab „Verbindung“ einen PatchMon-Benutzer und ein Passwort ein.',
+        'patchmon.error.unauthorized': 'Der API-Schlüssel wurde abgelehnt. Prüfe Schlüssel und Geheimnis.',
+        'patchmon.error.forbidden': 'Dieser Benutzer darf das nicht. Prüfe die Rolle des PatchMon-Benutzers.',
+        'patchmon.error.tfa_required': 'Für diesen Benutzer ist eine Zwei-Faktor-Authentifizierung aktiviert. Nutze einen Benutzer ohne 2FA.',
+        'patchmon.error.login_failed': 'Benutzername oder Passwort ist falsch.',
+        'patchmon.error.locked': 'Das Konto ist gesperrt. Warte eine Weile und versuch es dann nochmal.',
+        'patchmon.error.run_active': 'Für diesen Host läuft schon ein Vorgang. Warte, bis er fertig ist.',
+        'patchmon.error.not_found': 'Dieser Host oder dieser Vorgang ist PatchMon unbekannt.',
+        'patchmon.error.unsupported': 'PatchMon unterstützt das hier nicht. Zum Beispiel ist bei pacman-Hosts keine Auswahl einzelner Pakete möglich.',
+        'patchmon.error.unreachable': 'PatchMon ist nicht erreichbar. Prüfe Adresse und Netzwerk.',
+        'patchmon.error.timeout': 'PatchMon hat nicht rechtzeitig geantwortet.',
+        'patchmon.error.tls_error': 'Das Zertifikat ist nicht vertrauenswürdig. Füge das CA-Zertifikat ein.',
+        'patchmon.error.invalid_response': 'PatchMon hat unerwartet geantwortet.',
+        'patchmon.error.invalid_url': 'Die Adresse ist nicht erlaubt. Nutze https, oder http nur für eine private IP-Adresse. Keine Zugangsdaten, Abfrage oder Fragment.',
+        'patchmon.error.invalid_api_key': 'Bitte gib einen API-Schlüssel ein.',
+        'patchmon.error.invalid_username': 'Der Benutzername ist zu lang.',
+        'patchmon.error.invalid_ca': 'Das ist kein gültiges PEM-Zertifikat.',
+        'patchmon.error.invalid_id': 'Ungültige Host- oder Vorgangsnummer.',
+        'patchmon.error.invalid_input': 'Prüfe die Eingabe und versuch es nochmal.',
+        'patchmon.error.packages_changed': 'Die Pakete haben sich geändert. Lade den Host neu und versuch es nochmal.',
+        'patchmon.error.nothing_to_update': 'Es gibt nichts zu aktualisieren.',
+        'patchmon.error.invalid_package': 'Ein Paketname ist nicht erlaubt.',
+        'patchmon.error.too_many_packages': 'Zu viele Pakete auf einmal. Es sind höchstens 100 erlaubt.',
+        'patchmon.error.unknown_result': 'Das Ergebnis ist unbekannt. Prüfe PatchMon, bevor du es nochmal versuchst. Das Update hat vielleicht schon begonnen.',
         'wazuh.light.red': 'Kritisch',
         'wazuh.light.yellow': 'Prüfen',
         'wazuh.light.green': 'Gut',

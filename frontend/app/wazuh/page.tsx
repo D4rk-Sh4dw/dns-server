@@ -220,6 +220,7 @@ export default function WazuhPage() {
                                     hasCa: false,
                                     skipTlsVerify: false,
                                     agentAddress: '',
+                                    dashboardUrl: '',
                                 }
                             }
                             mode="setup"
