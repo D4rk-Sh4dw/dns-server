@@ -30,7 +30,7 @@ export default function PageLayout({ children, header, flush, noHeaderBorder }: 
                 </div>
             )}
             <div className={`min-h-0 min-w-0 flex-1 overflow-y-auto ${flush ? '' : 'px-4 py-4 md:px-8 md:py-8'}`}>
-                <div className={flush ? 'min-w-0 w-full' : 'mx-auto w-full min-w-0 max-w-[1600px]'}>
+                <div className={flush ? 'h-full min-w-0 w-full' : 'mx-auto w-full min-w-0 max-w-[1600px]'}>
                     {children}
                 </div>
             </div>
