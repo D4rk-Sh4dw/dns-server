@@ -129,6 +129,8 @@ INSTALL_DIR=/opt/dns-server bash -c "$(wget -qLO - https://raw.githubusercontent
 > [!NOTE]
 > The update script detects your installation type automatically (Git vs standalone) and handles both. It also takes care of configuration migrations (e.g. deleting Technitium's `webservice.config` when new environment variables need to take effect).
 
+For standalone installations, a locally customised `docker-compose.yml` is never overwritten: the update script keeps your file, saves the new upstream version as `docker-compose.yml.new`, and prints a notice (repeated in the final summary). Compare with `diff docker-compose.yml docker-compose.yml.new` and merge any changes manually. An unmodified file is replaced automatically (the previous version is saved as `docker-compose.yml.bak`), using `.docker-compose.yml.dist` as the baseline of the last installed upstream version.
+
 ## Managing Filter Lists (CSV Support)
 
 The dashboard supports managing blocklists and whitelists via CSV files hosted on GitHub or uploaded manually.
