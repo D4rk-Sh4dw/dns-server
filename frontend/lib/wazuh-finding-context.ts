@@ -502,12 +502,17 @@ function programBaseName(program: ContextProgram): string {
 }
 
 /**
- * Pure verdict from the newest occurrence. Promiscuous mode by dockerd on a
- * Docker interface is likely harmless; a packet sniffer or a physical
- * interface needs checking; everything else stays unclear. The verdict
- * never changes level, light or notifications.
+ * Pure verdict from the newest occurrence. A vulnerability-detected
+ * occurrence is a package inventory match, not an attack, and needs
+ * checking; promiscuous mode by dockerd on a Docker interface is likely
+ * harmless; a packet sniffer or a physical interface needs checking;
+ * everything else stays unclear. The verdict never changes level, light
+ * or notifications.
  */
 export function assessOccurrence(occurrence: ContextOccurrence): FindingAssessment {
+    if (occurrence.action === 'vulnerability-detected') {
+        return { verdict: 'review', reasonKey: 'wazuh.context.assessment_vulnerability_reason' };
+    }
     if (!isPromiscuousOccurrence(occurrence)) {
         return { verdict: 'unclear', reasonKey: 'wazuh.context.assessment_unknown_reason' };
     }

@@ -441,7 +441,7 @@ function WazuhSearchPage() {
     );
 
     const histogramMax = Math.max(1, ...(data?.histogram ?? []).map(bucket => bucket.count));
-    const explanations = detail ? findingExplanationKeys(detail.techniques, detail.level) : [];
+    const explanations = detail ? findingExplanationKeys(detail.techniques, detail.level, detail) : [];
 
     return (
         <PageLayout header={header}>

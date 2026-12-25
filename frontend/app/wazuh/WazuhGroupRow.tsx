@@ -43,7 +43,7 @@ export default function WazuhGroupRow({
     const [menuOpen, setMenuOpen] = useState(false);
     const menuId = useId();
     const panelId = useId();
-    const explanations = findingExplanationKeys(group.techniques, group.level);
+    const explanations = findingExplanationKeys(group.techniques, group.level, group);
     const primary = explanations[0];
     const device = group.agentName || `#${group.agentId}`;
 

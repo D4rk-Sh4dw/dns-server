@@ -568,8 +568,10 @@ Ganz oben stehen zwei Bereiche nebeneinander:
   harmlos, weil Docker einen Container startet oder beendet. Mitlese-Programme
   wie `tcpdump`, `tshark`, `wireshark`, `dumpcap` oder `ettercap` und jede
   echte (physische) Netzwerkkarte bedeuten „Bitte prüfen“. Alles andere
-  bleibt „Nicht eindeutig“. Die Einschätzung ändert weder Stufe, Licht
-  noch Benachrichtigungen.
+  bleibt „Nicht eindeutig“. Schwachstellen-Funde (`vulnerability-detected`)
+  erhalten „Bitte prüfen“: Sie sind ein Treffer aus dem Paket-Inventar
+  und kein Hinweis auf einen Angriff. Die Einschätzung ändert weder
+  Stufe, Licht noch Benachrichtigungen.
 
 Darunter, ruhiger gehalten:
 
