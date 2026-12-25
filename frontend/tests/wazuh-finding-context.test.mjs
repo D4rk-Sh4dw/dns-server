@@ -208,6 +208,23 @@ test('assessOccurrence: sniffer or physical interface needs checking', () => {
     assert.equal(assessOccurrence(occ({ program: program('nginx', '/usr/sbin/nginx'), interfaceName: 'eth0' })).reasonKey, 'wazuh.context.assessment_physical_reason');
 });
 
+test('assessOccurrence: vulnerability-detected is a package match, not an attack', () => {
+    const result = assessOccurrence(occ({
+        action: 'vulnerability-detected',
+        reason: '',
+        title: 'High severity vulnerability detected - CVE-2013-7445',
+        interfaceName: null,
+    }));
+    assert.deepEqual(result, { verdict: 'review', reasonKey: 'wazuh.context.assessment_vulnerability_reason' });
+    // Before the promiscuous check: even a promiscuous-looking occurrence wins here.
+    assert.equal(
+        assessOccurrence(occ({ action: 'vulnerability-detected' })).reasonKey,
+        'wazuh.context.assessment_vulnerability_reason'
+    );
+    assert.ok(translations.en['wazuh.context.assessment_vulnerability_reason']);
+    assert.ok(translations.de['wazuh.context.assessment_vulnerability_reason']);
+});
+
 test('assessOccurrence: everything else is unclear, never guessed', () => {
     assert.equal(assessOccurrence(occ({ program: program('nginx', '/usr/sbin/nginx'), interfaceName: 'veth0a1b2c3' })).verdict, 'unclear');
     assert.equal(assessOccurrence(occ({ interfaceName: 'veth0a1b2c3' })).verdict, 'unclear', 'no process');

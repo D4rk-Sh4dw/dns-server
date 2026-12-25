@@ -8,6 +8,7 @@ import {
     explainTechnique,
     findingExplanationKeys,
     isOldAgentVersion,
+    isVulnerabilityFinding,
     noiseKindKey,
     parentTechnique,
     todoHowKey,
@@ -422,4 +423,54 @@ test('a deleted file is explained as deleted before the log-removal text', () =>
     const keys = findingExplanationKeys(['T1070', 'T1485'], 'medium');
     assert.equal(keys[0].technique, 'T1485');
     assert.equal(keys[1].technique, 'T1070');
+});
+
+test('a vulnerability finding gets its own explanation, not the attack text', () => {
+    const source = { integration: 'wazuh-vd', title: 'High severity vulnerability detected - CVE-2013-7445' };
+    assert.equal(isVulnerabilityFinding(source), true);
+    assert.equal(isVulnerabilityFinding({ integration: '  Wazuh-VD ', title: 'VULNERABILITY DETECTED - CVE-1' }), true);
+    assert.equal(isVulnerabilityFinding({ integration: 'wazuh-vd', title: 'Vulnerability solved - CVE-2013-7445' }), false);
+    assert.equal(isVulnerabilityFinding({ integration: 'auditd', title: 'High severity vulnerability detected - CVE-2013-7445' }), false);
+    assert.equal(isVulnerabilityFinding({}), false);
+    assert.equal(isVulnerabilityFinding({ integration: null, title: null }), false);
+
+    assert.deepEqual(findingExplanationKeys(['T1068', 'T1190'], 'high', source), [
+        {
+            title: 'wazuh.vulnerability_finding.title',
+            action: 'wazuh.vulnerability_finding.action',
+            technique: null,
+            known: false,
+        },
+    ]);
+    // Regardless of techniques and level.
+    assert.equal(findingExplanationKeys([], 'critical', source).length, 1);
+
+    for (const key of ['wazuh.vulnerability_finding.title', 'wazuh.vulnerability_finding.action']) {
+        assert.equal(typeof translations.en[key], 'string', `en ${key}`);
+        assert.equal(typeof translations.de[key], 'string', `de ${key}`);
+        assert.notEqual(translations.en[key], translations.de[key], key);
+    }
+    assert.equal(
+        translations.en['wazuh.vulnerability_finding.title'],
+        'An installed package has a known vulnerability. This is not a sign of an attack.'
+    );
+    assert.equal(
+        translations.de['wazuh.vulnerability_finding.title'],
+        'Ein installiertes Paket hat eine bekannte Schwachstelle. Das ist kein Hinweis auf einen Angriff.'
+    );
+});
+
+test('same techniques without a vulnerability source keep the old behaviour', () => {
+    const expected = findingExplanationKeys(['T1068', 'T1190'], 'high');
+    assert.equal(expected.length, 2);
+    assert.equal(expected[1].title, 'wazuh.technique.T1190.title');
+
+    assert.deepEqual(
+        findingExplanationKeys(['T1068', 'T1190'], 'high', { integration: 'auditd', title: 'High severity vulnerability detected - CVE-2013-7445' }),
+        expected
+    );
+    assert.deepEqual(
+        findingExplanationKeys(['T1068', 'T1190'], 'high', { integration: 'wazuh-vd', title: 'Vulnerability solved - CVE-2013-7445' }),
+        expected
+    );
 });

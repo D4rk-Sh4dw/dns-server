@@ -2067,6 +2067,7 @@ export type TranslationKeys =
     | 'wazuh.context.assessment_sniffer_reason'
     | 'wazuh.context.assessment_physical_reason'
     | 'wazuh.context.assessment_unknown_reason'
+    | 'wazuh.context.assessment_vulnerability_reason'
     | 'wazuh.context.assessment_note'
     | 'wazuh.context.program'
     | 'wazuh.context.program_from_system'
@@ -2215,6 +2216,8 @@ export type TranslationKeys =
     | 'wazuh.generic.info.action'
     | 'wazuh.generic.informational.title'
     | 'wazuh.generic.informational.action'
+    | 'wazuh.vulnerability_finding.title'
+    | 'wazuh.vulnerability_finding.action'
     | 'wazuh.device.tab_overview'
     | 'wazuh.device.tab_ports'
     | 'wazuh.device.tab_logins'
@@ -5325,6 +5328,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.context.assessment_sniffer_reason': 'A program that reads network traffic was running. Check whether you started it.',
         'wazuh.context.assessment_physical_reason': 'This is a real network interface, not a Docker interface. Check who changed it.',
         'wazuh.context.assessment_unknown_reason': 'There is not enough information for a clear verdict.',
+        'wazuh.context.assessment_vulnerability_reason': 'Wazuh compared the installed packages with a list of known vulnerabilities and found a match. This does not mean that someone exploited it.',
         'wazuh.context.assessment_note': 'This is only a hint. It does not change the level or any notification.',
         'wazuh.context.program': 'Program',
         'wazuh.context.program_from_system': 'from the related system entry',
@@ -5671,6 +5675,8 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.generic.info.action': 'Nothing to do.',
         'wazuh.generic.informational.title': 'This is information only.',
         'wazuh.generic.informational.action': 'Nothing to do.',
+        'wazuh.vulnerability_finding.title': 'An installed package has a known vulnerability. This is not a sign of an attack.',
+        'wazuh.vulnerability_finding.action': 'Check the "Vulnerabilities" card to see whether an update is available. Some vulnerabilities have no update yet.',
         'devices.col_wazuh': 'Protection',
         'devices.private_mac': 'Private MAC',
         'devices.wazuh_display_only': 'Display only. Wazuh never blocks anything.',
@@ -8444,6 +8450,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.context.assessment_sniffer_reason': 'Es lief ein Programm, das Netzwerkverkehr mitliest. Prüfe, ob du es gestartet hast.',
         'wazuh.context.assessment_physical_reason': 'Das ist eine echte Netzwerkkarte, keine Docker-Karte. Prüfe, wer sie geändert hat.',
         'wazuh.context.assessment_unknown_reason': 'Es gibt zu wenig Informationen für eine klare Einschätzung.',
+        'wazuh.context.assessment_vulnerability_reason': 'Wazuh hat die installierten Pakete mit einer Liste bekannter Schwachstellen verglichen und einen Treffer gefunden. Das heißt nicht, dass jemand sie ausgenutzt hat.',
         'wazuh.context.assessment_note': 'Das ist nur ein Hinweis. Es ändert weder die Stufe noch eine Benachrichtigung.',
         'wazuh.context.program': 'Programm',
         'wazuh.context.program_from_system': 'aus dem zugehörigen Systemeintrag',
@@ -8792,6 +8799,8 @@ export const translations: Record<Language, Record<string, string>> = {
         'wazuh.generic.info.action': 'Nichts zu tun.',
         'wazuh.generic.informational.title': 'Das ist nur eine Information.',
         'wazuh.generic.informational.action': 'Nichts zu tun.',
+        'wazuh.vulnerability_finding.title': 'Ein installiertes Paket hat eine bekannte Schwachstelle. Das ist kein Hinweis auf einen Angriff.',
+        'wazuh.vulnerability_finding.action': 'Sieh in der Karte „Schwachstellen“ nach, ob es eine Aktualisierung gibt. Für manche Schwachstellen gibt es noch keine.',
         'devices.col_wazuh': 'Schutz',
         'devices.private_mac': 'Private MAC',
         'devices.wazuh_display_only': 'Nur Anzeige. Wazuh blockiert nichts.',

@@ -118,11 +118,39 @@ export function explainTechnique(
     };
 }
 
+/**
+ * True for a vulnerability-scanner finding: an installed package matched a
+ * known vulnerability. "Solved" events do not contain "vulnerability detected".
+ */
+export function isVulnerabilityFinding(source: {
+    integration?: string | null;
+    title?: string | null;
+}): boolean {
+    if (!source) return false;
+    return (
+        (source.integration ?? '').trim().toLowerCase() === 'wazuh-vd' &&
+        /vulnerability detected/i.test(source.title ?? '')
+    );
+}
+
 /** At least one explanation key per finding; unknown ids included. */
 export function findingExplanationKeys(
     techniques: readonly string[],
-    level: WazuhLevel
+    level: WazuhLevel,
+    source?: { integration?: string | null; title?: string | null }
 ): WazuhTechniqueExplanation[] {
+    // A package inventory match is not an attack: use its own explanation
+    // regardless of the techniques Wazuh attached to the rule.
+    if (source && isVulnerabilityFinding(source)) {
+        return [
+            {
+                title: 'wazuh.vulnerability_finding.title',
+                action: 'wazuh.vulnerability_finding.action',
+                technique: null,
+                known: false,
+            },
+        ];
+    }
     // A deleted file carries T1070 and T1485; the plain "file deleted" comes first.
     const ordered = [...techniques].sort((x, y) => Number(y === 'T1485') - Number(x === 'T1485'));
     const ids = ordered.length > 0 ? ordered : [null];
