@@ -49,6 +49,7 @@ Alle Aufrufe sind lesend, außer den Alias-Aufrufen für manuelle Sperren (nur n
 | Geräteliste: feste Zuordnungen (dnsmasq) | Services → Dnsmasq DNS/DHCP | `POST /api/dhcpv4/static_mappings/search` |
 | Manuelle Sperren: Alias lesen/schreiben (Block-Alias und Angreifer-Alias) | Firewall → Aliases | `GET/POST /api/firewall/alias_util/{list,add,delete}/<alias>` |
 | IDS-Regel lesen | Intrusion Detection | `POST /api/ids/settings/search_installed_rules` |
+| IDS-Regel-Fakten lesen (nur Anzeige, erst nach Öffnen der Details) | Intrusion Detection | `POST /api/ids/settings/search_installed_rules` |
 | IDS-Regel ein-/ausschalten | Intrusion Detection | `POST /api/ids/settings/toggle_rule/<sid>/<1\|0>` |
 | IDS-Regeln anwenden | Intrusion Detection | `POST /api/ids/service/reload_rules` |
 | IDS-Modus lesen | Intrusion Detection | `GET /api/ids/settings/get` |
