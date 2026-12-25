@@ -23,6 +23,8 @@ import { useConfirm } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/Toast';
 import BlockDialog, { type BlockDialogKind } from '../../components/BlockDialog';
 import { useTranslation } from '@/lib/i18n-context';
+import { explainIdsSignature } from '@/lib/ids-explain';
+import IdsRuleInfo from './IdsRuleInfo';
 import type { Incident, SecurityOverview, Severity } from './types';
 import {
     blockableIncidentDomain,
@@ -91,6 +93,7 @@ export default function IncidentsTab({
     } | null>(null);
     const [remoteBlock, setRemoteBlock] = useState<Incident | null>(null);
     const [menuOpen, setMenuOpen] = useState<string | null>(null);
+    const [idsDetailsOpened, setIdsDetailsOpened] = useState<ReadonlySet<string>>(new Set());
     const [opnsense, setOpnsense] = useState<{
         hasKey: boolean;
         url: string;
@@ -440,6 +443,10 @@ export default function IncidentsTab({
                 <ul className="space-y-3">
                     {filtered.map(incident => {
                         const isBusy = !!busy[incident.id];
+                        const idsExplanation =
+                            incident.type === 'ids'
+                                ? explainIdsSignature(incident.subject)
+                                : null;
                         const details = Object.entries(incident.details);
                         const domain = blockableIncidentDomain(incident);
                         const canDiagnose = isDomainName(incident.subject);
@@ -458,6 +465,11 @@ export default function IncidentsTab({
                                                 {incidentIcon(incident.type)}
                                                 {incidentTypeLabel(incident.type, t)}
                                             </span>
+                                            {idsExplanation && (
+                                                <Badge variant="neutral">
+                                                    {t(idsExplanation.title)}
+                                                </Badge>
+                                            )}
                                             {incident.status === 'acknowledged' && (
                                                 <Badge variant="info">
                                                     {t('security.incidents.acknowledged')}
@@ -482,15 +494,17 @@ export default function IncidentsTab({
                                             </p>
                                         )}
                                         <p className="break-words text-xs text-gray-500">
-                                            {incidentHint(
-                                                incident.type,
-                                                t,
-                                                incident.type === 'containerLoop' && typeof incident.details.perHour === 'number'
-                                                    ? [incident.details.perHour]
-                                                    : incident.type === 'diskSpace' && typeof incident.details.usedPercent === 'number'
-                                                      ? [incident.details.usedPercent]
-                                                      : undefined
-                                            )}
+                                            {idsExplanation
+                                                ? `${t(idsExplanation.meaning)} ${t(idsExplanation.action)}`
+                                                : incidentHint(
+                                                      incident.type,
+                                                      t,
+                                                      incident.type === 'containerLoop' && typeof incident.details.perHour === 'number'
+                                                          ? [incident.details.perHour]
+                                                          : incident.type === 'diskSpace' && typeof incident.details.usedPercent === 'number'
+                                                            ? [incident.details.usedPercent]
+                                                            : undefined
+                                                  )}
                                         </p>
                                     </div>
                                     <div className="flex-shrink-0 text-right text-xs text-gray-500">
@@ -763,7 +777,18 @@ export default function IncidentsTab({
                                 </div>
 
                                 {details.length > 0 && (
-                                    <details className="group mt-2">
+                                    <details
+                                        className="group mt-2"
+                                        onToggle={event => {
+                                            if (event.currentTarget.open) {
+                                                setIdsDetailsOpened(prev =>
+                                                    prev.has(incident.id)
+                                                        ? prev
+                                                        : new Set(prev).add(incident.id)
+                                                );
+                                            }
+                                        }}
+                                    >
                                         <summary className="inline-flex cursor-pointer select-none items-center gap-1 text-xs font-medium text-blue-300 hover:text-blue-200">
                                             <ChevronDown
                                                 size={12}
@@ -789,6 +814,12 @@ export default function IncidentsTab({
                                                 </div>
                                             ))}
                                         </dl>
+                                        {incident.type === 'ids' && (
+                                            <IdsRuleInfo
+                                                incidentId={incident.id}
+                                                opened={idsDetailsOpened.has(incident.id)}
+                                            />
+                                        )}
                                     </details>
                                 )}
                             </li>

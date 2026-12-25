@@ -855,6 +855,87 @@ export type TranslationKeys =
     | 'security.ids_rules.reenabled_toast'
     | 'security.ids_rules.reapplied_toast'
     | 'security.ids_rules.action_failed'
+    | 'security.ids_explain.malware.title'
+    | 'security.ids_explain.malware.meaning'
+    | 'security.ids_explain.malware.action'
+    | 'security.ids_explain.coinminer.title'
+    | 'security.ids_explain.coinminer.meaning'
+    | 'security.ids_explain.coinminer.action'
+    | 'security.ids_explain.phishing.title'
+    | 'security.ids_explain.phishing.meaning'
+    | 'security.ids_explain.phishing.action'
+    | 'security.ids_explain.exploit.title'
+    | 'security.ids_explain.exploit.meaning'
+    | 'security.ids_explain.exploit.action'
+    | 'security.ids_explain.exploit_kit.title'
+    | 'security.ids_explain.exploit_kit.meaning'
+    | 'security.ids_explain.exploit_kit.action'
+    | 'security.ids_explain.web_attack.title'
+    | 'security.ids_explain.web_attack.meaning'
+    | 'security.ids_explain.web_attack.action'
+    | 'security.ids_explain.web_client.title'
+    | 'security.ids_explain.web_client.meaning'
+    | 'security.ids_explain.web_client.action'
+    | 'security.ids_explain.attack_response.title'
+    | 'security.ids_explain.attack_response.meaning'
+    | 'security.ids_explain.attack_response.action'
+    | 'security.ids_explain.scan.title'
+    | 'security.ids_explain.scan.meaning'
+    | 'security.ids_explain.scan.action'
+    | 'security.ids_explain.reputation.title'
+    | 'security.ids_explain.reputation.meaning'
+    | 'security.ids_explain.reputation.action'
+    | 'security.ids_explain.tor.title'
+    | 'security.ids_explain.tor.meaning'
+    | 'security.ids_explain.tor.action'
+    | 'security.ids_explain.dos.title'
+    | 'security.ids_explain.dos.meaning'
+    | 'security.ids_explain.dos.action'
+    | 'security.ids_explain.dyn_dns.title'
+    | 'security.ids_explain.dyn_dns.meaning'
+    | 'security.ids_explain.dyn_dns.action'
+    | 'security.ids_explain.abused_service.title'
+    | 'security.ids_explain.abused_service.meaning'
+    | 'security.ids_explain.abused_service.action'
+    | 'security.ids_explain.adware.title'
+    | 'security.ids_explain.adware.meaning'
+    | 'security.ids_explain.adware.action'
+    | 'security.ids_explain.policy.title'
+    | 'security.ids_explain.policy.meaning'
+    | 'security.ids_explain.policy.action'
+    | 'security.ids_explain.info.title'
+    | 'security.ids_explain.info.meaning'
+    | 'security.ids_explain.info.action'
+    | 'security.ids_explain.protocol.title'
+    | 'security.ids_explain.protocol.meaning'
+    | 'security.ids_explain.protocol.action'
+    | 'security.ids_explain.retired.title'
+    | 'security.ids_explain.retired.meaning'
+    | 'security.ids_explain.retired.action'
+    | 'security.ids_explain.decoder.title'
+    | 'security.ids_explain.decoder.meaning'
+    | 'security.ids_explain.decoder.action'
+    | 'security.ids_explain.abuse_ch.title'
+    | 'security.ids_explain.abuse_ch.meaning'
+    | 'security.ids_explain.abuse_ch.action'
+    | 'security.ids_explain.unknown.title'
+    | 'security.ids_explain.unknown.meaning'
+    | 'security.ids_explain.unknown.action'
+    | 'security.ids_rule_info.title'
+    | 'security.ids_rule_info.loading'
+    | 'security.ids_rule_info.load_failed'
+    | 'security.ids_rule_info.empty'
+    | 'security.ids_rule_info.label_classtype'
+    | 'security.ids_rule_info.label_severity'
+    | 'security.ids_rule_info.label_confidence'
+    | 'security.ids_rule_info.label_malware_family'
+    | 'security.ids_rule_info.label_affected_product'
+    | 'security.ids_rule_info.label_attack_target'
+    | 'security.ids_rule_info.label_created'
+    | 'security.ids_rule_info.label_updated'
+    | 'security.ids_rule_info.label_cves'
+    | 'security.ids_rule_info.label_references'
+    | 'security.ids_rule_info.label_mitre'
     | 'security.incidents.last_seen'
     | 'security.incidents.event_count'
     | 'security.incidents.details'
@@ -3970,7 +4051,132 @@ export const translations: Record<Language, Record<string, string>> = {
             'One device asked for many never-seen domains within an hour. Check whether that fits the purpose of the device.',
         'security.incident_type.ids': 'IDS alert',
         'security.incident_type.ids_hint':
-            'OPNsense reported an intrusion attempt. Read the signature and check whether the target device is affected.',
+            'A rule matched the traffic. That is not always an attack: some rules only note unusual traffic. Read the explanation and check the signature.',
+        'security.ids_explain.malware.title': 'Known malware',
+        'security.ids_explain.malware.meaning':
+            'The traffic matches a pattern of known malware or its control server. This does not prove that a device is infected.',
+        'security.ids_explain.malware.action':
+            'If the traffic came from one of your devices, check it with a virus scanner.',
+        'security.ids_explain.coinminer.title': 'Crypto mining',
+        'security.ids_explain.coinminer.meaning':
+            'The traffic looks like cryptocurrency mining. A mining program could be running on a device.',
+        'security.ids_explain.coinminer.action':
+            'If the traffic came from one of your devices, check which program is mining and stop it if you did not start it.',
+        'security.ids_explain.phishing.title': 'Phishing',
+        'security.ids_explain.phishing.meaning':
+            'The traffic matches a known phishing page or phishing kit. Someone could be trying to steal passwords or data.',
+        'security.ids_explain.phishing.action':
+            'Check which device contacted the address and whether anyone entered data there. Change affected passwords if needed.',
+        'security.ids_explain.exploit.title': 'Exploit attempt',
+        'security.ids_explain.exploit.meaning':
+            'The traffic looks like an attempt to abuse a weakness in a service or device. This does not prove that the weakness was used.',
+        'security.ids_explain.exploit.action':
+            'Check that the affected service is up to date and close the port if you do not need it.',
+        'security.ids_explain.exploit_kit.title': 'Attack website',
+        'security.ids_explain.exploit_kit.meaning':
+            'The traffic matches a website that tries to attack the visitor’s browser, or a current attack campaign. Opening it could be dangerous.',
+        'security.ids_explain.exploit_kit.action':
+            'Do not open the site, and check whether a device visited it. Update the browser if it did.',
+        'security.ids_explain.web_attack.title': 'Web attack attempt',
+        'security.ids_explain.web_attack.meaning':
+            'The request looks like an attempt to attack a web application or a database. This does not prove that anything changed.',
+        'security.ids_explain.web_attack.action':
+            'Check the web application and its log for the time of the alert, and make sure it is up to date.',
+        'security.ids_explain.web_client.title': 'Dangerous web content',
+        'security.ids_explain.web_client.meaning':
+            'The web content looks like it tries to attack a browser or its plugins. This does not prove that the browser was affected.',
+        'security.ids_explain.web_client.action':
+            'Check whether a device opened the page and update the browser and its plugins.',
+        'security.ids_explain.attack_response.title': 'Possible attack result',
+        'security.ids_explain.attack_response.meaning':
+            'The reply is typical after a successful attack. This could also have another cause, so check the device carefully.',
+        'security.ids_explain.attack_response.action':
+            'Check the device carefully: look for new programs, new accounts and unusual activity.',
+        'security.ids_explain.scan.title': 'Port scan',
+        'security.ids_explain.scan.meaning':
+            'Someone is probing for open ports or services. This is very common from the internet and is often automatic.',
+        'security.ids_explain.scan.action':
+            'If it comes from the internet and the port is closed, you do not need to do anything. If it comes from one of your devices, check that device.',
+        'security.ids_explain.reputation.title': 'Address on a blocklist',
+        'security.ids_explain.reputation.meaning':
+            'The remote address is on a public blocklist. This says nothing about the content of the traffic.',
+        'security.ids_explain.reputation.action':
+            'Check whether the address belongs to a service you use. Block it only if it does not.',
+        'security.ids_explain.tor.title': 'Tor address',
+        'security.ids_explain.tor.meaning':
+            'The remote address belongs to the Tor network. This is not harmful by itself.',
+        'security.ids_explain.tor.action':
+            'You usually do not need to do anything. Check only if you do not expect Tor traffic in your network.',
+        'security.ids_explain.dos.title': 'Overload attempt',
+        'security.ids_explain.dos.meaning':
+            'The traffic looks like an attempt to overload a service. This does not prove that the service stopped.',
+        'security.ids_explain.dos.action':
+            'Check whether the service is still answering and whether the traffic has stopped.',
+        'security.ids_explain.dyn_dns.title': 'Dynamic DNS',
+        'security.ids_explain.dyn_dns.meaning':
+            'A dynamic DNS name was contacted. Legitimate uses are common, and malware uses dynamic DNS too.',
+        'security.ids_explain.dyn_dns.action':
+            'Check which device used the name and whether that fits what the device normally does.',
+        'security.ids_explain.abused_service.title': 'Abused service',
+        'security.ids_explain.abused_service.meaning':
+            'A legitimate service such as remote access, a tunnel or file hosting was used. Attackers also use these services.',
+        'security.ids_explain.abused_service.action':
+            'Check which device used the service and whether you started it.',
+        'security.ids_explain.adware.title': 'Advertising or unwanted software',
+        'security.ids_explain.adware.meaning':
+            'The traffic matches advertising or unwanted software. This is annoying, but it is not proof of malware.',
+        'security.ids_explain.adware.action':
+            'Check which device shows it and remove the program if you do not want it.',
+        'security.ids_explain.policy.title': 'Not wanted here',
+        'security.ids_explain.policy.meaning':
+            'This is not an attack. It is a kind of use that some networks do not want, for example chat, games or peer-to-peer sharing.',
+        'security.ids_explain.policy.action':
+            'Decide whether this use is allowed in your network and block it only if you want to.',
+        'security.ids_explain.info.title': 'Just a hint',
+        'security.ids_explain.info.meaning':
+            'This is only a noteworthy hint and is often harmless, for example an unusual user agent or a fingerprint.',
+        'security.ids_explain.info.action':
+            'You can usually ignore it. Take a closer look only if the same hint keeps appearing.',
+        'security.ids_explain.protocol.title': 'Unusual protocol use',
+        'security.ids_explain.protocol.meaning':
+            'The traffic is an unusual or suspicious use of a basic protocol such as DNS, FTP or Telnet. This does not prove an attack.',
+        'security.ids_explain.protocol.action':
+            'Check which device sent it and whether that fits what the device normally does.',
+        'security.ids_explain.retired.title': 'Old rule',
+        'security.ids_explain.retired.meaning':
+            'This is an outdated rule, so false alarms are likely. The traffic does not need to be dangerous.',
+        'security.ids_explain.retired.action':
+            'You can usually ignore it. Check the rule only if you want to switch it off.',
+        'security.ids_explain.decoder.title': 'Malformed packet',
+        'security.ids_explain.decoder.meaning':
+            'Suricata itself saw malformed or unexpected packets. This is usually a technical oddity, not an attack.',
+        'security.ids_explain.decoder.action':
+            'You usually do not need to do anything. Check only if the same oddity keeps appearing from one device.',
+        'security.ids_explain.abuse_ch.title': 'Known malware address',
+        'security.ids_explain.abuse_ch.meaning':
+            'The traffic matches the abuse.ch list of known malware servers or files. This does not prove that a device is infected.',
+        'security.ids_explain.abuse_ch.action':
+            'Check which device contacted it. If the traffic came from your device, check it with a virus scanner.',
+        'security.ids_explain.unknown.title': 'No short explanation',
+        'security.ids_explain.unknown.meaning':
+            'No short explanation is available for this signature yet. Look at the rule facts below for more detail.',
+        'security.ids_explain.unknown.action':
+            'Open the details and read the rule facts, or check the signature in OPNsense.',
+        'security.ids_rule_info.title': 'Rule facts from OPNsense',
+        'security.ids_rule_info.loading': 'Loading rule facts…',
+        'security.ids_rule_info.load_failed': 'The rule facts could not be loaded.',
+        'security.ids_rule_info.empty': 'No rule facts available for this rule.',
+        'security.ids_rule_info.label_classtype': 'Class',
+        'security.ids_rule_info.label_severity': 'Severity',
+        'security.ids_rule_info.label_confidence': 'Confidence',
+        'security.ids_rule_info.label_malware_family': 'Malware family',
+        'security.ids_rule_info.label_affected_product': 'Affected product',
+        'security.ids_rule_info.label_attack_target': 'Attack target',
+        'security.ids_rule_info.label_created': 'Created',
+        'security.ids_rule_info.label_updated': 'Updated',
+        'security.ids_rule_info.label_cves': 'CVE',
+        'security.ids_rule_info.label_references': 'References',
+        'security.ids_rule_info.label_mitre': 'MITRE technique',
         'security.incident_type.loginAttack': 'Login attack',
         'security.incident_type.loginAttack_hint':
             'Repeated failed dashboard logins from one address. The address is locked for a while; use a strong password.',
@@ -6957,7 +7163,132 @@ export const translations: Record<Language, Record<string, string>> = {
             'Ein Gerät hat innerhalb einer Stunde viele nie gesehene Domains angefragt. Prüfe, ob das zum Gerät passt.',
         'security.incident_type.ids': 'IDS-Warnung',
         'security.incident_type.ids_hint':
-            'OPNsense hat einen Angriffsversuch gemeldet. Lies die Signatur und prüfe, ob das Zielgerät betroffen ist.',
+            'Eine Regel hat den Verkehr gemeldet. Das ist nicht immer ein Angriff: Manche Regeln melden nur ungewöhnlichen Verkehr. Lies die Erklärung und prüfe die Signatur.',
+        'security.ids_explain.malware.title': 'Bekannte Schadsoftware',
+        'security.ids_explain.malware.meaning':
+            'Der Verkehr passt zu einem Muster bekannter Schadsoftware oder zu ihrem Steuerungsserver. Damit ist nicht bewiesen, dass ein Gerät infiziert ist.',
+        'security.ids_explain.malware.action':
+            'Wenn der Verkehr von einem deiner Geräte kam, prüfe es mit einem Virenscanner.',
+        'security.ids_explain.coinminer.title': 'Krypto-Mining',
+        'security.ids_explain.coinminer.meaning':
+            'Der Verkehr sieht nach dem Schürfen von Kryptowährungen aus. Auf einem Gerät könnte ein Mining-Programm laufen.',
+        'security.ids_explain.coinminer.action':
+            'Wenn der Verkehr von einem deiner Geräte kam, suche dort nach einem Mining-Programm und entferne es, wenn du es nicht selbst eingerichtet hast.',
+        'security.ids_explain.phishing.title': 'Phishing',
+        'security.ids_explain.phishing.meaning':
+            'Der Verkehr passt zu einer bekannten Phishing-Seite oder zu einem Phishing-Kit. Jemand könnte versuchen, Passwörter oder Daten zu stehlen.',
+        'security.ids_explain.phishing.action':
+            'Prüfe, welches Gerät die Adresse kontaktiert hat und ob jemand dort Daten eingegeben hat. Ändere betroffene Passwörter bei Bedarf.',
+        'security.ids_explain.exploit.title': 'Angriff auf eine Schwachstelle',
+        'security.ids_explain.exploit.meaning':
+            'Der Verkehr sieht nach einem Versuch aus, eine Schwäche in einem Dienst oder Gerät auszunutzen. Damit ist nicht bewiesen, dass die Schwäche genutzt wurde.',
+        'security.ids_explain.exploit.action':
+            'Prüfe, ob der betroffene Dienst aktuell ist, und schließe den Port, wenn du ihn nicht brauchst.',
+        'security.ids_explain.exploit_kit.title': 'Angriffs-Website',
+        'security.ids_explain.exploit_kit.meaning':
+            'Der Verkehr passt zu einer Website, die den Browser des Besuchers angreifen will, oder zu einer aktuellen Angriffskampagne. Das Öffnen könnte gefährlich sein.',
+        'security.ids_explain.exploit_kit.action':
+            'Öffne die Seite nicht, und prüfe, ob ein Gerät sie aufgerufen hat. Aktualisiere den Browser, wenn es so war.',
+        'security.ids_explain.web_attack.title': 'Angriff auf eine Webanwendung',
+        'security.ids_explain.web_attack.meaning':
+            'Die Anfrage sieht nach einem Versuch aus, eine Webanwendung oder eine Datenbank anzugreifen. Damit ist nicht bewiesen, dass sich etwas verändert hat.',
+        'security.ids_explain.web_attack.action':
+            'Prüfe die Webanwendung und ihr Protokoll zur Zeit der Meldung und stelle sicher, dass sie aktuell ist.',
+        'security.ids_explain.web_client.title': 'Gefährliche Web-Inhalte',
+        'security.ids_explain.web_client.meaning':
+            'Die Web-Inhalte sehen so aus, als wollten sie einen Browser oder seine Erweiterungen angreifen. Damit ist nicht bewiesen, dass der Browser betroffen war.',
+        'security.ids_explain.web_client.action':
+            'Prüfe, ob ein Gerät die Seite geöffnet hat, und aktualisiere den Browser und seine Erweiterungen.',
+        'security.ids_explain.attack_response.title': 'Mögliches Ergebnis eines Angriffs',
+        'security.ids_explain.attack_response.meaning':
+            'Die Antwort ist typisch nach einem erfolgreichen Angriff. Sie könnte auch eine andere Ursache haben; prüfe das Gerät trotzdem genau.',
+        'security.ids_explain.attack_response.action':
+            'Prüfe das Gerät genau: Suche nach neuen Programmen, neuen Konten und ungewöhnlicher Aktivität.',
+        'security.ids_explain.scan.title': 'Port-Scan',
+        'security.ids_explain.scan.meaning':
+            'Jemand sucht nach offenen Ports oder Diensten. Das ist aus dem Internet sehr häufig und oft automatisch.',
+        'security.ids_explain.scan.action':
+            'Aus dem Internet musst du nichts tun, solange der Port geschlossen ist. Kommt der Scan von einem deiner Geräte, prüfe dieses Gerät.',
+        'security.ids_explain.reputation.title': 'Adresse auf einer Sperrliste',
+        'security.ids_explain.reputation.meaning':
+            'Die fremde Adresse steht auf einer öffentlichen Sperrliste. Das sagt nichts über den Inhalt des Verkehrs aus.',
+        'security.ids_explain.reputation.action':
+            'Prüfe, ob die Adresse zu einem Dienst gehört, den du nutzt. Sperre sie nur, wenn das nicht der Fall ist.',
+        'security.ids_explain.tor.title': 'Tor-Adresse',
+        'security.ids_explain.tor.meaning':
+            'Die fremde Adresse gehört zum Tor-Netz. Das ist allein nicht schädlich.',
+        'security.ids_explain.tor.action':
+            'In der Regel musst du nichts tun. Prüfe nur, wenn du keinen Tor-Verkehr in deinem Netz erwartest.',
+        'security.ids_explain.dos.title': 'Überlastungsversuch',
+        'security.ids_explain.dos.meaning':
+            'Der Verkehr sieht nach einem Versuch aus, einen Dienst zu überlasten. Damit ist nicht bewiesen, dass der Dienst ausgefallen ist.',
+        'security.ids_explain.dos.action':
+            'Prüfe, ob der Dienst noch antwortet und ob der Verkehr aufgehört hat.',
+        'security.ids_explain.dyn_dns.title': 'Dynamischer DNS-Name',
+        'security.ids_explain.dyn_dns.meaning':
+            'Ein dynamischer DNS-Name wurde kontaktiert. Legitime Verwendungen sind häufig, und Schadsoftware nutzt dynamische DNS-Namen auch.',
+        'security.ids_explain.dyn_dns.action':
+            'Prüfe, welches Gerät den Namen genutzt hat und ob das zu dessen üblichem Verhalten passt.',
+        'security.ids_explain.abused_service.title': 'Missbrauchter Dienst',
+        'security.ids_explain.abused_service.meaning':
+            'Ein legitimer Dienst wie Fernzugriff, ein Tunnel oder ein Dateihosting wurde genutzt. Angreifer nutzen diese Dienste auch.',
+        'security.ids_explain.abused_service.action':
+            'Prüfe, welches Gerät den Dienst genutzt hat und ob du ihn gestartet hast.',
+        'security.ids_explain.adware.title': 'Werbung oder unerwünschte Software',
+        'security.ids_explain.adware.meaning':
+            'Der Verkehr passt zu Werbung oder unerwünschter Software. Das ist ärgerlich, aber kein Beweis für Schadsoftware.',
+        'security.ids_explain.adware.action':
+            'Prüfe, welches Gerät das zeigt, und entferne das Programm, wenn du es nicht willst.',
+        'security.ids_explain.policy.title': 'Hier nicht erwünscht',
+        'security.ids_explain.policy.meaning':
+            'Das ist kein Angriff. Es ist eine Art von Nutzung, die manche Netze nicht möchten, zum Beispiel Chat, Spiele oder Dateitausch.',
+        'security.ids_explain.policy.action':
+            'Entscheide, ob diese Nutzung in deinem Netz erlaubt ist, und sperre sie nur, wenn du das willst.',
+        'security.ids_explain.info.title': 'Nur ein Hinweis',
+        'security.ids_explain.info.meaning':
+            'Das ist nur ein auffälliger Hinweis und oft harmlos, zum Beispiel ein ungewöhnlicher User-Agent oder ein Fingerabdruck.',
+        'security.ids_explain.info.action':
+            'In der Regel kannst du es ignorieren. Schau nur genauer hin, wenn der Hinweis immer wieder auftaucht.',
+        'security.ids_explain.protocol.title': 'Ungewöhnliche Protokollnutzung',
+        'security.ids_explain.protocol.meaning':
+            'Der Verkehr ist eine ungewöhnliche oder auffällige Nutzung eines Basisprotokolls wie DNS, FTP oder Telnet. Damit ist kein Angriff bewiesen.',
+        'security.ids_explain.protocol.action':
+            'Prüfe, welches Gerät ihn gesendet hat und ob das zu dessen üblichem Verhalten passt.',
+        'security.ids_explain.retired.title': 'Alte Regel',
+        'security.ids_explain.retired.meaning':
+            'Das ist eine veraltete Regel, also sind Fehlalarme wahrscheinlich. Der Verkehr muss nicht gefährlich sein.',
+        'security.ids_explain.retired.action':
+            'In der Regel kannst du es ignorieren. Prüfe die Regel nur, wenn du sie ausschalten willst.',
+        'security.ids_explain.decoder.title': 'Fehlerhaftes Paket',
+        'security.ids_explain.decoder.meaning':
+            'Suricata selbst hat fehlerhafte oder unerwartete Pakete gesehen. Das ist meist eine technische Besonderheit, kein Angriff.',
+        'security.ids_explain.decoder.action':
+            'In der Regel musst du nichts tun. Prüfe nur, wenn dieselbe Besonderheit immer wieder von einem Gerät kommt.',
+        'security.ids_explain.abuse_ch.title': 'Bekannte Schadsoftware-Adresse',
+        'security.ids_explain.abuse_ch.meaning':
+            'Der Verkehr passt zur abuse.ch-Liste bekannter Schadsoftware-Server oder -Dateien. Damit ist nicht bewiesen, dass ein Gerät infiziert ist.',
+        'security.ids_explain.abuse_ch.action':
+            'Prüfe, welches Gerät sie kontaktiert hat. Wenn der Verkehr von deinem Gerät kam, prüfe es mit einem Virenscanner.',
+        'security.ids_explain.unknown.title': 'Keine kurze Erklärung',
+        'security.ids_explain.unknown.meaning':
+            'Für diese Signatur gibt es noch keine kurze Erklärung. Schaue unten in den Regel-Fakten nach mehr Details.',
+        'security.ids_explain.unknown.action':
+            'Öffne die Details und lies die Regel-Fakten, oder prüfe die Signatur in OPNsense.',
+        'security.ids_rule_info.title': 'Regel-Fakten aus OPNsense',
+        'security.ids_rule_info.loading': 'Regel-Fakten werden geladen…',
+        'security.ids_rule_info.load_failed': 'Die Regel-Fakten konnten nicht geladen werden.',
+        'security.ids_rule_info.empty': 'Für diese Regel sind keine Fakten verfügbar.',
+        'security.ids_rule_info.label_classtype': 'Klasse',
+        'security.ids_rule_info.label_severity': 'Schweregrad',
+        'security.ids_rule_info.label_confidence': 'Zuverlässigkeit',
+        'security.ids_rule_info.label_malware_family': 'Schadsoftware-Familie',
+        'security.ids_rule_info.label_affected_product': 'Betroffenes Produkt',
+        'security.ids_rule_info.label_attack_target': 'Angriffsziel',
+        'security.ids_rule_info.label_created': 'Erstellt',
+        'security.ids_rule_info.label_updated': 'Geändert',
+        'security.ids_rule_info.label_cves': 'CVE',
+        'security.ids_rule_info.label_references': 'Referenzen',
+        'security.ids_rule_info.label_mitre': 'MITRE-Technik',
         'security.incident_type.loginAttack': 'Login-Angriff',
         'security.incident_type.loginAttack_hint':
             'Mehrere fehlgeschlagene Anmeldungen am Dashboard von einer Adresse. Die Adresse ist eine Weile gesperrt; nutze ein starkes Passwort.',

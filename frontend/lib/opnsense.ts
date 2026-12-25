@@ -254,33 +254,52 @@ function parseIdsRuleRow(row: unknown, sid: string): IdsRule | null {
     };
 }
 
+function idsRuleRows(response: unknown): unknown[] {
+    if (Array.isArray(response)) return response;
+    const data = asObject(response);
+    return data && Array.isArray(data.rows) ? data.rows : [];
+}
+
 /** Parses a search_installed_rules answer; null when no row matches exactly. */
 export function parseIdsRuleResponse(response: unknown, sid: string): IdsRule | null {
     if (!isValidSid(sid)) return null;
-    const rows: unknown[] = Array.isArray(response)
-        ? response
-        : asObject(response)?.rows && Array.isArray(asObject(response)?.rows)
-          ? (asObject(response)?.rows as unknown[])
-          : [];
-    for (const row of rows) {
+    for (const row of idsRuleRows(response)) {
         const parsed = parseIdsRuleRow(row, sid);
         if (parsed) return parsed;
     }
     return null;
 }
 
+async function searchInstalledRules(
+    config: OPNsenseConfig,
+    sid: string
+): Promise<unknown> {
+    return opnsenseFetch(config, '/api/ids/settings/search_installed_rules', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ current: 1, rowCount: 20, searchPhrase: sid }),
+    });
+}
+
 export async function fetchIdsRule(config: OPNsenseConfig, sid: string): Promise<IdsRule | null> {
     if (!isValidSid(sid)) throw new Error('invalid_sid');
-    const response: unknown = await opnsenseFetch(
-        config,
-        '/api/ids/settings/search_installed_rules',
-        {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ current: 1, rowCount: 20, searchPhrase: sid }),
-        }
-    );
-    return parseIdsRuleResponse(response, sid);
+    return parseIdsRuleResponse(await searchInstalledRules(config, sid), sid);
+}
+
+/**
+ * The raw row of one installed rule, matched by exact sid, or null when no
+ * row matches. The caller parses the row itself; this stays unparsed.
+ */
+export async function fetchIdsRuleRow(
+    config: OPNsenseConfig,
+    sid: string
+): Promise<Record<string, unknown> | null> {
+    if (!isValidSid(sid)) throw new Error('invalid_sid');
+    for (const row of idsRuleRows(await searchInstalledRules(config, sid))) {
+        const data = asObject(row);
+        if (data && String(data.sid) === sid) return data;
+    }
+    return null;
 }
 
 function generalFromIdsResponse(response: unknown): Record<string, unknown> | null {
