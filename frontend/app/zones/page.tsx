@@ -88,6 +88,7 @@ export default function ZonesPage() {
     const [selectedProvider, setSelectedProvider] = useState('');
     const [creating, setCreating] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [technitiumError, setTechnitiumError] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
 
     const filteredZones = useMemo(() => {
@@ -104,11 +105,13 @@ export default function ZonesPage() {
     const fetchZones = async () => {
         setLoading(true);
         setError(null);
+        setTechnitiumError(false);
         try {
             const res = await fetch('/api/zones');
             const data = await res.json();
             if (data.error) throw new Error(data.error);
             setZones(data.zones || []);
+            if (data.technitiumError) setTechnitiumError(true);
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Failed to fetch zones');
         }
@@ -297,12 +300,12 @@ export default function ZonesPage() {
                 />
             </div>
 
-            {error && (
+            {(error || technitiumError) && (
                 <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-4 flex items-start gap-3">
                     <AlertCircle className="text-red-400 flex-shrink-0 mt-0.5" size={20} />
                     <div>
                         <p className="text-red-400 font-medium">{t('zones.error')}</p>
-                        <p className="text-red-400/80 text-sm">{error}</p>
+                        <p className="text-red-400/80 text-sm">{error || t('zones.technitium_error')}</p>
                     </div>
                 </div>
             )}

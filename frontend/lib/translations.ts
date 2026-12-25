@@ -391,6 +391,7 @@ export type TranslationKeys =
     | 'zones.no_zones_match'
     | 'zones.no_zones_configured'
     | 'zones.loading'
+    | 'zones.technitium_error'
     | 'zones.add_dns_zone'
     | 'zones.custom_zone'
     | 'zones.custom_zone_desc'
@@ -2956,6 +2957,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'zones.no_zones_match': 'No zones match your search.',
         'zones.no_zones_configured': 'No zones configured. Click "Add Zone" to get started.',
         'zones.loading': 'Loading zones...',
+        'zones.technitium_error': 'Technitium zones could not be loaded.',
         'zones.add_dns_zone': 'Add DNS Zone',
         'zones.custom_zone': 'Custom Zone',
         'zones.custom_zone_desc': 'Create zone in Technitium (Primary or Conditional)',
@@ -5940,6 +5942,7 @@ export const translations: Record<Language, Record<string, string>> = {
         'zones.no_zones_match': 'Keine Zonen entsprechen deiner Suche.',
         'zones.no_zones_configured': 'Keine Zonen konfiguriert. Klicke auf "Zone hinzufügen", um zu beginnen.',
         'zones.loading': 'Lade Zonen...',
+        'zones.technitium_error': 'Technitium-Zonen konnten nicht geladen werden.',
         'zones.add_dns_zone': 'DNS-Zone hinzufügen',
         'zones.custom_zone': 'Benutzerdefinierte Zone',
         'zones.custom_zone_desc': 'Zone in Technitium erstellen (Primär oder Bedingt)',

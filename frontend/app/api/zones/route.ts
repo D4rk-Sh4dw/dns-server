@@ -7,9 +7,14 @@ import { audited } from '@/lib/audited';
 
 export async function GET() {
     try {
+        let technitiumError = false;
         // Get zones from Technitium and forwarding rules from AdGuard
         const [techZones, dnsConfig] = await Promise.all([
-            technitium.listZones().catch(() => ({ zones: [] })),
+            technitium.listZones().catch((error) => {
+                console.error('Failed to fetch Technitium zones:', error);
+                technitiumError = true;
+                return { zones: [] };
+            }),
             adguard.getDnsConfig().catch(() => ({ upstream_dns: [] })),
         ]);
 
@@ -51,6 +56,7 @@ export async function GET() {
         return NextResponse.json({
             zones: [...technitiumZones, ...adZones],
             forwardingRules,
+            ...(technitiumError ? { technitiumError: true } : {}),
         });
     } catch (error) {
         console.error('Unified zones error:', error);
