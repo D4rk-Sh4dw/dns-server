@@ -28,6 +28,7 @@ fi
 
 echo "Downloading docker-compose.yml..."
 wget -qO docker-compose.yml "$BASE_URL/docker-compose.yml"
+cp docker-compose.yml .docker-compose.yml.dist
 
 echo "Downloading .env.example..."
 wget -qO .env.example "$BASE_URL/.env.example"

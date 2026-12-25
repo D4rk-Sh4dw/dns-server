@@ -112,27 +112,92 @@ fi
 echo ""
 echo -e "${BLUE}[2/5] Downloading latest configuration...${NC}"
 
+COMPOSE_KEPT_CUSTOMIZED=false
+STASH_BEFORE=""
+STASH_AFTER=""
+
+# Pop the stash only if this run created it. An older, unrelated stash
+# must stay untouched, and a failed pop must not be hidden.
+pop_stash_if_created() {
+    if [ "$STASH_BEFORE" = "$STASH_AFTER" ]; then
+        return 0
+    fi
+    if ! git stash pop; then
+        echo -e "${RED}Error: Failed to restore local changes (git stash pop).${NC}"
+        echo -e "${RED}Conflicting files:${NC}"
+        git diff --name-only --diff-filter=U 2>/dev/null || true
+        echo -e "${YELLOW}Your changes are still in 'git stash'. Resolve the conflicts, then run: git add <files> and git stash drop, then run this script again.${NC}"
+        exit 1
+    fi
+}
+
 if [ "$IS_GIT" = true ]; then
     echo "Pulling updates via git..."
+    UNMERGED=$(git diff --name-only --diff-filter=U 2>/dev/null || true)
+    if [ -n "$UNMERGED" ]; then
+        echo -e "${RED}Error: Unresolved merge conflicts:${NC}"
+        printf '%s\n' "$UNMERGED"
+        echo -e "${RED}Merge conflicts from an earlier run must be resolved first.${NC}"
+        exit 1
+    fi
+    if ! git fetch origin; then
+        echo -e "${RED}Error: Failed to fetch from origin.${NC}"
+        exit 1
+    fi
+    STASH_BEFORE=$(git rev-parse -q --verify refs/stash 2>/dev/null || true)
     git stash 2>/dev/null || true
-    git fetch origin
+    STASH_AFTER=$(git rev-parse -q --verify refs/stash 2>/dev/null || true)
     LOCAL=$(git rev-parse HEAD)
     REMOTE=$(git rev-parse origin/main)
 
     if [ "$LOCAL" = "$REMOTE" ]; then
         echo -e "${GREEN}Already up to date (commit $LOCAL).${NC}"
-        git stash pop 2>/dev/null || true
+        pop_stash_if_created
     else
         echo -e "${YELLOW}Updates available!${NC}"
         echo "  Local:  $LOCAL"
         echo "  Remote: $REMOTE"
-        git pull origin main
-        git stash pop 2>/dev/null || true
+        if ! git pull origin main; then
+            pop_stash_if_created
+            echo -e "${RED}Error: Failed to pull from origin main.${NC}"
+            exit 1
+        fi
+        pop_stash_if_created
         echo -e "${GREEN}Git pull successful.${NC}"
     fi
 else
     echo "Downloading latest docker-compose.yml..."
-    wget -qO docker-compose.yml "$BASE_URL/docker-compose.yml"
+    COMPOSE_TMP="$(mktemp .docker-compose.yml.tmp.XXXXXX)"
+    trap 'rm -f "$COMPOSE_TMP"' EXIT
+    if ! wget -qO "$COMPOSE_TMP" "$BASE_URL/docker-compose.yml"; then
+        echo -e "${RED}Error: Failed to download docker-compose.yml. Your local file was left unchanged.${NC}"
+        exit 1
+    fi
+    if [ ! -s "$COMPOSE_TMP" ] || ! grep -q '^services:' "$COMPOSE_TMP"; then
+        echo -e "${RED}Error: Downloaded docker-compose.yml is empty or invalid. Your local file was left unchanged.${NC}"
+        exit 1
+    fi
+
+    if [ ! -f "docker-compose.yml" ] || cmp -s docker-compose.yml "$COMPOSE_TMP"; then
+        if [ ! -f "docker-compose.yml" ]; then
+            cat "$COMPOSE_TMP" > docker-compose.yml
+        fi
+        cat "$COMPOSE_TMP" > .docker-compose.yml.dist
+        rm -f docker-compose.yml.new
+        echo -e "${GREEN}docker-compose.yml is up to date.${NC}"
+    elif [ -f ".docker-compose.yml.dist" ] && cmp -s docker-compose.yml .docker-compose.yml.dist; then
+        cp docker-compose.yml docker-compose.yml.bak
+        cat "$COMPOSE_TMP" > docker-compose.yml
+        cat "$COMPOSE_TMP" > .docker-compose.yml.dist
+        rm -f docker-compose.yml.new
+        echo -e "${GREEN}docker-compose.yml updated (previous version saved as docker-compose.yml.bak).${NC}"
+    else
+        cp "$COMPOSE_TMP" docker-compose.yml.new
+        COMPOSE_KEPT_CUSTOMIZED=true
+        echo -e "${YELLOW}Local docker-compose.yml kept unchanged (customised or no baseline to compare against).${NC}"
+        echo -e "${YELLOW}The new version was saved as docker-compose.yml.new. Compare with: diff docker-compose.yml docker-compose.yml.new${NC}"
+    fi
+    rm -f "$COMPOSE_TMP"
 
     echo "Downloading latest Nginx config templates..."
     mkdir -p nginx/templates
@@ -221,4 +286,8 @@ echo "Dashboard:  http://$IP_ADDR:8080/"
 echo "AdGuard:    http://$IP_ADDR:8080/adguard/"
 echo "Technitium: http://$IP_ADDR:8080/technitium/"
 echo ""
+if [ "$COMPOSE_KEPT_CUSTOMIZED" = true ]; then
+    echo -e "${YELLOW}Local docker-compose.yml kept unchanged (customised or no baseline to compare against).${NC}"
+    echo -e "${YELLOW}The new version was saved as docker-compose.yml.new. Compare with: diff docker-compose.yml docker-compose.yml.new${NC}"
+fi
 echo -e "${BLUE}Config: Edit .env to change passwords and settings.${NC}"
