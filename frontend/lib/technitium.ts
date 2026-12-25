@@ -1,7 +1,7 @@
 // Technitium DNS API Client
 // Docs: https://github.com/TechnitiumSoftware/DnsServer/blob/master/APIDOCS.md
 
-import { normalizeTechnitiumLease, type NormalizedDhcpLease } from './dhcp-leases';
+import { normalizeTechnitiumLease, type NormalizedDhcpLease } from './dhcp-leases.ts';
 
 // Get env vars at runtime to avoid build-time issues
 export function getTechnitiumConfig() {
@@ -101,32 +101,50 @@ async function technitiumFetch(endpoint: string, params: Record<string, string> 
             throw new Error(`Invalid JSON response from Technitium: ${text.substring(0, 100)}...`);
         }
 
-        // Check for session expiry or invalid token in the JSON response
-        if (data.status === 'error') {
-            const errorMsg = data.errorMessage?.toLowerCase() || '';
-            const isAuthError = errorMsg.includes('session expired') ||
+        // Any present status other than 'ok' is a failure, not a success.
+        const hasFailureStatus = (responseData: unknown): boolean => {
+            if (typeof responseData !== 'object' || responseData === null) return false;
+            const status = (responseData as { status?: unknown }).status;
+            return status !== undefined && status !== null && status !== 'ok';
+        };
+        const isAuthError = (responseData: unknown): boolean => {
+            if (typeof responseData !== 'object' || responseData === null) return false;
+            const record = responseData as { status?: unknown; errorMessage?: unknown };
+            if (record.status === 'invalid-token') return true;
+            if (record.status !== 'error') return false;
+            const errorMsg = typeof record.errorMessage === 'string' ? record.errorMessage.toLowerCase() : '';
+            return errorMsg.includes('session expired') ||
                 errorMsg.includes('invalid token') ||
                 errorMsg.includes('token expired') ||
                 errorMsg.includes('invalid session') ||
                 errorMsg.includes('authorization required') ||
                 errorMsg.includes('user not logged in');
+        };
 
-            if (isAuthError) {
+        if (hasFailureStatus(data)) {
+            if (isAuthError(data)) {
                 console.log(`[Technitium] Session issue detected: "${data.errorMessage}". Retrying with fresh token...`);
 
                 // Clear cache and get new token
                 cachedToken = null;
                 const newToken = await getToken(true);
 
-                // Retry the request
+                // Retry the request once
                 const retryParams = new URLSearchParams({ token: newToken, ...params });
                 const retryUrl = `${config.url}${endpoint}?${retryParams}`;
 
                 const retryResponse = await fetch(retryUrl, fetchOptions);
                 const retryText = await retryResponse.text();
-                const retryData = retryText ? JSON.parse(retryText) : {};
 
-                if (retryData.status === 'error') {
+                let retryData;
+                try {
+                    retryData = retryText ? JSON.parse(retryText) : {};
+                } catch {
+                    console.error('Failed to parse Technitium retry response:', retryText);
+                    throw new Error(`Invalid JSON response from Technitium: ${retryText.substring(0, 100)}...`);
+                }
+
+                if (hasFailureStatus(retryData)) {
                     console.error(`Technitium retry failed: ${retryData.errorMessage}`);
                     throw new Error(`Technitium API error after retry: ${retryData.errorMessage}`);
                 }
